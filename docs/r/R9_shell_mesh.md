@@ -808,6 +808,46 @@ transition and for triangles, which have a row with one node. So a layer's meshe
 would be out by up to $e\,h$ along each. The properties of a sub-partition step on the
 line itself, so its area is within $e\,h$ along each edge.
 
+**The share's rate with an edge.** A ply edge that moves in its host changes the share at
+a rate found without a difference. Let the edge $t_k(z)$ move by $\delta(z)$ metres along
+the host towards $+t$, linear in $z$ between the element's two rows $z_0$ and $z_1$, with
+$N_0$, $N_1$ the linear weights of the rows and $L_P$ the host's length. Then
+
+\begin{equation*}
+\delta s = \sum_{j=0}^{1} r_j\, \delta(z_j),
+\qquad
+r_j = \frac{\pm 1}{L_P(z_j)\,|E|} \int_{(t_k(z),\,z)\, \in\, E} N_j(z)\, \mathrm{d}z ,
+\tag{R9.47}
+\end{equation*}
+
+$+$ for the end edge, $-$ for the start edge: the edge sweeps area along the part of it
+inside $E$. On a section cut the element is a segment of length $\ell$ and $r = \pm 1/\ell$
+for the segment that holds the edge. The rate is continuous but where the edge runs along a
+side of $E$: there it moves into $E$ in one direction and out of it in the other, so
+`mesh.layer_share_rates` and `SectionJet.layer_share_rates` give both one-sided values,
+labelled by direction. An edge that only touches a corner has one value. At the end of its
+host an edge has nothing to cover outwards, and that rate is 0; the two edges of a layer do
+not pass each other, so one of no width has only the rates that open it. The host and the
+mesh are held. A mesh built again with `mesh_lines="all"` follows the edge, its nodes move
+and the shares do not (Section 3.12, the record's `mesh_follows`): a consumer adds either
+(R9.47) or the motion of the nodes. The rates belong to the share of (R9.38), not to the
+share rounded to none or all (`rounded`). A layer whose thickness varies with $t$ has one
+more term in its smeared thickness, the change of the thickness where it is sampled.
+
+$L_P$ is read as a metric edge is resolved, at the mesh's stations and with $1/L_P$ linear
+between them, so an `Inset` that grows by a metre moves its edge by just that. An element
+that covers a second partition (R9.42) has on each the rate of (R9.47) times its share of
+the element. A layer hosted on a region in pieces (R9.43) has its $t$ and its $L_P$ from the
+region, the pieces' summed length where the region is in pieces at every station; no mesh
+line stands on its edges on a piece, so `mesh_follows` is false there, and its share is
+rounded near none and all with either `mesh_lines`.
+
+Where an end of the layer's span window lies inside an element, on the row beside it (R9.45),
+the rate is (R9.47) times the element's share of the window, rounded as the layer's is: a
+layer rounded to none along the span has no rate there. The edge stands beyond the window as
+at its end, so the two positions $z_j$ are held inside the window, and a motion that varies
+along the span is read there.
+
 **A band edge that crosses another line is a new line on the far side.** A ply that
 follows a cap passes the foot of a web that does not, and mesh lines cannot cross. The
 edge $a$ changes side of a line $b$ (a web foot, there or held; a boundary; another band
@@ -1460,6 +1500,7 @@ just past it (BG-242).
 | (R9.39) | `mesh.shell.spanwise._skin_bow`, `_skin_points`, `_sagitta_pending` |
 | (R9.41) | `mesh.shell.partition_mesh._space_held_lines`; the lines of boundaries `_track_boundaries`, `_ends_on_feet` |
 | (R9.40) | `mesh.shell.quadratic._place_across`, `_section_mid` |
+| (R9.47) | `mesh.layer_share_rates` (`mesh.shell.share_rates._edge_rates`); `SectionJet.layer_share_rates` (`blade.cut_layers._cut_layer_share_rates`) |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
 | (R9.45) | `mesh.shell.fields._span_share`, `_row_reach` |
 | (R9.46) | `mesh.shell.span_walls.with_span_shared_walls` |

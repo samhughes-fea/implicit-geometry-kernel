@@ -1030,6 +1030,154 @@ class LayerAssignment:
     layer_angles: tuple[tuple[float, ...], ...] = ()
 
 
+def _host_lengths(geo, z: float) -> tuple[dict[str, float], dict[str, float]]:
+    """The arc length in metres of each run of the section at ``z``, and of each region, its pieces' sum (R9.43)."""
+    graph = geo.section_at(z).shell_graph()
+    runs: dict[str, float] = {}
+    regions: dict[str, float] = {}
+    for r in (*graph.loop, *graph.webs, *graph.branches):
+        points = np.asarray(r.points, float)[:, :2]
+        runs[r.name] = float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum())
+        regions[region_of(r.name)] = regions.get(region_of(r.name), 0.0) + runs[r.name]
+    return runs, regions
+
+
+def _resolved_extents(mesh, geo, extents: Sequence[Any]) -> list[Any]:
+    """``extents`` with their metric ends resolved at the mesh's stations, checked against each other."""
+    extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
+    problems = extent_problems(extents)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return extents
+
+
+#: Share at or below which an extent is taken not to reach an element.
+_NO_SHARE = DEFAULT_TOLERANCES.parameter
+
+
+@dataclass(frozen=True)
+class _Reach:
+    """One extent on one partition an element covers, reached by it or not.
+
+    ``rank`` is the extent's place in the stack; ``part`` the partition; ``weight`` the
+    element's share on it (R9.42), times the share of its span in the extent's window where
+    an end of the window that shares a mesh row lies inside the element (R9.45); ``t``, ``z``
+    the element's place, inside the window where such an end cuts the element, and ``nt``,
+    ``nz`` its nodes' there, in the extent's own host's ``t``; ``share`` the share of the whole element, as
+    :class:`LayerAssignment` reports it; ``on_region`` whether ``part`` is a piece of the
+    region the extent is hosted on (R9.43).
+    """
+
+    extent: Any
+    rank: int
+    part: str
+    weight: float
+    t: float
+    z: float
+    nt: np.ndarray
+    nz: np.ndarray
+    share: float
+    on_region: bool
+
+
+def _stack_keys(reaches: Sequence[_Reach]) -> tuple[str, ...]:
+    """The keys of the layers that reach an element, innermost first; a key stands where it is first found."""
+    rank: dict[str, int] = {}
+    for r in reaches:
+        if r.share > _NO_SHARE:
+            rank.setdefault(r.extent.layer, r.rank)
+    return tuple(sorted(rank, key=lambda key: rank[key]))
+
+
+def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndarray):
+    """Each element on a host of ``extents``, with the share of it that every extent there covers.
+
+    Yields ``(element, reaches, straddles)``: a :class:`_Reach` for each extent on each
+    partition the element covers, and the element's :attr:`LayerAssignment.straddles`. ``t``
+    and ``z`` are :func:`element_tz`'s; a centroid off the mid-surface takes its nodes' mean
+    ``t`` in place.
+    """
+    order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
+    by_host: dict = {}
+    for k in order:
+        by_host.setdefault(extents[k].host, []).append(extents[k])
+    nodes = np.asarray(mesh.nodes, float)
+    cache: dict = {}
+    offsets = _edge_offsets(mesh)
+    moved = {name for name, _edge, _z in offsets}
+    rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
+    reach = _row_reach(mesh)
+    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
+    for i, part in enumerate(mesh.partition):
+        # An element beside a strip too narrow for elements of its own covers the strip,
+        # and takes the layers of the strip's partition at the strip's share of it (R9.42).
+        parts = shared[i] if shared and len(shared[i]) > 1 else ((part, 1.0),)
+        if not any(name in by_host or region_of(name) in by_host for name, _s in parts):
+            continue
+        conn = list(mesh.elements[i])
+        nz = nodes[conn, 2]
+        reaches: list[_Reach] = []
+        straddles = False
+        for name, weight in parts:
+            on_host = by_host.get(name, [])
+            # A layer hosted on the region covers its pieces, t running over them in turn (R9.43);
+            # a layer given on the piece itself stands for that layer there.
+            on_region: list = []
+            to_region = (0.0, 1.0)
+            if region_of(name) != name and region_of(name) in by_host:
+                own = {e.layer for e in on_host}
+                graph_key = round(float(z[i]), 9)
+                if graph_key not in cache:
+                    cache[graph_key] = shell_graph_at(geo, float(z[i]))
+                graph = cache[graph_key]
+                found_map = piece_map((*graph.loop, *graph.webs, *graph.branches), name)
+                if found_map is not None:
+                    to_region = found_map
+                    on_region = [e for e in by_host[region_of(name)] if e.layer not in own]
+            if not on_host and not on_region:
+                continue
+            nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
+            ok = np.isfinite(nt)
+            if name == part:
+                if not np.isfinite(t[i]):
+                    if not ok.any():
+                        continue
+                    # An element that lies in one station's plane (where partitions merge on a
+                    # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
+                    t[i] = float(np.mean(nt[ok]))
+                piece_t = float(t[i])
+            elif ok.any():
+                piece_t = float(np.mean(nt[ok]))
+            else:
+                continue
+            piece_nt, nz_ok = nt[ok], nz[ok]
+            for e, region in (*((e, False) for e in on_host), *((e, True) for e in on_region)):
+                a, b = to_region if region else (0.0, 1.0)
+                t_on, e_nt = (a + b * piece_t, a + b * piece_nt) if region else (piece_t, piece_nt)
+                span = getattr(e, "mesh_lines", "all") == "span"
+                # A window end that shares a mesh row lies inside this element: the layer is
+                # taken at the share of the element's span its window covers (R9.45).
+                along = _span_share(e, nz, reach)
+                ze, on_span = float(z[i]), 1.0
+                if along is not None:
+                    ze = float(min(max(ze, e.z_range[0]), e.z_range[1]))
+                    on_span = 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
+                # A region's layer has no mesh line on a piece, so it is taken at its covered share.
+                if region or span or (e.name in moved and len(e_nt) >= 2):
+                    share = _covered_share(e, e_nt, nz_ok, ze) if len(e_nt) >= 2 else float(e.contains(t_on, ze))
+                    if region or not span:
+                        share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
+                else:
+                    share = 1.0 if bool(e.contains(t_on, ze)) else 0.0
+                on_part = on_span * float(weight)
+                reaches.append(_Reach(e, rank[id(e)], name, on_part, t_on, ze, e_nt, nz_ok, share * on_span * weight, region))
+            if name == part and len(piece_nt) >= 2:
+                straddles = any(_strictly_both_sides(e, piece_nt, nz_ok, _edge_slack(offsets, cache, part, e.name, nz_ok),
+                                                     along=reach if _span_share(e, nz, reach) is not None else 0.0)
+                                for e in on_host if getattr(e, "mesh_lines", "all") == "all")
+        yield i, reaches, straddles
+
+
 def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     """Stack :class:`~implicit_geometry_kernel.structure.LayerExtent` layers on each element.
 
@@ -1074,10 +1222,7 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
         finds a problem, a layer thickness is negative, or a fibre rule has no
         answer on an element its extent covers.
     """
-    extents = list(resolve_insets(extents, geo, _mesh_stations(mesh)))
-    problems = extent_problems(extents)
-    if problems:
-        raise ValueError("; ".join(problems))
+    extents = _resolved_extents(mesh, geo, extents)
     n = len(mesh.elements)
     layers: list[tuple[str, ...]] = [()] * n
     thick: list[tuple[float, ...]] = [()] * n
@@ -1087,100 +1232,23 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     straddles = np.zeros(n, bool)
     if not extents:
         return LayerAssignment(tuple(layers), tuple(thick), covered, straddles, tuple(shares))
-    order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
-    by_host: dict = {}
-    for k in order:
-        by_host.setdefault(extents[k].host, []).append(extents[k])
     t, z = element_tz(mesh, geo)
-    nodes = np.asarray(mesh.nodes, float)
-    cache: dict = {}
-    offsets = _edge_offsets(mesh)
-    moved = {name for name, _edge, _z in offsets}
-    rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
-    reach = _row_reach(mesh)
-    shared = tuple(getattr(mesh, "partition_shares", ()) or ())
-    for i, part in enumerate(mesh.partition):
-        # An element beside a strip too narrow for elements of its own covers the strip,
-        # and takes the layers of the strip's partition at the strip's share of it (R9.42).
-        parts = shared[i] if shared and len(shared[i]) > 1 else ((part, 1.0),)
-        if not any(name in by_host or region_of(name) in by_host for name, _s in parts):
-            continue
-        conn = list(mesh.elements[i])
-        nz = nodes[conn, 2]
+    for i, reaches, straddles[i] in _element_shares(mesh, geo, extents, t, z):
         found: dict = {}
-        for name, weight in parts:
-            on_host = by_host.get(name, [])
-            # A layer hosted on the region covers its pieces, t running over them in turn (R9.43);
-            # a layer given on the piece itself stands for that layer there.
-            on_region: list = []
-            to_region = (0.0, 1.0)
-            if region_of(name) != name and region_of(name) in by_host:
-                own = {e.layer for e in on_host}
-                graph_key = round(float(z[i]), 9)
-                if graph_key not in cache:
-                    cache[graph_key] = shell_graph_at(geo, float(z[i]))
-                graph = cache[graph_key]
-                found_map = piece_map((*graph.loop, *graph.webs, *graph.branches), name)
-                if found_map is not None:
-                    to_region = found_map
-                    on_region = [e for e in by_host[region_of(name)] if e.layer not in own]
-            if not on_host and not on_region:
+        for r in reaches:
+            e, share = r.extent, r.share
+            if share <= _NO_SHARE:
                 continue
-            nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
-            ok = np.isfinite(nt)
-            if name == part:
-                if not np.isfinite(t[i]):
-                    if not ok.any():
-                        continue
-                    # An element that lies in one station's plane (where partitions merge on a
-                    # row) has its centroid off the mid-surface; its nodes are on it (BG-136).
-                    t[i] = float(np.mean(nt[ok]))
-                t_on = float(t[i])
-            elif ok.any():
-                t_on = float(np.mean(nt[ok]))
-            else:
-                continue
-            piece_t, piece_nt = t_on, nt
-            for e in (*on_host, *on_region):
-                # A window end that shares a mesh row lies inside this element: the layer is
-                # taken at the share of the element's span its window covers (R9.45).
-                along = _span_share(e, nz, reach)
-                ze = float(z[i]) if along is None else float(min(max(float(z[i]), e.z_range[0]), e.z_range[1]))
-                if e in on_region:
-                    t_on, nt = to_region[0] + to_region[1] * piece_t, to_region[0] + to_region[1] * piece_nt
-                    # A region's layer has no mesh line on a piece, so it is taken at its covered share.
-                    share = _covered_share(e, nt[ok], nz[ok], ze) if ok.sum() >= 2 else float(e.contains(t_on, ze))
-                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
-                elif getattr(e, "mesh_lines", "all") == "span":
-                    share = _covered_share(e, nt[ok], nz[ok], ze) if ok.sum() >= 2 else float(e.contains(t_on, ze))
-                elif e.name in moved and ok.sum() >= 2:
-                    share = _covered_share(e, nt[ok], nz[ok], ze)
-                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
-                else:
-                    share = 1.0 if bool(e.contains(t_on, ze)) else 0.0
-                if along is not None:
-                    share *= 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
-                share *= weight
-                if share <= 1e-9:
-                    continue
-                if e in on_region:
-                    check_rule_on_piece(e, name)
-                th = float(e.thickness_at(t_on, ze)) if bool(e.contains(t_on, ze)) else _thickness_inside(e, t_on, ze)
-                if th < 0.0:
-                    raise ValueError(f"layer extent {e.name!r} has a negative thickness")
-                was = found.get(e.layer)
-                found[e.layer] = (rank[id(e)], th * share, share, e) if was is None else (
-                    was[0], was[1] + th * share, was[2] + share, was[3])
-            t_on, nt = piece_t, piece_nt
-            if name == part and ok.sum() >= 2:
-                straddles[i] = any(_strictly_both_sides(e, nt[ok], nz[ok], _edge_slack(offsets, cache, part, e.name, nz[ok]),
-                                                        along=reach if _span_share(e, nz, reach) is not None else 0.0)
-                                   for e in on_host
-                                   if getattr(e, "mesh_lines", "all") == "all")
+            if r.on_region:
+                check_rule_on_piece(e, r.part)
+            th = float(e.thickness_at(r.t, r.z)) if bool(e.contains(r.t, r.z)) else _thickness_inside(e, r.t, r.z)
+            if th < 0.0:
+                raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            was = found.get(e.layer)
+            found[e.layer] = (th * share, share, e) if was is None else (was[0] + th * share, was[1] + share, was[2])
         if found:
-            stack = sorted(found.items(), key=lambda item: item[1][0])
-            layers[i] = tuple(key for key, _v in stack)
-            thick[i], shares[i], sources[i] = (tuple(v[k] for _key, v in stack) for k in (1, 2, 3))
+            layers[i] = _stack_keys(reaches)
+            thick[i], shares[i], sources[i] = (tuple(found[key][k] for key in layers[i]) for k in range(3))
             covered[i] = True
     angles: tuple[tuple[float, ...], ...] = ()
     if any(getattr(e, "fibre", None) is not None for e in extents):

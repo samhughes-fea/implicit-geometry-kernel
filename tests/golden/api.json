@@ -495,6 +495,12 @@
   "signature": "(key: 'Tuple', member: 'str', end: 'int', z: 'np.ndarray', phi_deg: 'np.ndarray', dihedral_deg: 'np.ndarray', roll_deg: 'np.ndarray') -> None",
   "tier": "provisional"
  },
+ "implicit_geometry_kernel.blade.LayerShareRate": {
+  "kind": "class",
+  "members": {},
+  "signature": "(host: 'str', item: 'int', extent: 'str', layer: 'str', index: 'int | None', edge: 'str', z: 'tuple[float, ...]', backward: 'tuple[float, ...]', forward: 'tuple[float, ...]', on_boundary: 'bool', mesh_follows: 'bool' = False, rounded: 'bool' = False) -> None",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.MedialRadii": {
   "kind": "class",
   "members": {
@@ -658,6 +664,7 @@
   "members": {
    "integrals": "(self, *, eccentric: 'bool' = True) -> 'ThinWallIntegrals'",
    "layer_assignment": "(self, extents: 'Sequence[Any]') -> 'Any'",
+   "layer_share_rates": "(self, extents: 'Sequence[Any]') -> 'Any'",
    "mid_surface": "(self) -> 'Any'",
    "point_layers": "(self, extents: 'Sequence[Any]', host: 'str', t: 'Any') -> 'Any'",
    "point_record": "(self, host: 'str', t: 'Any', extents: 'Sequence[Any] | None' = None) -> 'PointRecord'",
@@ -2136,6 +2143,11 @@
   "kind": "function",
   "signature": "(mesh) -> 'tuple[np.ndarray, ...]'",
   "tier": "stable"
+ },
+ "implicit_geometry_kernel.mesh.layer_share_rates": {
+  "kind": "function",
+  "signature": "(mesh, geo, extents: 'Sequence[Any]') -> 'tuple[LayerShareRate, ...]'",
+  "tier": "provisional"
  },
  "implicit_geometry_kernel.mesh.layered_solid_mesh": {
   "kind": "function",

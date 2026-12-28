@@ -718,3 +718,19 @@ def test_a_webs_junction_line_beside_one_of_its_row_lines_leaves_no_row_without_
     for region in solid_regions(cut):
         if region.kind == "web":
             assert areas[region.name] == pytest.approx(region.area, rel=1e-3)  # R14.6
+
+
+@pytest.mark.parametrize("base", [0.02, 0.03, 0.04])
+def test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248(base):
+    """The loop starts at the rear web's foot, where the suction cap ends. The web's first row line stood on
+    the loop's start at one end, not on the cap's end face 1 mm before it, and the web was a quarter short."""
+    x = (1.0 - np.cos(np.linspace(0.0, np.pi, 81))) / 2.0
+    y = 0.6 * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4) + 0.5 * base * x
+    af = Airfoil(np.r_[np.c_[x[::-1], y[::-1]], np.c_[x[1:], -y[1:]]])
+    stations = [Station(z, 1.0, af, pitch_axis=0.3) for z in (0.0, 6.0)]
+    cut = BladeGeometry(stations, "2D-F-LC-0R", 2e-3, 8e-3, 2e-3, web_positions=(0.18, 0.48), pitch_axis=0.3,
+                        trailing_edge="pinch").section_at(3.0)
+    areas = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls").region_areas()
+    for region in solid_regions(cut):
+        if region.kind == "web":
+            assert abs(areas[region.name] - region.area) <= 1.0e-6     # 1 mm2 of 200 and more

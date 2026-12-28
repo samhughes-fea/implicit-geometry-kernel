@@ -239,8 +239,8 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
-| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#PRNUM250) |
-| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#PRNUM250) |
+| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
+| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5644,7 +5644,7 @@ is not straight there.**
 **Affects.** 0.9.19 and earlier: the bond's area, so the section's stiffness and mass, by up to a fifth
 of the bond.
 
-**Status.** Fixed (#PRNUM250, closes #644).
+**Status.** Fixed (#656, closes #644).
 
 ## BG-251
 
@@ -5680,4 +5680,4 @@ and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 
 **Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
 
-**Status.** Fixed (#PRNUM250, closes #655).
+**Status.** Fixed (#656, closes #655).

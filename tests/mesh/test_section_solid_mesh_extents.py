@@ -18,6 +18,7 @@ from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.blade.hosts import piece_map, region_of
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.layer_cover import holes
 from implicit_geometry_kernel.structure import GridThickness, LayerExtent, TableLaw
 from tests.test_shell_topology import _09_geo
 
@@ -194,11 +195,68 @@ def test_the_elements_carry_their_stack(stepped):
     assert walls > 200
 
 
+def test_a_hole_in_a_layer_is_found_bg276():
+    """A layer whose elements are taken away over part of its window has a hole there; whole, it has none."""
+    cut = _geo("2D-F-LC-0R").section_at(Z)
+    graph = cut.shell_graph()
+    mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(graph))
+    length = max(b for _, b in graph.arc_intervals().values())
+    cap = next(r.name for r in graph.loop if r.name.startswith("spar_cap_suction"))
+    start, end = graph.arc_intervals()[cap]
+    window = [("spar_cap_suction_surface", cap, start, end)]
+    assert holes(mesh, window, length, 1e-6) == []
+    at = [q for q, (r, key) in enumerate(zip(mesh.region, mesh.layer)) if r == cap and key == window[0][0]]
+    middle = [q for q in at if abs(mesh.node_a[mesh.elements[q][:4]].mean() - 0.5 * (start + end)) < 0.2 * (end - start)]
+    keep = [q for q in range(len(mesh.elements)) if q not in middle]
+    less = dataclasses.replace(mesh, **{f: tuple(getattr(mesh, f)[q] for q in keep) for f in
+                                        ("elements", "kinds", "region", "layer")})
+    ((layer, run, u, v),) = holes(less, window, length, 1e-6)
+    ends = np.concatenate([mesh.node_a[mesh.elements[q][:4]] for q in middle])
+    assert (layer, run) == window[0][:2] and (u, v) == pytest.approx((ends.min(), ends.max()), abs=1e-9)
+
+
+def _layer_areas(mesh):
+    out = {}
+    for key, area in zip(mesh.layer, mesh.element_areas()):
+        out[key] = out.get(key, 0.0) + float(area)
+    return out
+
+
+@pytest.mark.parametrize("tilt", [0.0, 6.0])
+def test_a_cap_layer_runs_on_under_a_web_that_passes_through_the_cap_bg276(tilt):
+    """Two sandwich webs, each 6 % of the cap's width, stand on the caps: every cap layer keeps its whole
+    area, thickness times arc, and the webs end on the wall's inner face. The caps were 12 % short, with no error."""
+    af = Airfoil.naca4("2418")
+    geo = BladeGeometry([Station(z, 1.0, af, pitch_axis=0.3) for z in (0.0, 6.0)], "2D-F-LC-0R", SKIN, CAP, 0.018,
+                        pitch_axis=0.3, web_positions=(0.24, 0.42), cap_windows=((0.18, 0.48),) * 2, web_tilt_deg=tilt)
+    cut = geo.section_at(Z)
+    graph = cut.shell_graph()
+    extents = [e for e in _own_layers(graph) if not e.host.startswith("shear_web")]
+    for run in graph.webs:
+        extents += [LayerExtent(f"{key}@{run.name}", run.name, (0.0, 1.0), t, position=q, layer=key)
+                    for q, (key, t) in enumerate((("fore", 0.002), ("foam", 0.014), ("aft", 0.002)))]
+    mesh = section_solid_mesh(cut, element_size=H, extents=extents)
+    _assert_sound(mesh)
+    areas = _layer_areas(mesh)
+    for side in ("suction", "pressure"):
+        runs = [r for r in graph.loop if r.name.startswith(f"spar_cap_{side}")]
+        arc = sum(float(np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum()) for r in runs)
+        cap = sum(a for key, a in areas.items() if key.startswith(f"spar_cap_{side}"))
+        assert cap == pytest.approx(CAP * arc, rel=0.02)         # the cap lies inside the mid-line it is measured on
+
+
 @pytest.mark.parametrize("layout, trailing_edge", CASES)
 def test_the_walls_own_layers_as_extents_change_nothing(layout, trailing_edge):
     cut = _geo(layout, trailing_edge).section_at(2.5)
     plain = section_solid_mesh(cut, element_size=H)
     mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(cut.shell_graph()))
+    if layout in ("4C-CN-LC-0R", "5D-CN-LC-0R"):
+        # a web passes through a cap: the section's cap stops at its faces, a cap's layer
+        # runs on under it (BG-276). Nothing else changes: the skins keep their area
+        old, new = (_layer_areas(m) for m in (plain, mesh))
+        assert all(new[key] == pytest.approx(area, rel=1e-3) for key, area in old.items() if "skin" in key)
+        assert all(new[key] > area * (1.0 - 1e-9) for key, area in old.items() if "cap" in key)
+        return
     assert mesh.layer == plain.layer and mesh.kinds == plain.kinds
     assert all(np.array_equal(a, b) for a, b in zip(mesh.elements, plain.elements))
     assert np.allclose(mesh.nodes, plain.nodes, atol=1e-14)

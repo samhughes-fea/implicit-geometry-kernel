@@ -536,7 +536,10 @@ gives from each piece's. An extent on one piece stands for its layer there.
 
 **Caps.** On a run that holds a cap, an extent is the cap's where its key is, or where at
 its deepest it lies more than half inside the skin's own depth. The cap's extents end at
-the cap's end faces, wherever their windows end, so a web still stands on the skin. An end
+the cap's end faces, wherever their windows end. A web that passes through a cap is no end of
+it: the layers run on under the web, which stands on the wall's inner face (BG-276), where
+without extents it parts the cap and stands on the skin. A mesh where a layer has a hole, an arc
+inside its own window with no element of it between two that have one, is refused. An end
 face starts at the depth of the skin beside it, moved along its own line. An extent's end
 in the arc a slanted end face leans over takes the face's column.
 
@@ -678,7 +681,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     core is cut by the section along a plumb line where the mesh follows a leaning web
     (BG-205). A region smaller than one element of the thinnest wall
     may have no element of its own; its material is in the next region's elements and a
-    `clamp` event names it. With extents (Limit 8) only a missing region is refused, since
+    `clamp` event names it. With extents (Limit 8) a missing region and a hole in a layer are refused, since
     layers that end take area from the cut's regions. The layered solid is not checked here;
     its volumes are checked in its tests.
 

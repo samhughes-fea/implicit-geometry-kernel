@@ -9,7 +9,7 @@ the stack changes along the run, and this module's mesher builds it:
   layer's elements end on a face there, the layers inside it step out to the outer
   mould line, and the elements on both sides share the column's nodes;
 - on a cap's run, the layers that lie inside the skin end on the cap's end faces, as the
-  cap does, so a web still stands on the skin;
+  cap does, and run on under a web that passes through the cap (BG-276);
 - a web whose layers end along it is a chain of straight bands, one per stack
   (:mod:`~implicit_geometry_kernel.mesh.solid.web_extents`).
 
@@ -163,6 +163,30 @@ class _WallExtents(_Mesher):
         self.el_stack: list[int] = []
         self.wall_stacks: list[tuple[tuple[str, float], ...]] = []
         self._stack_index: dict[tuple[tuple[str, float], ...], int] = {}
+
+    def _across_webs(self, parts: Any) -> Any:
+        """``parts`` with the two parts of a cap that face each other across a web's foot joined (BG-276).
+
+        The section's cap stops at both faces of a web that passes through it. A layer given
+        as an extent is laid along the wall and covers its whole window: the web stands on its
+        inner face. The two faces are no ends of the cap here.
+        """
+        out = [(label, list(ends), list(faces)) for label, ends, faces in parts]
+        webs = [(run.name, 0) for run in self.graph.webs if len(run.points) >= 2]
+        i = 0
+        while i < len(out):
+            label, ends, faces = out[i]
+            on = [w for w in webs if faces[1] is not None and self._on_web_face(w, faces[1].outer, faces[1].inner)]
+            j = next((j for j, (other, _, theirs) in enumerate(out) if j != i and other == label and theirs[0] is not None
+                      and any(self._on_web_face(w, theirs[0].outer, theirs[0].inner) for w in on)
+                      and (theirs[0].a - faces[1].a) % self.loop.length < 0.5 * self.loop.length), None) if on else None
+            if j is None:
+                i += 1
+                continue
+            out[i] = (label, [ends[0], out[j][1][1]], [faces[0], out[j][2][1]])
+            del out[j]
+            i -= j < i
+        return out
 
     # --------------------------------------------------------------- extents on their runs
     def _source_t(self) -> dict[str, np.ndarray]:

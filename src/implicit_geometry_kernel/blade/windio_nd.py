@@ -28,8 +28,8 @@ def nd_arc_to_chord_frac(s: float) -> float:
     return float(1.0 - 2.0 * min(u, 1.0 - u))
 
 
-#: Arc fraction: a web layer this close to both of its web's feet covers the web.
-_WHOLE_WEB = 1e-6
+#: Arc fraction: a layer this close to both ends of its web, or of the outline, covers the whole of it.
+_WHOLE_ARC = 1e-6
 
 #: Span fraction between the two rows of a span position given twice (:func:`_apart`): more than the
 #: coincidence tolerance on a blade of any length, so a section is never on both sides of the step.
@@ -210,7 +210,7 @@ def _refuse_part_web_layers(structure: Mapping[str, Any]) -> None:
         if start is None or end is None:
             continue
         a, b = (start[1], end[1]) if start[1].mean() <= end[1].mean() else (end[1], start[1])
-        if a.max() > _WHOLE_WEB or b.min() < 1.0 - _WHOLE_WEB:
+        if a.max() > _WHOLE_ARC or b.min() < 1.0 - _WHOLE_ARC:
             partial.append(f"{layer.get('name', '')!r} on {layer['web']!r} (arc {a.max():g} to {b.min():g} at its narrowest)")
     if partial:
         raise ValueError(

@@ -46,6 +46,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.stations import Station
 from implicit_geometry_kernel.blade.windio_nd import (
+    _WHOLE_ARC,
     _apart,
     _gaps,
     _raise_gaps,
@@ -659,7 +660,7 @@ def _whole_loop_table(layer: Mapping[str, Any], anchors: Mapping[str, Any]) -> d
     grid, values = _curve(layer["thickness"])
     rows = np.unique(np.concatenate([grid, start[0], end[0]]))
     rows = rows[(rows >= grid[0]) & (rows <= grid[-1])]
-    covers = (np.interp(rows, *start) <= 1e-6) & (np.interp(rows, *end) >= 1.0 - 1e-6)
+    covers = (np.interp(rows, *start) <= _WHOLE_ARC) & (np.interp(rows, *end) >= 1.0 - _WHOLE_ARC)
     if not covers.any():
         return None
     if covers.all():

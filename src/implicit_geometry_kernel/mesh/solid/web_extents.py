@@ -478,14 +478,17 @@ class _ExtentMesher(_WallExtents):
                 continue
             k = self.loop.run_index(a)
             layers = self.present(k, a)
-            lines = self.depths(k, a, layers, self._medial_scale(a))[:: self.rows]
+            # a column's node keeps the column's own scale, as the plain mesh's records do (BG-274)
+            own = getattr(self, "_col_of", {}).get(node)
+            sc = float(self.scale[own[0]]) if own is not None and float(self.scale[own[0]]) > 0.0 else self._medial_scale(a)
+            lines = self.depths(k, a, layers, sc)[:: self.rows]
             pts = self.loop.pts[k]
             along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
             run[node] = self.loop.runs[k].name
             t[node] = float(np.interp(self._on_run(k, a), along, self.loop.tt[k]))
             entry[node], frac[node] = place(layers[::-1], lines, 0.5 * self.loop.gauge_at(a) - float(self.nn[node]))
             stack_id[node] = sid(layers[::-1])
-            scale[node] = self._medial_scale(a)
+            scale[node] = sc
 
         # a node on a stack change belongs to the side it is a row line of (to the thicker one of two)
         M = len(self.stations)

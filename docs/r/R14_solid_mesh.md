@@ -212,6 +212,31 @@ The medial node is therefore within the outer ring's own chord error of the medi
 axis of the true curve: second order in the ring's spacing $\ell$, and independent
 of the element size $h$.
 
+**Rates in the wedge (BG-274).** A node of a pressed column stands at the depth
+$\sigma c$ from the outer mould line, with $c$ its depth in the column's full stack $T$ and
+$\sigma = m / T$ the column's scale, $m$ the medial depth (R14.4). A ply's thickness $t$
+does not move the outline, so it moves neither $m$ nor the medial axis, and
+
+$$
+\frac{\partial (\sigma c)}{\partial t} = \sigma\left(\frac{\partial c}{\partial t}
+- \frac{c}{T}\,\frac{\partial T}{\partial t}\right):
+\tag{R14.15}
+$$
+
+a node on the medial axis ($c = T$) stays, and a ply that thickens presses the plies outside
+it thinner. `SectionSolidMesh.node_depth_share` is $c/T$. For a blade parameter
+`node_positions` reads $m$ on the field's own outline (`node_wedge_scale` is $\sigma$ on the
+mesh's own), so chord and shape rates carry the change of $\sigma$ too. The node where the
+two skins meet closes a column of each (`SectionSolidMesh.meets`): it moves with both inner
+faces, the smallest motion whose component along each face's normal is that face's rate.
+Where the wedge starts, $\sigma = 1$ on one side and less on the other, so the rate there is
+one-sided: the sub-layer area rates keep a first-order error in $h$ from that one element
+(0.6 % of the ply's rate at $h$ = 20 mm on a NACA 0012 of 1 m chord, 0.3 % at 10 mm, against
+2.3 % at any $h$ before). A pinched edge's tail past the loop's corner has no run of the field:
+its nodes on the outline are placed on the outline, the others move by the harmonic extension of the wall's moves (as a fill node's rate),
+and where the tail is a whole number of elements long, so that its column count changes,
+every rate is refused by name.
+
 ### 3.4 Area error of the mesh
 
 A wall element's edges along the wall join nodes of one offset curve (R14.1). With
@@ -530,6 +555,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| (R14.15) | `SectionSolidMesh.thickness_velocities`, `node_positions` (`_wedge_scale`), `_meet` |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
@@ -604,8 +630,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    element inside out; the mesher refuses it with the margin. Prescribed columns, and so the
    layered solid, do not take extents. `thickness_velocities` of a layer follows one side's
    row line at an end where the lines of the two sides stand at one depth: the layer's own
-   area rate is within 1 % there, on the ply layups of the tests. Where the skins are pressed
-   into the trailing edge the rates do not follow them yet (bug BG-274).
+   area rate is within 1 % there, on the ply layups of the tests.
 9. **A blunt base.** A wedge that ends on a base lower than two walls closes on the base's
    two corners (Section 3.3). Three things are left. The layered solid, and any mesh with
    prescribed columns, still closes a pinched base onto one of its corners and leaves the
@@ -673,6 +698,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
 | (R14.13), (R14.14) | on box-spar, four-web and five-web sections with a medial and a pinched trailing edge, skins of three plies, four-ply stepped caps and four-ply webs, some ending part-way: every skin and cap ply's area within $10^{-3}$ of the band between its depths, computed from the run's points alone (within $2\times10^{-6}$ on the caps' runs), a web's ply its thickness times its length to $10^{-9}$; the section's area that of the plain mesh to $10^{-5}$; no element inside out, no side shared by more than two elements, one outline. The walls' own layers given as extents make the plain mesh, to $10^{-14}$ m | `tests/mesh/test_section_solid_mesh_extents.py` |
 | Section 3.7, records | area rates of layers that end, for their own thickness, against meshes of thicker and thinner layers (1 %); the span rate of a layer whose end moves along the span (2 %) | `test_thickness_velocities_of_layers_that_end`, `test_span_rates_follow_an_edge_that_moves` |
+| (R14.15) | numerics: on a NACA 0012 of 1 m chord with two 4.5 mm plies, medial and pinched, each sub-layer's area rate for the inner ply's thickness within 0.8 % of the inner ply's rate of the mesh built again either side; nodes on the medial axis at rest; `node_positions` on the mesh's own field the nodes of the wedge to $10^{-8}$ m; area and second-moment rates for `chord[0]` and `skin_thickness` within 0.8 %; a rate at a switch refused | `tests/mesh/test_solid_wedge_rates.py` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 
 ## 8. References

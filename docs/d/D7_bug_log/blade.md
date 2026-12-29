@@ -241,7 +241,7 @@ entries are from a retired repo-root log.
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
 | [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
-| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Fixed (#PRNUM274) |
+| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Fixed (#754) |
 | [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
@@ -5846,7 +5846,7 @@ rate at 20 mm and 0.3 % at 10 mm on the section above. No mesh, area or stored v
 rate in the wedge against meshes built again, the medial axis at rest, `node_positions` on the mesh's own
 field, area and second-moment rates for `chord[0]` and `skin_thickness`, and the refusal at a switch.
 
-**Status.** Fixed (#PRNUM274, closes #675).
+**Status.** Fixed (#754, closes #675).
 
 ## BG-277
 

@@ -177,10 +177,14 @@ def _live_web_thickness(t_web, resolution: StationLayoutResolution):
     A per-web list is given for every requested web. A web left out of the
     station (outside its span window, BG-066, or dropped by the layout
     resolution) takes its thickness with it, so the list follows
-    ``resolution.web_indices`` (BG-070). A scalar applies to every web.
+    ``resolution.web_indices`` (BG-070). A scalar applies to every web. A station
+    that builds no web takes the largest, which nothing reads (BG-275).
     """
     if not isinstance(t_web, (list, tuple)):
         return t_web
+    if not resolution.web_x_positions_m:
+        # no web is built here: the station takes no per-web list (BG-275)
+        return max((float(t) for t in t_web), default=0.0)
     indices = tuple(int(i) for i in (resolution.web_indices or ()))
     if not indices or len(indices) == len(t_web) and indices == tuple(range(len(t_web))):
         return t_web

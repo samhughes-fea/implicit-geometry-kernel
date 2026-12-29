@@ -91,7 +91,7 @@ def test_a_web_with_a_plane_reads_every_row_its_plane_covers():
         geo = blade_from_windio(doc, arc_convention="surface")
     feet = geo.inputs["web_positions"]
     # the feet still lean from row to row, through the rows where the layers are thin
-    assert feet(0.25 * LENGTH)[0][0] != pytest.approx(feet(0.75 * LENGTH)[0][0], abs=1e-3)
+    assert abs(feet(0.25 * LENGTH)[0][0] - feet(0.75 * LENGTH)[0][0]) > 1e-3
 
 
 def test_dropping_a_row_without_a_plane_is_reported():
@@ -142,7 +142,7 @@ def test_the_web_stands_still_whatever_the_rows(arc_grid, thick_grid, held_ends)
     feet, record = _feet_and_events(arc_grid, held_ends, thick_grid, thick)
     home = np.array(feet(0.5 * LENGTH)[0], float)
     live = [g for g in np.linspace(0.0, 1.0, 201) if feet(g * LENGTH)]
-    # within one step (0.005) of the sampling
-    assert min(live) == pytest.approx(0.2, abs=0.006) and max(live) == pytest.approx(0.8, abs=0.006)
+    step = 0.005                                              # the sampling cannot tell the ends closer than this
+    assert abs(min(live) - 0.2) < 1.1 * step and abs(max(live) - 0.8) < 1.1 * step
     assert max(float(np.abs(np.array(feet(g * LENGTH)[0]) - home).max()) for g in live) <= 1e-9
     assert any(e.kind == "clamp" and "run past the span" in e.message for e in record)

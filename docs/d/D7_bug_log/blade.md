@@ -238,7 +238,7 @@ entries are from a retired repo-root log.
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
-| [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | Fixed (#PRNUMF) |
+| [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | Fixed (#713) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-127](#bg-127) | Skin columns bunch beside the trailing-edge closure through the root transition of four- and five-web layouts | **Open** (#441) |
 | [BG-206](#bg-206) | The Gmsh wrapper stops on a region edge a fraction of a micrometre long | **Open** |
@@ -5586,7 +5586,7 @@ band are keyed by the band's name and a web's rows by the web, so neither can ch
 the web starting or ending part way along the span and at two element sizes, no skin element stands
 on two partitions, and the cap's edge keeps one key past the absent web.
 
-**Status.** Fixed (#PRNUMF, closes #640).
+**Status.** Fixed (#713, closes #640).
 
 ## BG-243
 

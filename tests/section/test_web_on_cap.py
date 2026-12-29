@@ -10,6 +10,7 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, resolve_system_type
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
+from implicit_geometry_kernel.provenance import capture_events
 from implicit_geometry_kernel.section.spec import SectionGeometry, SectionOptions, SectionSpec
 
 SKIN, CAP, WEB, CHORD = 0.006, 0.02, 0.012, 1.5
@@ -55,10 +56,24 @@ def test_a_cap_that_goes_on_past_a_web_is_whole(layout):
     if CASES[layout] == "over":
         assert thin["spar_cap"] == pytest.approx(thick["spar_cap"], rel=1e-12)
     else:
-        assert thin["spar_cap"] - thick["spar_cap"] == pytest.approx(4 * 0.25 * WEB * CAP, rel=0.1)
+        assert thin["spar_cap"] - thick["spar_cap"] == pytest.approx(4 * 0.25 * WEB * CAP, rel=0.1)  # R5.7: the skin's slope there
 
 
 def test_a_web_as_wide_as_its_cap_is_refused():
     """The cap was gone from the section, with no error."""
     with pytest.raises(InfeasibleSectionGeometry, match="covers the whole width of a spar cap"):
         _section("1C-CN-LC-0R", "hybrid", web=0.16)
+
+
+def test_a_cap_trimmed_to_the_cavity_inside_its_web_is_no_cap_and_says_so():
+    """Near a blade's thin end the cavity trims a cap to less than its web: the web takes its place, the section
+    is built, and an event has the cap's width as asked and as used."""
+    blade = BladeGeometry([Station(0.0, 1.0, Airfoil.naca4("0018"), twist=5.0), Station(4.0, 0.7, Airfoil.naca4("0018"))],
+                          "3C-F-LE-4R", 0.004, 0.008, 0.004, pitch_axis=0.3)
+    with capture_events() as events:
+        cut = blade.section_at(3.0503)
+        assert cut.shell_graph().closed_loop_chain() is not None
+    seen = [e.data for e in events if e.where == "section.assembly.web_on_cap"]
+    assert seen
+    for data in seen:
+        assert data["x_used"][1] - data["x_used"][0] < data["web_thickness_m"] < data["asked_m"]

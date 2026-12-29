@@ -36,6 +36,14 @@ import numpy as np
 from implicit_geometry_kernel.mesh.elements import (
     penta10_halves, penta10_rule, penta10_shape, penta25_rule, penta25_shape,
 )
+from implicit_geometry_kernel.mesh.solid.web_ends import (
+    columns_under_webs,
+    crossed_columns,
+    elements_under_webs,
+    end_beyond,
+    face_snap,
+    parts_past_webs,
+)
 from implicit_geometry_kernel.mesh.solid.section import (
     SectionSolidMesh,
     _SUM_ROUNDOFF,
@@ -1230,7 +1238,9 @@ def _part_events(geo: Any, Z: np.ndarray, meshers: Sequence[Any], h: float | Non
         for _ in range(_STEP_BISECTIONS):
             z_try = 0.5 * (z_have + z_not)
             me = _Mesher(geo.section_at(z_try), h, int(rows), int(order), None, "all")
-            if len(me.partial.get(key, ())) == n_have:
+            pair = [me, meshers[station]]
+            past = parts_past_webs(pair, _part_tracks(pair))[0]
+            if len(me.partial.get(key, ())) + sum(cut[0] == key for cut in past) == n_have:
                 z_have, gauge_have = z_try, _layer_gauge(me.graph, key)
             else:
                 z_not, gauge_not = z_try, _layer_gauge(me.graph, key)
@@ -1388,18 +1398,17 @@ def _face_steps(geo: Any, Z: np.ndarray, meshers: Sequence[Any], h: float | None
         sense = 1 if key[2] == 1 else -1
         lines: list[tuple[float, float, float, float]] = []
         fars: list[float] = []
+        snap = [face_snap(me, next(r for r in me._face_ranges if (r[0], tracks[k].get((r[0], r[1])), r[2]) == key))
+                if wide[k] else 0.0 for k, me in enumerate(meshers)]
+        beyond = end_beyond(meshers, own, key, at, sense, snap)
         for k in range(K):
             far = own[k][(key[0], key[1], 1 - key[2])]
             fars.append(far)
             x_n, x_w = ((sense * (at[k][j] - far)) % 1.0 for j in (0, 1))
-            ends = np.asarray(meshers[k].loop.a0, float) / meshers[k].loop.length
-            past = (sense * (ends - far)) % 1.0
-            # (the run end the wide face stands on is within a wall thickness of it, not past it)
-            reach = past[past > x_w + min(0.5 * (x_w - x_n), meshers[k].h / meshers[k].loop.length)]
-            if not reach.size or not 0.0 < x_n < x_w:
+            if beyond is None or not 0.0 < x_n < x_w:
                 lines.clear()
                 break
-            lines.append((0.0, float(x_n), float(x_w), float(reach.min())))
+            lines.append((0.0, float(x_n), float(x_w), beyond[k]))
         if not lines:
             # past the layer's own other end, or no run end beyond it: left as one line of
             # the mesh (the face crosses the bay on a slant), which the event says, unless
@@ -1525,7 +1534,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     web_column_ids={w: [q for q in web_id(k, w, len(v)) if q not in web_out.get(w, ())]
                                     for w, v in webs.items()},
                     column_names=names, split_webs=split, merge_plan=plan,
-                    hit_plan=hits, ghost_faces=ghosts, ghost_parts=ghost_parts[k], web_junctions=junction_lines)
+                    hit_plan=hits, ghost_faces=ghosts, ghost_parts=ghost_parts[k], web_junctions=junction_lines,
+                    part_cuts=part_cuts[k])
         return m, m.build()
 
     splits, there, cavity = _span_split(geo, Z, layers or {})
@@ -1541,6 +1551,8 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     cap_cols: list[list[tuple[float, Any]]] = [[] for _ in range(K)]
     #: per station and layer key, the parts the section has not and another station has (by those columns' names)
     ghost_parts: list[dict[str, list[tuple[Any, Any]]]] = [{} for _ in range(K)]
+    #: per station, the parts that are cut in two at a web's foot: ``(layer key, part, arc coordinate)``
+    part_cuts: list[list[tuple[str, int, float]]] = [[] for _ in range(K)]
     #: the web ends (web, end) whose junction is a row line of the web at every station
     junction_lines: list[tuple[str, int]] = []
 
@@ -1576,6 +1588,13 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         first = [mesher(k) for k in range(K)]
     # a part of a layer (a cap between two webs) that starts or stops along the chunk
     tracks = _part_tracks([me for me, _ in first])
+    # a cap that runs on past a web at some stations and ends at it at others (the last web's
+    # end): what is past the web is a part that starts or stops
+    past_web = parts_past_webs([me for me, _ in first], tracks)
+    if any(past_web):
+        part_cuts[:] = past_web
+        first = [mesher(k) for k in range(K)]
+        tracks = _part_tracks([me for me, _ in first])
     part_events = _part_events(geo, Z, [me for me, _ in first], h, rows_per_layer, order, tracks, layers or {})
     for ev in part_events:
         there[ev.key] = ev.there
@@ -1639,7 +1658,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     x_n, x_w = (((step.sense * (u - step.far[k])) % 1.0) for u in step.at[k])
                     step.lines[k] = (0.0, x_n, x_w, step.lines[k][3])
         x_r = np.asarray(step.lines[r], float)
-        snap_r = _face_snap(first[r][0], local[r][step.face]) / L_r
+        snap_r = face_snap(first[r][0], local[r][step.face]) / L_r
         moved = {}
         for i, a in enumerate(cols[float(Z[r])][0]):
             x = (step.sense * (a[1] / L_r - step.far[r])) % 1.0
@@ -1664,7 +1683,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             # and the face are one column with the step's: this station's own groups, as
             # the same run end and face are by the other of the two columns on the other
             # side of the step
-            near = _face_snap(me, local[k][step.face])
+            near = face_snap(me, local[k][step.face])
             a_own = a_w if step.wide[k] else a_n
             ranked = sorted(range(len(me._faces)), key=lambda q: (float(me._faces[q].a) % L_k, me._faces[q].depth))
             face_name = ("face", ranked.index(me._face_ranges.index(local[k][step.face])))
@@ -1714,6 +1733,14 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     sources[k].append((a_k, cap_name))
                     ends_.append(cap_name)
                 ghost_parts[k].setdefault(label, []).append((ends_[0], ends_[1]))
+        for cols_k in cap_cols:
+            cols_k.sort(key=lambda c: c[1])     # two parts that touch share a column: the first's name, at every station
+    # a shell column of the loop that is beside a web's foot at one station and in it or past
+    # it at another (the foot stands on the cap's inner face, and a leaning web's moves
+    # along the loop as the cap's depth and the wall's slope do) is a column at none
+    crossed = crossed_columns(sources, [me for me, _ in first])
+    wedge_out |= crossed
+    sources = [[(a, n) for a, n in s if not (n[0] == "col" and n[1] in crossed)] for s in sources]
     plan = _merge_plan([(sources[k], me.loop.length, me.merge, me.h, float(Z[k]))
                         for k, (me, _) in enumerate(first)])
 
@@ -1736,7 +1763,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
 
     # second pass: every station in the one topology
     def second(k: int, own_split: Mapping[str, Sequence[float]] | None = None) -> Any:
-        extra = [(cols[float(Z[k])][0][j][1] + d, name)
+        extra = [(loop_a[k][j] + d, name)
                  for w in windowed if w not in present[k] for j, d, name in feet[w].get(k, ())]
         return mesher(k, extra, windowed, _joined([*plan, *(g for g in own_groups[k] if len(g) > 1)]), hit_plan,
                       ghosts[k], own_split)
@@ -1815,6 +1842,10 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     base_side_of = {tuple(name): (w, r, flag) for w, by_row in base_sides.items()
                     for r, sides in by_row.items() for flag, name in sides.items()}
     col_alias: dict[Any, Any] = {}
+    #: per part that is cut at a web's foot, the wall columns under that web but the cut's own:
+    #: ``{column: (web, row line, the cut's column)}``; ``under_web`` holds those of the parts not at the station
+    under_cut = columns_under_webs(base_me, base_feet, part_cuts[b])
+    under_web: dict[Any, tuple[str, int, Any]] = {}
     web_shut: dict[str, dict[int, Any]] = {}
     web_first: dict[str, np.ndarray] = {}
     sides_k: dict[str, dict[int, dict[int, Any]]] = {}
@@ -1827,6 +1858,14 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
         ``rows`` are the station's row-line depths by column name."""
         if x is None:
             return x
+        if x[0] == "loop" and x[1] in under_web:
+            # the cap that ran on under this web has stopped at it: the web runs beside the
+            # cap's end face to the skin, and what was the cap's row under it is the web's
+            w, q_line, cut_col = under_web[x[1]]
+            y = alias(("loop", cut_col, x[2]), where, rows)
+            for r, names in hits_k.get(w, {}).items():
+                if tuple(y[1:]) in names:
+                    return ("web", w, int(web_first[w][q_line]), ("hit", r))
         if x[0] == "web" and x[1] in web_first and int(x[2]) < len(web_first[x[1]]):
             # a web's row line that has closed onto the one before it is that line here
             x = ("web", x[1], int(web_first[x[1]][int(x[2])]), x[3])
@@ -1921,6 +1960,9 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     #: mesh, and its mid-side node is the middle of its ends there
     ended_mids = {int(i): ev for e_in, ev in ended.items() if base.layer[e_in] == ev.key
                   for i in base.elements[e_in][(4 if base.kinds[e_in][0] == "Q" else 3):]}
+    #: the base elements under a web of a part that is cut at the web's foot, by the web's own
+    #: element beside them: past the event the web runs on beside the cap's end face
+    under_el = elements_under_webs(base, under_cut)
     base_index = {x: i for i, x in enumerate(ident) if x is not None}
     pos = np.empty((K, NB, 2))
     station_node = -np.ones((K, NB), int)
@@ -1940,6 +1982,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             web_first = {w: v[2] for w, v in meshers[k].web_lines.items()}
             sides_k = meshers[k].web_hit_sides
             col_alias = {}
+            under_web = {name: at for ev in part_events if not ev.have[k] for name, at in under_cut.get(ev.key, {}).items()}
             # a shell column that is not here has closed onto the next line of the mesh on
             # the side of the column it ended beside (a web's foot or a cap's face may stand between)
             order_b = list(base_me.column_names)
@@ -2074,6 +2117,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     collapsed: list[bool] = []
     bays: list[int] = []
     sec_el: list[int] = []
+    frame_el: list[int] = []        # the base element whose frame each element has
     region: list[str] = []
     rkind: list[str] = []
     layer: list[str] = []
@@ -2161,6 +2205,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             collapsed.append(shut)
             bays.append(k)
             sec_el.append(e)
+            frame_el.append(e)
             name, rk, lay = base.region[e], base.region_kind[e], base.layer[e]
             web_gone = rk != "core" and name in windowed and name not in here
             if filled:
@@ -2201,7 +2246,10 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     if hit is not None:
                         name, rk, lay = hit
             elif e in ended and not (ended[e].have[k] or ended[e].have[k + 1]):
-                if lay == ended[e].key:
+                if lay == ended[e].key and e in under_el:
+                    frame_el[-1] = under_el[e]
+                    name, rk, lay = base.region[under_el[e]], base.region_kind[under_el[e]], base.layer[under_el[e]]
+                elif lay == ended[e].key:
                     hit = cores[k].find(pos[k][c].mean(axis=0))
                     if hit is None:
                         raise TopologyChangeError(
@@ -2235,6 +2283,7 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
             collapsed = [collapsed[i] for i in keep_el]
             bays = [bays[i] for i in keep_el]
             sec_el = [sec_el[i] for i in keep_el]
+            frame_el = [frame_el[i] for i in keep_el]
             region = [region[i] for i in keep_el]
             rkind = [rkind[i] for i in keep_el]
             layer = [layer[i] for i in keep_el]
@@ -2256,13 +2305,14 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
     e1 = np.full((len(elements), 3), np.nan)
     e3 = np.full((len(elements), 3), np.nan)
     sec_el_arr = np.asarray(sec_el, int)
+    frame_arr = np.asarray(frame_el, int)
     bay_arr = np.asarray(bays, int)
     wall_el = np.array([k != "core" for k in rkind])
     for k in range(K - 1):
         zm = 0.5 * (Z[k] + Z[k + 1])
         framed = _with_frames(replace(base, z=float(zm), element_t=0.5 * (t_at[k] + t_at[k + 1])), fld)
         sel = np.flatnonzero((bay_arr == k) & wall_el)
-        e1[sel], e3[sel] = framed.e1[sec_el_arr[sel]], framed.e3[sec_el_arr[sel]]
+        e1[sel], e3[sel] = framed.e1[frame_arr[sel]], framed.e3[frame_arr[sel]]
 
     mesh = LayeredSolidMesh(Z, X[used], tuple(elements), tuple(kinds), bay_arr, sec_el_arr, base,
                             st, sn, node_shell, tuple(region), tuple(rkind), tuple(layer), e1, e3,
@@ -2332,20 +2382,6 @@ def _merge_plan(stations: Sequence[tuple[Sequence[tuple[float, Any]], float, flo
                     f"{apart - h:.3g} m more than the element size {h:.3g} m; a layer, cap or trailing-edge closure "
                     "that starts or stops is not joined yet")
     return plan
-
-
-def _face_snap(me: Any, key: tuple[str, int, int]) -> float:
-    """The distance within which a run end or a shell column is on the end face ``key`` of mesher ``me``.
-
-    A cap that ends on a partition boundary lands a fraction of the wall's thickness
-    from it (its polygon is a chord polyline): the section mesher's own share,
-    ``_FACE_SNAP``, of the wall with the cap (the loop's gauge and the face's length).
-    """
-    from implicit_geometry_kernel.mesh.solid.section import _FACE_SNAP
-
-    face = me._faces[me._face_ranges.index(key)]
-    wall = float(np.max(me.loop.gauge)) + float(np.linalg.norm(face.inner - face.outer))
-    return max(float(me.merge), _FACE_SNAP * wall)
 
 
 def _joined(groups: Sequence[Sequence[Any]]) -> list[tuple[Any, ...]]:

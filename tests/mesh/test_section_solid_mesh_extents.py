@@ -242,7 +242,7 @@ def test_a_cap_layer_runs_on_under_a_web_that_passes_through_the_cap_bg276(tilt)
         runs = [r for r in graph.loop if r.name.startswith(f"spar_cap_{side}")]
         arc = sum(float(np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum()) for r in runs)
         cap = sum(a for key, a in areas.items() if key.startswith(f"spar_cap_{side}"))
-        assert cap == pytest.approx(CAP * arc, rel=0.02)         # the cap lies inside the mid-line it is measured on
+        assert cap == pytest.approx(CAP * arc, rel=0.02)         # R14.4: the cap lies inside the mid-line it is measured on
 
 
 @pytest.mark.parametrize("layout, trailing_edge", CASES)
@@ -250,13 +250,6 @@ def test_the_walls_own_layers_as_extents_change_nothing(layout, trailing_edge):
     cut = _geo(layout, trailing_edge).section_at(2.5)
     plain = section_solid_mesh(cut, element_size=H)
     mesh = section_solid_mesh(cut, element_size=H, extents=_own_layers(cut.shell_graph()))
-    if layout in ("4C-CN-LC-0R", "5D-CN-LC-0R"):
-        # a web passes through a cap: the section's cap stops at its faces, a cap's layer
-        # runs on under it (BG-276). Nothing else changes: the skins keep their area
-        old, new = (_layer_areas(m) for m in (plain, mesh))
-        assert all(new[key] == pytest.approx(area, rel=1e-3) for key, area in old.items() if "skin" in key)
-        assert all(new[key] > area * (1.0 - 1e-9) for key, area in old.items() if "cap" in key)
-        return
     assert mesh.layer == plain.layer and mesh.kinds == plain.kinds
     assert all(np.array_equal(a, b) for a, b in zip(mesh.elements, plain.elements))
     assert np.allclose(mesh.nodes, plain.nodes, atol=1e-14)

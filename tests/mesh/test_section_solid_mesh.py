@@ -279,8 +279,9 @@ def test_thickness_velocities_give_the_regions_area_rates(layout):
     for name, rate in want.items():
         if name.startswith(("shear_web", "sandwich_core")):
             assert got[name] == pytest.approx(rate, rel=2e-3), name  # R13.6: region rates by difference
-        elif name.startswith("spar_cap"):
-            # a web cuts its caps; the cap's notch faces slide with the web's faces
+        elif name.startswith("spar_cap") and layout == "2D-F-LC-0R":
+            # the caps end at the webs: their end faces slide with the webs' (R5.7). The other
+            # layout's webs end on their caps, which stay whole as the walls beside them do
             assert got[name] == pytest.approx(rate, rel=2e-2), name  # R13.6: region rates by difference
         else:
             assert abs(got[name]) < 1e-3 * want["shear_web_0"], name

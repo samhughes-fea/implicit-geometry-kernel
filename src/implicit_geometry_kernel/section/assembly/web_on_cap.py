@@ -2,7 +2,8 @@
 
 A cap that goes on past a web on both sides is whole, and the web ends on the cap's
 inner face. A cap that ends at the web ends on the web's face, and the web runs to the
-skin. A web that covers a cap's whole width leaves no cap: that is refused.
+skin. A web that covers a cap's whole width leaves no cap: that is refused where the cap
+is asked for that narrow, and recorded where the cavity has trimmed it.
 
 The answer is read from the wall recipes, once for each web and cap: the distance
 fields and the polygons both follow what :class:`~.walls.CapWall` records.
@@ -17,7 +18,8 @@ from typing import Any, Literal
 import numpy as np
 
 from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
-from implicit_geometry_kernel.section.walls.walls import CapWall
+from implicit_geometry_kernel.provenance import emit_event
+from implicit_geometry_kernel.section.walls import CapWall
 
 __all__ = ["cap_with_its_webs", "web_meets_cap"]
 
@@ -94,20 +96,29 @@ def web_meets_cap(airfoil_sdf: Any, web: Any, cap: CapWall) -> Literal["ends on 
     return "ends on it" if edges[0] < float(np.min(c)) and float(np.max(c)) < edges[1] else "clear"
 
 
-def cap_with_its_webs(airfoil_sdf: Any, cap: CapWall, webs: Mapping[str, Any]) -> CapWall:
+def cap_with_its_webs(airfoil_sdf: Any, cap: CapWall, webs: Mapping[str, Any], *, asked: float) -> CapWall:
     """``cap`` with the webs that end it and the webs that end on it.
+
+    ``asked`` is the width the cap was asked for, before it was trimmed to the cavity. A
+    trimmed cap narrower than its web is where the cap runs out: the web takes its place,
+    with a ``clamp`` event.
 
     Raises
     ------
     InfeasibleSectionGeometry
-        A web covers the whole width of the cap.
+        The cap is asked for no wider than a web that covers it.
     """
     how = {label: web_meets_cap(airfoil_sdf, web, cap) for label, web in webs.items()}
     covered = [label for label, h in how.items() if h == "covers it"]
-    if covered:
+    asked_out = [label for label in covered if float(webs[label].thickness) >= asked]
+    if asked_out:
         raise InfeasibleSectionGeometry(
-            f"the web {covered[0]!r} is {float(webs[covered[0]].thickness):.6g} m thick and covers the whole width of a "
+            f"the web {asked_out[0]!r} is {float(webs[asked_out[0]].thickness):.6g} m thick and covers the whole width of a "
             f"spar cap ({cap.surface}, x = {cap.x_start:.6g} to {cap.x_end:.6g} m), which leaves no cap. Widen the "
             "cap, make the web thinner, or use a layout without spar caps.")
-    return replace(cap, cut_by=tuple(k for k, h in how.items() if h == "ends it"),
+    for label in covered:
+        emit_event("clamp", "section.assembly.web_on_cap", "the cap, trimmed to the cavity, is inside the web's thickness: no cap here",
+                   web=label, surface=cap.surface, x_used=[float(cap.x_start), float(cap.x_end)],
+                   web_thickness_m=float(webs[label].thickness), asked_m=float(asked))
+    return replace(cap, cut_by=tuple(k for k, h in how.items() if h in ("ends it", "covers it")),
                    over=tuple(k for k, h in how.items() if h == "ends on it"))

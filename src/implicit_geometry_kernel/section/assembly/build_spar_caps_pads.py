@@ -129,11 +129,12 @@ def _register_cap_side(
     camber_xy,
     strip_clip,
     webs,
+    asked: float,
 ) -> SparCap | None:
     """Project and register one cap side; skip geometric run-out (``wall is None``)."""
     if wall is None:
         return None
-    wall = cap_with_its_webs(airfoil_sdf, wall, webs)
+    wall = cap_with_its_webs(airfoil_sdf, wall, webs, asked=asked)
     recipes[_label_str(label)] = wall
     cap = _project_cap(
         wall,
@@ -271,7 +272,7 @@ def fill_per_web_pads(
         su_key = f"spar_cap_suction_surface_{i}"
         ps_key = f"spar_cap_pressure_surface_{i}"
         if wall_u is not None:
-            wall_u = cap_with_its_webs(airfoil_sdf, wall_u, webs)
+            wall_u = cap_with_its_webs(airfoil_sdf, wall_u, webs, asked=2.0 * dhw)
             recipes[su_key] = wall_u
             cu = _project_cap(
                 wall_u,
@@ -284,7 +285,7 @@ def fill_per_web_pads(
             caps_u.append(cu)
             unrotated[su_key] = cu
         if wall_l is not None:
-            wall_l = cap_with_its_webs(airfoil_sdf, wall_l, webs)
+            wall_l = cap_with_its_webs(airfoil_sdf, wall_l, webs, asked=2.0 * dhw)
             recipes[ps_key] = wall_l
             cl = _project_cap(
                 wall_l,

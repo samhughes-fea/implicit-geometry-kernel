@@ -34,6 +34,7 @@ from implicit_geometry_kernel._numeric import segment_param
 from implicit_geometry_kernel.blade.topology import anchor_stations
 from implicit_geometry_kernel.blade.trailing_edge import CLOSURE_NAME
 from implicit_geometry_kernel.blade.windio_nd import (
+    _STEP,
     _anchors_by_name,
     _grid_to_z,
     _nd_table,
@@ -91,14 +92,23 @@ def _run_t(points: np.ndarray) -> np.ndarray:
     return t / t[-1] if t[-1] > 0.0 else t
 
 
-def _windows_on_loop(geo, z: float, s0: float, s1: float,
-                     arc_convention: str = "surface") -> dict[str, tuple[float, float]]:
+def _narrowest(t: float) -> tuple[float, float]:
+    """The narrowest window kept, about ``t`` and inside the partition."""
+    start = min(max(t - 0.5 * _MIN_DT, 0.0), 1.0 - _MIN_DT)
+    return start, start + _MIN_DT
+
+
+def _windows_on_loop(geo, z: float, s0: float, s1: float, arc_convention: str = "surface",
+                     keep: Mapping[str, tuple[float, float]] | None = None) -> dict[str, tuple[float, float]]:
     """``{partition: (t0, t1)}`` that the arc window ``[s0, s1]`` covers at ``z``.
 
     A window of the whole loop covers every loop partition whole, with no projection:
     near the tip, where the section is small, a run's end can land on the far side
     of the seam, which gave such a window a part of a partition only, or none (BG-135).
+    A partition in ``keep`` (its window at the sample beside) that the window does not reach gets the narrowest window, at
+    its point nearest to it.
     """
+    keep = keep or {}
     runs = geo.section_at(float(z)).shell_graph().loop
     if s0 <= 0.0 and s1 >= 1.0:
         return {run.name: (0.0, 1.0) for run in runs if len(run.points) >= 2}
@@ -113,6 +123,8 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
             window = _window_on_closure(s, _run_t(pts), s0, s1)
             if window is not None:
                 out[run.name] = window
+            elif run.name in keep:   # it has no one nearest point: the panel crosses the seam
+                out[run.name] = _narrowest(0.5 * sum(keep[run.name]))
             continue
         # At the trailing edge arc 0 and arc 1 meet: a point there may land on
         # either. Keep every point on the run's own side of the seam.
@@ -133,11 +145,12 @@ def _windows_on_loop(geo, z: float, s0: float, s1: float,
         # either takes in the run's points at the seam, wherever they landed.
         lo = float(s[0]) if s0 <= 0.0 else max(s0, float(s[0]))
         hi = float(s[-1]) if s1 >= 1.0 else min(s1, float(s[-1]))
-        if hi - lo <= 0.0:
-            continue
         ta, tb = sorted((float(np.interp(lo, s, t)), float(np.interp(hi, s, t))))
-        if tb - ta >= _MIN_DT:
+        if hi - lo > 0.0 and tb - ta >= _MIN_DT:
             out[run.name] = (ta, tb)
+        elif run.name in keep:
+            mid = float(np.interp(0.5 * (min(s0, s1) + max(s0, s1)), s, t))
+            out[run.name] = _narrowest(mid)
     return out
 
 
@@ -190,14 +203,44 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
-def _thickness_at(z: float, zt: np.ndarray, t: np.ndarray) -> float:
-    """The layer's thickness at ``z``: none past the ends of its own table (BG-227).
+def _live_pieces(zt: np.ndarray, t: np.ndarray, step: np.ndarray | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The layer's thickness table as the pieces ``(z, t)`` of the span where the layer is there.
 
-    A table of one value has no ends; it holds along the whole span.
+    The table is linear between its rows, so a layer that grows from a row of zero
+    thickness, or fades to one, starts or ends at that row, and its piece has the
+    row (BG-273). Two rows closer together than the thickness that comes or goes
+    between them are a step, not a ramp: the layer starts or ends at the row that has it,
+    with its thickness there. So it does beside a missing value and at the table's own ends
+    (BG-227). A table of one value holds along the whole span. ``step`` is true between the two
+    rows of a span position given twice: the layer is there on both sides in two pieces, so the mesh
+    has a row at the step.
     """
-    if len(zt) > 1 and not zt[0] - _EVENT_SIDE <= z <= zt[-1] + _EVENT_SIDE:
-        return 0.0
-    return float(np.interp(z, zt, t))
+    if len(zt) == 1:
+        return [(np.array([-np.inf, np.inf]), np.array([t[0], t[0]]))] if t[0] > 0.0 else []
+    pieces: list[tuple[np.ndarray, np.ndarray]] = []
+    has = t > 0.0
+    step = np.zeros(len(t) - 1, bool) if step is None else step
+    for first in np.flatnonzero(has & ~np.concatenate([[False], has[:-1] & ~step])).tolist():
+        last = first
+        while last + 1 < len(t) and has[last + 1] and not step[last]:
+            last += 1
+        lo, hi = first, last
+        if first > 0 and t[first - 1] <= 0.0 and zt[first] - zt[first - 1] > t[first]:
+            lo = first - 1
+        if last + 1 < len(t) and t[last + 1] <= 0.0 and zt[last + 1] - zt[last] > t[last]:
+            hi = last + 1
+        ends = zt[lo:hi + 1].copy()
+        if last + 1 < len(t) and step[last]:
+            ends[-1] = zt[last + 1]   # up to the position itself, where the other piece begins
+        pieces.append((ends, np.maximum(t[lo:hi + 1], 0.0)))
+    return pieces
+
+
+def _thickness_at(z: float, zt: np.ndarray, t: np.ndarray) -> float | None:
+    """The thickness at ``z`` of one of :func:`_live_pieces`'s pieces, ``None`` past its ends."""
+    if not round(zt[0], 9) <= round(z, 9) <= round(zt[-1], 9):  # as the samples are told apart
+        return None
+    return float(t[0]) if np.isinf(zt[0]) else float(np.interp(z, zt, t))
 
 
 _SEAM = DEFAULT_TOLERANCES.solve  # nd arc; the arc given to a base the file leaves out
@@ -318,6 +361,67 @@ def _run_ends(run: list[tuple[float, float, float, float]],
     return (at.get(round(run[0][0], 9), run[0][0]), at.get(round(run[-1][0], 9), run[-1][0]))
 
 
+def _layer_on_section(geo, z: float, s0: float, s1: float, web: bool, wraps: bool, arc_convention: str,
+                      beside: Mapping[str, tuple[float, float]] | None = None) -> dict[str, tuple[float, float]]:
+    """``{partition: (t0, t1)}`` a layer of the arc window ``[s0, s1]`` covers at ``z``.
+
+    ``beside`` is given at a row where the layer's thickness is zero: the windows at the sample
+    beside it. A layer often closes to no width, or leaves a partition, at that very row, and its
+    window there is then the narrowest one, at the partition's point nearest to the arc window; without
+    it the layer would stop at the sample beside.
+    """
+    keep = beside or {}
+    if web:
+        if beside is None:
+            return _web_on_section(geo, z, s0, s1, arc_convention)
+        there = _hosts(geo, z)
+        return {host: window for host, window in keep.items() if host in there}
+    if abs(s1 - s0) <= _ZERO_WIDTH or (s0 > s1 and not wraps):
+        # a closed window places nothing (it is not a whole-loop wrap)
+        middle = 0.5 * (s0 + s1)
+        return _windows_on_loop(geo, z, middle, middle, arc_convention, keep) if keep else {}
+    if s0 < s1:
+        return _windows_on_loop(geo, z, s0, s1, arc_convention, keep)
+    out: dict[str, tuple[float, float]] = {}
+    for a, b in ((s0, 1.0), (0.0, s1)):
+        if b - a <= _ZERO_WIDTH and not keep:
+            continue  # a wrap that starts at arc 1 or ends at arc 0 has no piece there (BG-131)
+        for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention, keep).items():
+            if host not in out:
+                out[host] = (t0, t1)
+            elif host == CLOSURE_NAME:   # both pieces of a wrap: they meet there
+                out[host] = (min(t0, out[host][0]), max(t1, out[host][1]))
+            else:  # the piece that covers it, or of two that do not the one nearer the sample beside
+                near = sum(keep.get(host, (t0, t1)))
+                out[host] = max((out[host], (t0, t1)),
+                                key=lambda w: (round(w[1] - w[0], 9), -abs(w[0] + w[1] - near)))
+    return out
+
+
+def _piece_on_hosts(geo, piece: Sequence[tuple[float, float]], arcs: Mapping[float, tuple[float, float]], web: bool,
+                    wraps: bool, arc_convention: str) -> dict[str, list[list[tuple[float, float, float, float]]]]:
+    """``{partition: runs}`` of a layer over one piece of its span, each run rows ``(z, t0, t1, thickness)``.
+
+    Rows at consecutive samples form one run; a sample between two rows where the layer is
+    absent from the partition splits them.
+    """
+    found = [_layer_on_section(geo, z, *arcs[z], web, wraps, arc_convention) if th > 0.0 else {} for z, th in piece]
+    for i, near in ((0, 1), (len(piece) - 1, len(piece) - 2)):
+        if len(piece) > 1 and piece[i][1] <= 0.0:
+            z = piece[i][0]
+            found[i] = _layer_on_section(geo, z, *arcs[z], web, wraps, arc_convention, found[near])
+    out: dict[str, list[list[tuple[float, float, float, float]]]] = {}
+    last: dict[str, int] = {}
+    for i, ((z, th), windows) in enumerate(zip(piece, found)):
+        for host, (t0, t1) in windows.items():
+            runs = out.setdefault(host, [])
+            if last.get(host) != i - 1:
+                runs.append([])
+            runs[-1].append((z, t0, t1, th))
+            last[host] = i
+    return out
+
+
 def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | None = None, *,
                          zs: Sequence[float] | None = None, outer_first: bool = True,
                          arc_convention: str = "surface",
@@ -342,8 +446,11 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         Span samples; default the blade's stations. The mesh's topology events are
         added, with a sample either side of each change of the section's partitions
         (BG-132), and so is each layer's own thickness grid, so a layer starts and
-        stops where the file says, to the nearest sample where its thickness is
-        positive.
+        stops where the file says. The thickness is linear between the file's rows: a
+        layer that grows from a row of zero thickness, or fades to one, reaches that
+        row (BG-273). It stops with its full thickness where the table ends, beside a
+        missing value, at a span position given twice, and between two rows closer
+        together than the thickness that comes or goes there.
     outer_first:
         windIO lists a wall's layers from the outer mould line inwards; their stack
         position is the reverse (innermost lowest).
@@ -375,43 +482,22 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
             continue
         zt = _grid_to_z(thick[0], z_of_s)
         samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
-        per_host: dict[str, list[tuple[float, float, float, float]]] = {}
-        live = [(z, th) for z in samples if (th := _thickness_at(z, zt, thick[1])) > 0.0]
+        pieces = [[(z, th) for z in samples if (th := _thickness_at(z, *piece)) is not None]
+                  for piece in _live_pieces(zt, thick[1], np.diff(thick[0]) <= 1.5 * _STEP)]
         arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
-                    float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for z, _th in live}
+                    float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for piece in pieces for z, _th in piece}
         # A window runs round the trailing edge (start past end) only for a layer
         # whose start is past its end all along its span. Where the start of a
         # layer that is elsewhere a plain window passes its end, the window has
         # closed: it places nothing there, not the rest of the loop (BG-130).
-        wraps = not any(s1 - s0 > _ZERO_WIDTH for s0, s1 in arcs.values())
-        for z, th in live:
-            s0, s1 = arcs[z]
-            if web:
-                for host, (t0, t1) in _web_on_section(geo, z, s0, s1, arc_convention).items():
-                    per_host.setdefault(host, []).append((z, t0, t1, th))
-                continue
-            if abs(s1 - s0) <= _ZERO_WIDTH or (s0 > s1 and not wraps):
-                continue  # a closed window places nothing (it is not a whole-loop wrap)
-            windows = (((s0, s1),) if s0 < s1 else ((s0, 1.0), (0.0, s1)))
-            for a, b in windows:
-                if b - a <= _ZERO_WIDTH:
-                    continue  # a wrap that starts at arc 1 or ends at arc 0 has no piece there (BG-131)
-                for host, (t0, t1) in _windows_on_loop(geo, z, a, b, arc_convention).items():
-                    rows = per_host.setdefault(host, [])
-                    if host == CLOSURE_NAME and rows and rows[-1][0] == z:   # both pieces of a wrap: they meet there
-                        t0, t1 = min(t0, rows[-1][1]), max(t1, rows[-1][2])
-                        rows.pop()
-                    rows.append((z, t0, t1, th))
+        wraps = not any(arcs[z][1] - arcs[z][0] > _ZERO_WIDTH for piece in pieces for z, th in piece if th > 0.0)
+        per_host: dict[str, list[list[tuple[float, float, float, float]]]] = {}
+        for piece in pieces:
+            for host, runs in _piece_on_hosts(geo, piece, arcs, bool(web), wraps, arc_convention).items():
+                per_host.setdefault(host, []).extend(runs)
         position = float(n - idx) if outer_first else float(idx)
         placed = False
-        for host, rows in per_host.items():
-            # Rows at consecutive samples form one extent; a sample between two
-            # rows where the layer is absent from this host splits them.
-            runs: list[list[tuple[float, float, float, float]]] = [[rows[0]]]
-            for prev, row in zip(rows, rows[1:]):
-                if any(prev[0] < z < row[0] for z in samples):
-                    runs.append([])
-                runs[-1].append(row)
+        for host, runs in per_host.items():
             # A run whose ends are both at one change (its two samples there) has no span.
             for k, run in enumerate(r for r in (_recorded(r, at_change) for r in runs)
                                     if len(r) >= 2 and _run_ends(r, at_change)[0] < _run_ends(r, at_change)[1]):

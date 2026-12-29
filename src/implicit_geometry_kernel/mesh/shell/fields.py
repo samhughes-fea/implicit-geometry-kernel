@@ -1302,10 +1302,12 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
             th = float(e.thickness_at(r.t, r.z)) if bool(e.contains(r.t, r.z)) else _thickness_inside(e, r.t, r.z)
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            if th <= DEFAULT_TOLERANCES.coincident:
+                continue  # it fades to nothing here: the element does not have it (BG-273)
             was = found.get(e.layer)
             found[e.layer] = (th * share, share, e) if was is None else (was[0] + th * share, was[1] + share, was[2])
         if found:
-            layers[i] = _stack_keys(reaches)
+            layers[i] = tuple(key for key in _stack_keys(reaches) if key in found)
             thick[i], shares[i], sources[i] = (tuple(found[key][k] for key in layers[i]) for k in range(3))
             covered[i] = True
     angles: tuple[tuple[float, ...], ...] = ()

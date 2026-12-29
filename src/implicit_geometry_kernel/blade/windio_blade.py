@@ -45,6 +45,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.stations import Station
+from implicit_geometry_kernel.blade.windio_nd import _apart
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: The windIO major versions this reader takes.
@@ -160,7 +161,7 @@ def windio_version(doc: Mapping[str, Any]) -> str:
 
 
 def _curve(block: Mapping[str, Any]) -> Table:
-    return np.asarray(block["grid"], float), np.asarray(block["values"], float)
+    return _apart(np.asarray(block["grid"], float)), np.asarray(block["values"], float)
 
 
 def _interp(block: Mapping[str, Any], s: float) -> float:
@@ -511,7 +512,8 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
         s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
         value = float(np.interp(s, table["grid"], table["values"], left=0.0, right=0.0))
         # the floor stands in for a wall the file gives no layer for, not for a thin one
-        return value if value > 0.0 else floor
+        # nor for the round-off beside the row where a layer fades to nothing (BG-273)
+        return value if value > DEFAULT_TOLERANCES.coincident else floor
 
     return gauge
 

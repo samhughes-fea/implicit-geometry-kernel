@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from implicit_geometry_kernel.structure import resolve_t_range
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 
 def _run_length(points: np.ndarray) -> float:
@@ -199,4 +200,31 @@ def check_rule_on_piece(extent: Any, piece: str) -> None:
             f"Host the extent on one piece, or end its window where the region splits.")
 
 
-__all__ = ["check_rule_on_piece", "extents_on", "host_width", "piece_map", "region_of", "resolve_insets"]
+def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
+    """The ``extents`` whose span window holds ``z``, before any inset is resolved (#288).
+
+    An extent whose window misses ``z`` is left out first: resolving its ``Inset`` ends at ``z``
+    would ask for a host length where the extent does not reach. A layer whose thickness steps is
+    two extents on one host, one ending where the other begins; at that ``z`` only the one that
+    begins there is kept, as the mesh's row there starts its elements (BG-273).
+
+    Parameters
+    ----------
+    extents : collections.abc.Sequence of LayerExtent
+        The extents.
+    z : float
+        Span position in metres.
+
+    Returns
+    -------
+    list of LayerExtent
+        The extents at ``z``, in their order.
+    """
+    tol = DEFAULT_TOLERANCES.coincident
+    here = [e for e in extents if e.z_range is None or e.z_range[0] - tol <= z <= e.z_range[1] + tol]
+    begun = {(e.host, e.layer) for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
+    return [e for e in here if e.z_range is None or (e.host, e.layer) not in begun
+            or z <= e.z_range[0] + tol or z < e.z_range[1] - tol]
+
+
+__all__ = ["check_rule_on_piece", "extents_at", "extents_on", "host_width", "piece_map", "region_of", "resolve_insets"]

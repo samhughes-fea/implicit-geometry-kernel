@@ -291,6 +291,9 @@ entries are from a retired repo-root log.
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 | [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
+| [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
+| [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
+| [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7195,3 +7198,83 @@ cannot diverge.
 (the refusal reaches the caller, and no event stands in for it, under NumPy 1.26 and 2).
 
 **Status.** Fixed by refusal (#746, closes #737); stable scheme not built.
+
+
+## BG-273
+
+**Symptom.** A windIO layer whose thickness table grows from zero, or fades to zero, was placed from
+its first row with a positive thickness to its last one, with no error. With the rows 0, 0, 20, 20,
+0, 0 mm at 0, 2, 4, 6, 8 and 10 m the extents ran from 4 to 6 m; the file gives the layer from 2 to
+8 m, twice the volume (#678).
+
+**Effect.** Material is missing over each taper, unless another sample of the blade falls inside it.
+A step written as two rows at one span position was misread as well: interpolation at the position
+gives the second value, so the layer thinned all the way from the row before (4, 4, 2, 2 mm at 0,
+0.5, 0.5 and 1 of the span gave 3 mm at a quarter). The wall thicknesses
+the reader gives the blade had the tapers, and misread the steps in the same way.
+
+**Affected versions.** 0.9.9 to 0.9.19. A model that takes its layers from a file with such tapers
+has to be built again.
+
+**Root cause.** `windio_layer_extents` kept the samples where the layer has thickness and began and
+ended the extent at the first and last of them. The samples hold the row where the thickness
+reaches zero, and that row was dropped with the rest. The windIO documentation gives no rule for
+values between rows; the reader is linear there everywhere else, and other readers of the format
+also reach zero at the zero row.
+
+**Fix.** The table is read as pieces (`_live_pieces`), each with the zero row it grows from or fades
+to. Two rows closer together than the thickness that comes or goes between them are a step, not a
+taper, and so are a missing value, the table's own ends (BG-227) and a position given twice, whose
+first value `_nd_table` moves inboard by 1e-8 of the span. A layer with thickness on both sides of
+such a position is two extents that meet there, so the mesh has a row on the step, and a cut on it
+keeps the one that begins there (`blade.hosts.extents_at`). A layer's arc window often closes
+on the zero row, or leaves a partition there; the extent then has the narrowest window at that row.
+A layer thinner than the coincidence tolerance is not listed: not on a shell element
+(`assign_layer_extents`), in a section cut or at a point (`SectionJet.layer_assignment`,
+`point_layers`), or in `section_solid_mesh`. A wall thinner than that takes the reader's floor,
+since a section with a wall of a few picometres cannot be built.
+
+**Limit.** A web still begins and ends at the first and last rows where its layers have thickness
+(BG-279).
+
+**Test.** `tests/blade/test_windio_layers.py`, the tests that name BG-273.
+
+**Status.** Fixed (#752, closes #678).
+
+## BG-279
+
+**Symptom.** `blade_from_windio` starts a web at the first grid row where one of its layers has
+thickness and ends it at the last. Where the layers grow from zero or fade to zero between two rows,
+the web and its layers are missing over the taper, with no error. With the rows 0, 0, 4, 4, 0, 0 mm
+at 0, 0.2, 0.4, 0.6, 0.8 and 1.0 of the span the web runs from 0.4 to 0.6 (#680).
+
+**Root cause.** `end_webs_with_their_layers` narrows a web to the rows where its layers' tables are
+positive (BG-142), as the layer extents did before BG-273. A web cannot simply run to the zero row:
+its wall would have no thickness there, and the reader's floor for a missing gauge would put a full
+wall at that row.
+
+**Status.** Open (#680).
+
+## BG-289
+
+**Symptom.** A windIO layer whose edge moves from one partition of the section into the next between two
+span samples is too narrow on both of them over that bay, with no error (#698). Beside a web's foot, two layers
+that share an edge in the file then leave a strip of wall between them that has only the layers around it.
+
+**Effect.** The strip is narrow, but it opens the wall of a cell: a section
+analysis that takes its laminates from the layers gets far too little torsional stiffness there.
+
+**Affected versions.** 0.9.9 to 0.9.19 and `main`.
+
+**Root cause.** `windio_layer_extents` finds the partitions a layer covers at span samples and joins them. The
+place where an edge crosses a partition's end is not a sample. The part on the partition it enters begins at the
+next sample that has it, or is dropped where that is the last; on the one it leaves, the edge runs straight to
+the next sample. There is a second cause, with a much narrower strip. Each layer is read at the rows of its own tables. Two
+layers that share an edge but have other rows, one with thickness rows at 0, 0.5 and 1 of the span and one at 0 and
+1 say, follow the same edge along slightly different lines between those rows, so a gap or an overlap of well under a
+millimetre stays between them.
+
+**Workaround.** Pass more span samples (`zs`) to `layer_extents_from_windio`; the strip gets shorter along the
+span with their spacing.
+
+**Status.** Open (#698).

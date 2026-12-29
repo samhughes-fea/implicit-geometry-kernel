@@ -109,3 +109,55 @@ def test_a_cap_that_ends_a_hair_from_a_webs_foot_stays_bonded_to_the_skin_bg313(
     shortest = min(np.linalg.norm(np.diff(w.points[:, :2], axis=0), axis=1).min() for w in section.walls)
     assert shortest > (2.9e-6 if past == 3e-6 else 1e-4)
     assert section.shell_graph().loop and section.mid_surface().segments
+
+
+@pytest.mark.parametrize("nudge", [-1.0e-6, 0.0, 2e-7, 5e-7, 1e-6, 1.5e-6, 4e-6])
+def test_a_cap_that_ends_a_hair_past_a_skin_vertex_stays_bonded_to_the_skin_bg325(nudge):
+    """The skin is cut at the cap's end and the vertex beside it gives way (BG-231); the bond still named it,
+    and the cut raised "a bond point is not a vertex of its strip". A numerics check: the cap's end passes a
+    vertex of the hollow pressure side, where its foot runs on without a jump."""
+    stations = [Station(z, 1.0, Airfoil.naca4("6412"), pitch_axis=0.3) for z in (0.0, 2.0)]
+    blade = BladeGeometry(stations, "2D-F-LC-0R", SKIN, spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3,
+                          trailing_edge="pinch", web_positions=(0.25, 0.4), cap_windows=((0.2, 0.548812751 + nudge),))
+    section = blade.section_at(1.0)
+    cap = next(w for w in section.walls_of("cap") if w.side == "pressure")
+    skin = {w.label: w.points[:, :2] for w in section.walls_of("skin")}
+    for host, (on_cap, on_skin) in cap.bonds.items():
+        # one pair for each vertex of the skin under the cap, in order, and one for each vertex of the cap
+        assert len(on_cap) == len(on_skin)
+        assert set(np.diff(on_skin).tolist()) in ({1}, {-1})
+        assert set(np.diff(on_cap).tolist()) in ({1}, {-1})
+    # the vertex beside the cut has given way or is out of the solve tolerance's reach
+    assert min(np.linalg.norm(np.diff(p, axis=0), axis=1).min() for p in skin.values()) > 9e-7
+    assert section.shell_graph().loop and section.mid_surface().segments
+
+
+def test_a_cap_that_ends_a_hair_past_a_skin_vertex_keeps_its_pairs_consecutive_bg325():
+    """The skin vertex just inside the cap's end gives way to the cut there, and its partner on the cap with
+    it: the cut raised "a bond point is not a vertex of its strip". A numerics check: the cap's half width
+    is swept in steps of a tenth of a micrometre over the place where its end passes a skin vertex."""
+    stations = [Station(z, 1.0, Airfoil.naca4("0006"), pitch_axis=0.3) for z in (0.0, 2.0)]
+    shortest, area = [], []
+    for half in 0.0928188 + 1e-7 * np.arange(-2, 9):
+        blade = BladeGeometry(stations, "1B-F-LC-0R", 0.001, spar_cap_thickness=0.001, shear_web_thickness=0.004,
+                              pitch_axis=0.3, trailing_edge="pinch", web_positions=(0.3,),
+                              cap_windows=((0.3 - half, 0.3 + half),))
+        section = blade.section_at(1.0)
+        skins = {w.label: w for w in section.walls_of("skin")}
+        gaps = []
+        for cap in section.walls_of("cap"):
+            for host, (on_cap, on_skin) in cap.bonds.items():
+                # consecutive pairs are consecutive vertices of both strips
+                assert set(np.abs(np.diff(on_cap))) == set(np.abs(np.diff(on_skin))) == {1}
+                here, there = cap.points[on_cap][:, :2], skins[host].points[on_skin][:, :2]
+                # the cap lies 1 mm off the skin, to the nanometre a chord between vertices adds
+                assert np.linalg.norm(here - there, axis=1) == pytest.approx(0.001, rel=2e-6)
+                gaps.append(np.linalg.norm(np.diff(there, axis=0), axis=1).min())
+        shortest.append(min(gaps))
+        area.append(sum(w.thickness * np.linalg.norm(np.diff(w.points[:, :2], axis=0), axis=1).sum()
+                        for w in section.walls))
+        assert section.shell_graph().loop and section.mid_surface().segments
+    # the sweep passes the vertex, and no skin segment is shorter than a millionth of the half loop (about a chord)
+    assert 1e-6 < min(shortest) < 1.5e-6 < 1e-4 < max(shortest)
+    # a step of 0.1 micrometre at both ends of two caps of 1 mm is 4e-10 m2 of cap
+    assert np.all(np.abs(np.diff(area)) < 1e-9)

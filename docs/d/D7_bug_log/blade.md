@@ -290,6 +290,7 @@ entries are from a retired repo-root log.
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
+| [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6634,6 +6635,47 @@ polygons of their own.
 (numerics: the cap's end on the skin against the web's foot, to 20 nm, the round-off of placing the web).
 
 **Status.** Fixed (#733, closes #729).
+
+## BG-325
+
+**Symptom.** `section_at` stopped with `ValueError: a bond point is not a vertex of its strip` where a spar cap
+ends within about a micrometre past a vertex of the skin (#744). So did any table or mesh with a row there, and
+`layer_extents_from_windio`, which looks for the places where the partitions change, could stop on a whole blade.
+
+**Effect.** An error, no wrong number. On the hollow side of a section every vertex of the skin that a cap's end
+passes along the span has such a place, within a millionth of the skin half-ring's length. On the other
+side the cap's end jumps over the vertex, since the foot of the cap's end on the skin does.
+
+**Affected versions.** `main` since cf8ae9af (#719). No release; 0.9.19 cuts these sections.
+
+**Reproduction.** Layout `2D-F-LC-0R` on a NACA 6412 of 1 m chord, skin 4 mm, cap 8 mm, webs at 0.25 and 0.4, the
+cap's window from 0.2 to 0.548813251 of the chord: `section_at` anywhere.
+
+**Root cause.** The skin is split at the caps' ends after the caps are bonded to it, and since BG-231 the split
+leaves out a vertex that close to a cut. The bonds name the skin's vertices by their coordinates. BG-313 moved an
+end of the bond onto the cut. A cap that ends just past a vertex has two pairs there, one at the vertex and one at
+its own end, which is the cut. The first is not an end of the bond and still named the vertex.
+
+**Fix.** The bond follows the split in every place a vertex can have in it: an end moves onto the cut and a pair
+between the ends goes with its vertex, so a bond has one pair for each vertex of the skin under the cap
+(`_ending_at_the_cuts` in `section/midlines/skin_split_footprints.py`). The pair's own vertex on the cap goes too, so
+consecutive pairs stay consecutive vertices of both, as `StripBond` states. A bond that lost no vertex is
+unchanged, so no section that could be cut before moves. A bond that names a point the split did not leave out is
+still refused.
+
+**Why the tests missed it.** The test of BG-313 moves a web past a cap's end and never the cap's end past a vertex
+of the skin.
+
+**The same fault elsewhere.** Looked for by cutting blades and catalogue sections at the places where a cap's end
+passes a vertex of the skin or a web's foot, found by halving. No other case. A bond is the only record that
+names the skin's vertices when the skin is split at the caps' ends.
+
+**Check that now catches it.**
+`tests/section/test_web_foot_skin_vertex.py::test_a_cap_that_ends_a_hair_past_a_skin_vertex_stays_bonded_to_the_skin_bg325`
+(numerics: one pair for each vertex of the skin under the cap, in order) and
+`::test_a_cap_that_ends_a_hair_past_a_skin_vertex_keeps_its_pairs_consecutive_bg325` (the cap's area and its distance from the skin too).
+
+**Status.** Fixed (#PRNUM, closes #744).
 
 ## BG-281
 

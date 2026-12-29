@@ -142,6 +142,7 @@ def split_skin_at_cap_footprints(
             remapped.append(st)
             continue
         new_bonds = []
+        line = np.asarray(st.midline_twisted_pitch_axis_blade_frame, dtype=float)
         for bond in st.bonds:
             hp = np.asarray(bond.host_points, dtype=float)
             best = min(
@@ -151,28 +152,46 @@ def split_skin_at_cap_footprints(
                 ),
             )
             window = _VERTEX_AT_CUT_FRAC * side_length.get(_normalise_side(best.skin_side, label=_label_key(best.label)) or "", 0.0)
-            new_bonds.append(replace(_ending_at_the_cuts(bond, best, window), host_label=best.label))
-        remapped.append(replace(st, bonds=tuple(new_bonds)))
+            kept, partners = _ending_at_the_cuts(bond, best, window)
+            line = _without(line, partners, kept.points)
+            new_bonds.append(replace(kept, host_label=best.label))
+        remapped.append(replace(st, midline_twisted_pitch_axis_blade_frame=line, bonds=tuple(new_bonds)))
     return tuple(new_skins + remapped)
 
 
-def _ending_at_the_cuts(bond: StripBond, host: ShellMidlineStrip, window: float) -> StripBond:
-    """``bond`` with an end whose vertex gave way to a cut of the skin moved onto that cut.
+def _ending_at_the_cuts(bond: StripBond, host: ShellMidlineStrip, window: float) -> tuple[StripBond, np.ndarray]:
+    """``bond`` without the skin vertices that gave way to a cut when the skin was split at the caps' ends, and their partners on the cap.
 
-    A skin vertex within ``window`` of a cut is left out (BG-231). A cap that ends a hair short
-    of a web's foot is bonded to just such a vertex, and its bond pointed at nothing (BG-313).
-    An end whose vertex is still there stays.
+    A skin vertex within ``window`` of a cut is left out (BG-231), and a bond that names it would point at
+    nothing. An end of the bond moves onto the cut: a cap that ends a hair short of a web's foot (BG-313).
+    A pair between the ends goes with its vertex: a cap that ends a hair past a vertex of the skin has its
+    own pair on the cut (BG-325). Its partner on the cap goes too, so consecutive pairs stay consecutive
+    vertices of both strips; the cap moves by less than ``window`` times the sine of its turn there. Those are the only two places a vertex has in a bond. A vertex missing
+    farther from both cuts was not left out by the split, and stays named, so the section is refused.
     """
     on_host = np.array(bond.host_points, dtype=float)
     skin = np.asarray(host.midline_twisted_pitch_axis_blade_frame, dtype=float)
     cuts = skin[[0, -1]]
+    gaps = np.linalg.norm(cuts[None] - on_host[:, None], axis=2)
+    gone = np.linalg.norm(skin[None] - on_host[:, None], axis=2).min(axis=1) > _TOL.coincident
+    gone &= gaps.min(axis=1) <= window + _TOL.coincident
     for row in (0, -1):
-        if np.linalg.norm(skin - on_host[row], axis=1).min() <= _TOL.coincident:
-            continue
-        gaps = np.linalg.norm(cuts - on_host[row], axis=1)
-        if gaps.min() <= window:
-            on_host[row] = cuts[int(gaps.argmin())]
-    return replace(bond, host_points=on_host)
+        if gone[row]:
+            on_host[row] = cuts[int(gaps[row].argmin())]
+    ends = on_host[[0, -1]]
+    gone |= np.linalg.norm(ends[None] - on_host[:, None], axis=2).min(axis=1) <= _TOL.coincident   # one pair per vertex
+    gone[[0, -1]] = False
+    points = np.asarray(bond.points, dtype=float)
+    return replace(bond, points=points[~gone], host_points=on_host[~gone]), points[gone]
+
+
+def _without(line: np.ndarray, points: np.ndarray, kept: np.ndarray) -> np.ndarray:
+    """``line`` without its vertices at ``points``; the vertices at ``kept`` stay, however near."""
+    for point in points:
+        off = np.linalg.norm(line - point, axis=1)
+        off[[int(np.linalg.norm(line - p, axis=1).argmin()) for p in kept]] = np.inf
+        line = np.delete(line, int(off.argmin()), axis=0)
+    return line
 
 
 def _half_web_near(webs: list[ShellMidlineStrip], piece: np.ndarray) -> float:

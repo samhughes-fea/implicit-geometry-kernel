@@ -241,10 +241,11 @@ entries are from a retired repo-root log.
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
 | [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
-| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
+| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#PRNUM2) |
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
+| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5852,3 +5853,43 @@ the two trailing-edge skins' regions on sharp pinched sections, and what is read
 section's total area and the solid mesh are right.
 
 **Status.** Fixed (#PRNUM2, closes #673).
+
+## BG-249
+
+**Symptom.** Where a trailing-edge base has rounded corners whose radius is less than the wall's
+thickness, `section_solid_mesh` folds elements of the wall and the closure at the corner once the
+elements are finer than the wall. A fold that reaches a Gauss point was refused ("inside out"). A fold
+at an element's corner only was returned with no error: the mesh has a zero or negative Jacobian there
+(`min_jacobians()`), and a positive one at every Gauss point. Of 288 meshes of 72 sections (NACA forms
+20 to 40 % thick, bases of 30 to 90 mm rounded at 4 to 15 mm, skins of 4 to 20 mm, elements of 20 to
+2.5 mm), 84 were refused and 18 of the 204 returned had such a fold.
+
+**Reproduce.** The script of #659: a 30 % section of 1 m chord, a 60 mm base rounded at 10 mm, 20 mm
+skins. 20 mm elements are right, 8 mm elements gave two folded elements with no error, and 4 mm
+elements are refused.
+
+**Root cause.** A wall whose outline turns more tightly than the wall is thick has no inner face there
+that follows the outline: the normals of the bend cross before they reach it. The mesher's columns
+stand on those normals. With elements coarser than the wall no column falls in the bend.
+
+**First step.** The element check asks the corners as well as the Gauss points, so every such mesh is
+refused with the place of the worst element (#PRNUM2).
+
+**Workaround.** Elements no finer than the skin beside such a base. On an earlier release, check
+`min_jacobians().min() > 0`.
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_fold_at_an_elements_corner_is_refused_bg249`
+(numerics).
+
+**Why the tests missed it.** The trailing-edge tests have sharp base corners, or round ones with a
+radius above the skin's thickness, and the element check asked at the Gauss points only.
+
+**The same fault elsewhere.** BG-198 may be the same at a leading edge whose radius is near the wall's
+thickness.
+
+**Affects.** 0.9.18 and 0.9.19, run on both. 0.9.18 has no element check and also returns the meshes
+that are inside out at a Gauss point. 0.9.15 to 0.9.17 refuse the section. The regions' areas are off
+by up to 1.2 % for the closure on the folded meshes.
+
+**Status.** Open (#659). The intended fix puts the bend's columns through the point where the inner
+faces of its two sides meet.

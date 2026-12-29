@@ -138,7 +138,7 @@ def test_a_cap_that_ends_a_hair_past_a_skin_vertex_keeps_its_pairs_consecutive_b
     is swept in steps of a tenth of a micrometre over the place where its end passes a skin vertex."""
     stations = [Station(z, 1.0, Airfoil.naca4("0006"), pitch_axis=0.3) for z in (0.0, 2.0)]
     shortest, area = [], []
-    for half in 0.0928188 + 1e-7 * np.arange(-2, 9):
+    for half in [0.0928188 + 1e-7 * k for k in range(-2, 9)]:
         blade = BladeGeometry(stations, "1B-F-LC-0R", 0.001, spar_cap_thickness=0.001, shear_web_thickness=0.004,
                               pitch_axis=0.3, trailing_edge="pinch", web_positions=(0.3,),
                               cap_windows=((0.3 - half, 0.3 + half),))

@@ -298,10 +298,13 @@ def _clamp(
 
     def _scale_to_fit_full_band() -> None:
         nonlocal cap_h_upper, cap_h_lower, caps_sum
-        finite = allowed[np.isfinite(allowed)]
-        if finite.size == 0 or caps_sum <= 0.0:
+        # (R10.11) holds only where every sample of the band has room. A sample with no
+        # cavity has none, like one whose cavity is no deeper than the void: left out, the
+        # pad was scaled to the last sample that still found a cavity, a height that
+        # changed with the sampling along a blade (BG-241).
+        if caps_sum <= 0.0:
             return
-        target = float(np.min(finite))
+        target = float(np.min(allowed))
         if target <= 0.0 or caps_sum <= target + _TOL.coincident:
             return
         scale = target / caps_sum

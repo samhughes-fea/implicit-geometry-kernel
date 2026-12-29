@@ -343,10 +343,16 @@ class SectionSolidMesh:
             return self.node_t
         from implicit_geometry_kernel.blade import resolve_insets
 
-        here, there = (resolve_insets(self.extents, blade_field.geo, (float(q),)) for q in (self.z, z))
+        from implicit_geometry_kernel.mesh.solid.wall_extents import on_partitions, window_on
+
         out = np.array(self.node_t, float)
-        for node, k, end in self.node_edge:
-            out[node] += float(there[k].t_window(float(z))[end]) - float(here[k].t_window(self.z)[end])
+        for q, sign in ((float(self.z), -1.0), (float(z), 1.0)):
+            resolved = resolve_insets(self.extents, blade_field.geo, (q,))
+            on = on_partitions(resolved, blade_field.geo, q)
+            for node, k, end in self.node_edge:
+                for e, a, b in on(self.node_run[node]):
+                    if e.name == self.extents[k].name:
+                        out[node] += sign * window_on(e, q, a, b)[end]
         return out
 
     def _feet_positions(self, blade_field: Any, z: float) -> np.ndarray:

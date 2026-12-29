@@ -145,6 +145,6 @@ def test_a_web_in_its_taper_stands_where_its_layers_put_it():
     feet = web_feet_fn_from_windio_structure(structure, _outer(), np.array([[0.0, 0.0], [1.0, SPAN]]))
     # the web stands in its taper (from 1 % of the span), at its first row's place
     assert len(feet(0.02 * SPAN)) == 3
-    assert feet(0.05 * SPAN)[-1] == pytest.approx(feet(0.2 * SPAN)[-1], abs=1e-3)
+    assert feet(0.05 * SPAN)[-1] == pytest.approx(feet(0.2 * SPAN)[-1], abs=1e-12)
     geo = blade_from_windio(doc, cap_id="between_webs")
     assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((CAP, CAP))

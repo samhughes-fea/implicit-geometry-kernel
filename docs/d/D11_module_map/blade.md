@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-63 modules, 22,669 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
+63 modules, 22,753 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -855,7 +855,7 @@ windIO layers placed on the blade as layer extents (decision 0028). Module, 686 
 
 ## `implicit_geometry_kernel.blade.windio_nd`
 
-Read windIO `structure` anchors into kernel chord fractions. Module, 570 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
+Read windIO `structure` anchors into kernel chord fractions. Module, 609 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
 
 | Name | Kind | Summary |
 |---|---|---|

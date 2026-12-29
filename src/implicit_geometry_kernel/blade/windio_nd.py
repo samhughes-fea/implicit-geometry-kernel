@@ -176,9 +176,8 @@ def _anchors_by_name(structure: Mapping[str, Any]) -> dict[str, Any]:
 
 
 #: Key under which :func:`end_webs_with_their_layers` writes the first and last rows,
-#: in grid units, where a web's layers have thickness. A web's arc tables are read only
-#: on those rows, inside the web's span (BG-314): a row where the web has no layer, or outside
-#: its plane, holds a placeholder position.
+#: in grid units, where a web's layers have thickness. A web with no plane has its arc tables
+#: read only on those rows (BG-314): a row where it has no layer may hold a placeholder.
 ARC_ROWS_KEY = "arc_rows_nd_span"
 
 
@@ -192,13 +191,7 @@ def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any], *, rows: 
     if end is None:
         end = resolve_nd_arc_table(web.get("end_nd_arc"), anchors)
     if rows:
-        # a web's position is read only on rows inside its span (its plane's, where it has one)
-        # and with layers: the others hold placeholders, and past its last good row the web
-        # holds that row's position (BG-314)
-        held = web_span_extent(web, anchors)
-        layered = web.get(ARC_ROWS_KEY)
-        if layered is not None:
-            held = layered if held is None else (max(held[0], layered[0]), min(held[1], layered[1]))
+        held = _good_rows(web, anchors)
         if held is not None and held[1] >= held[0]:
             start = _rows_within(start, held)
             end = _rows_within(end, held)
@@ -235,6 +228,24 @@ def _refuse_part_web_layers(structure: Mapping[str, Any]) -> None:
             "the reader places a web's layer on the whole web, and these cover only part of theirs: "
             + ", ".join(partial) + "; give each the whole web, with the thickness that keeps its material, "
             "or leave it out (BG-290)")
+
+
+def _good_rows(web: Mapping[str, Any], anchors: Mapping[str, Any]) -> tuple[float, float] | None:
+    """The span, in grid units, over which a web's arc rows are positions, not placeholders (BG-314).
+
+    Where the web has a plane, the rows its plane covers: a file that lists every web on every
+    row puts a placeholder outside it. Without a plane, the rows where the web has layers (and
+    inside its span). Past the last good row the web holds that row's position."""
+    host = anchors.get(str(web.get("name", "")), web)
+    for block in (host, web):
+        plane = _offset_grid_range(block)
+        if plane is not None:
+            return plane
+    held = web_span_extent(web, anchors)
+    layered = web.get(ARC_ROWS_KEY)
+    if layered is not None:
+        held = layered if held is None else (max(held[0], layered[0]), min(held[1], layered[1]))
+    return held
 
 
 def _rows_within(table, rows) -> tuple[np.ndarray, np.ndarray] | None:
@@ -410,7 +421,35 @@ def end_webs_with_their_layers(structure: Mapping[str, Any], *,
             emit_event("clamp", "blade.windio_nd",
                        "a web starts or ends where its layers reach the end gauge; the taper below is left out",
                        web=name, end_gauge=gauge, start=lo, end=hi, lost_share=lost)
+    for web in webs:
+        name = str(web.get("name", ""))
+        if name not in lived:
+            continue
+        lo, hi = lived[name][0]
+        good = _good_rows({**web, ARC_ROWS_KEY: rows[name]}, anchors)
+        start, _end = _web_start_end(web, anchors, rows=False)
+        if good is None or start is None:
+            continue
+        # the rows left out that the web's own span would have read: those inside it, and the
+        # row beyond each end of the good rows that the span reaches past
+        grid = np.asarray(start[0], float)
+        below, above = grid[grid < good[0] - _TOL.parameter], grid[grid > good[1] + _TOL.parameter]
+        dropped = [g for g in below if g > lo or (lo < good[0] and g == below.max())]
+        dropped += [g for g in above if g < hi or (hi > good[1] and g == above.min())]
+        if dropped:
+            emit_event("fallback", "blade.windio_nd",
+                       "a web's arc rows where it has no layer are not read: it holds its last good row's position",
+                       web=name, rows=[float(g) for g in dropped], held=good)
     spans: dict[str, tuple[float, float]] = {}
+    for web in webs:
+        name = str(web.get("name", ""))
+        extent = web_span_extent(web, anchors)
+        if name in lived and extent is not None:
+            lo, hi = lived[name][0]
+            if lo < extent[0] - _TOL.parameter or hi > extent[1] + _TOL.parameter:
+                emit_event("clamp", "blade.windio_nd",
+                           "a web's layers run past the span its file gives it; the web ends there",
+                           web=name, layers=(lo, hi), web_span=extent)
     for web in webs:
         name = str(web.get("name", ""))
         if name not in lived:

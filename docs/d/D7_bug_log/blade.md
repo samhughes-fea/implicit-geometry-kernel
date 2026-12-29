@@ -6521,9 +6521,13 @@ files' webs stopped on a good row until BG-279.
 web order, web layers), so all are cured. Layer arc tables are not placeholders: a layer exists only
 over its own grid.
 
-**Fix.** `_web_start_end` reads a web's arc tables only on rows inside its span (its plane's, where
-it has one) and with layers (`end_webs_with_their_layers` writes the rows with layers under
-`ARC_ROWS_KEY`). Past the last good row the web holds that row's arcs, placed on each section.
+**Fix.** `_web_start_end` reads a web's arc tables only on its good rows: where it has a plane, every
+row the plane covers, whether or not a thickness row sits there; without a plane, the rows where it has
+layers (`end_webs_with_their_layers` writes them under `ARC_ROWS_KEY`), with a `fallback` event naming
+any row left out that the web's span would read. Past the last good row the web holds that row's arcs,
+placed on each section. A web whose layers run past the span its file gives it ends there, with a `clamp`
+event. (A first form of this fix, before release, used the rows with layers for every web, and on a
+blade whose arc table is coarser than its layers' table held one position over the whole web.)
 `web_span_extent` still reads the whole tables. Holding the arcs keeps the feet at a constant share
 of the outline, not on a straight web: where the file's plane leans, the feet leave it steadily over
 that piece (on one published blade by up to about 0.2 m near a web's end, no more than the tables are

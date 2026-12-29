@@ -350,6 +350,12 @@ def split_cap():
     return geo, shell_mesh(geo, h=0.4, zs=[7.0, 7.6, 8.0, 8.4])
 
 
+def region_only(mesh, i, region):
+    """Whether element ``i`` covers no piece of ``region``, only ``region`` whole."""
+    shares = mesh.partition_shares[i] if mesh.partition_shares else ()
+    return all(name == region or region_of(name) != region for name, _share in shares)
+
+
 @pytest.mark.parametrize("t", [0.2, 0.45, 0.8])
 def test_a_layer_on_a_region_in_pieces_has_the_rate_of_the_regions_own_length(split_cap, t):
     geo, mesh = split_cap
@@ -364,7 +370,9 @@ def test_a_layer_on_a_region_in_pieces_has_the_rate_of_the_regions_own_length(sp
     # the mesh has no line of the layer on a piece, so it does not follow the layer there
     on_piece = [r for r in lined if region_of(mesh.partition[r.item]) == cap != mesh.partition[r.item]]
     assert on_piece and not any(r.mesh_follows for r in on_piece)
-    assert all(r.mesh_follows for r in lined if mesh.partition[r.item] == cap)
+    # nor on an element of the bay where the cap splits, which covers a piece as well (BG-240)
+    whole = [r for r in lined if mesh.partition[r.item] == cap and region_only(mesh, r.item, cap)]
+    assert whole and all(r.mesh_follows for r in whole)
 
 
 def test_a_layer_on_a_skin_in_panels_has_the_rate_of_their_summed_length(geo, mesh):

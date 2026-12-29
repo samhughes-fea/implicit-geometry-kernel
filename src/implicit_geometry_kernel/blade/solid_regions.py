@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 
+from implicit_geometry_kernel.blade.bends import inner_corner
 from implicit_geometry_kernel.geos import LineString, MultiPolygon, Polygon
 from implicit_geometry_kernel.section.boundary import OPS, ensure_polygon, unary_union
 from implicit_geometry_kernel.section.boundary.labels import is_residual_label
@@ -284,6 +285,17 @@ def _end_columns(graph: Any, reach: float, columns: dict[str, list[Any]] | None 
             out[runs[k - 1].name].append(beyond(P, n_prev, -t_prev))
             out[runs[k].name].append(beyond(P, n_cur, t_cur))
             continue
+        g_prev, g_cur = float(runs[k - 1].thickness), float(runs[k].thickness)
+        if float(t_prev @ t_cur) > _SHARP_WEDGE:
+            # a round bend tighter than the wall is thick: the wall has a corner inside, and the
+            # column runs to it, as in the solid mesh (BG-249)
+            m = unit(n_prev + n_cur)
+            bend = inner_corner(prev, cur, -m, g_prev, g_cur)
+            if bend is not None:
+                b = P + 0.25 * (g_prev + g_cur) * m - bend[0]
+                out[runs[k - 1].name].append(beyond(bend[0], b, -t_prev))
+                out[runs[k].name].append(beyond(bend[0], b, t_cur))
+                continue
         b = n_prev + n_cur
         if float(np.linalg.norm(b)) <= DEFAULT_TOLERANCES.solve:
             b = t_prev - t_cur

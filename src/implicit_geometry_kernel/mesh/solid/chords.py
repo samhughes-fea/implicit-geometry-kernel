@@ -55,11 +55,13 @@ class _Ring:
         y = self.x[k] + f[n, k][:, None] * self.e[k]
         return self.s[k] + f[n, k] * self.ds[k], y, self.i[k] + _cross(self.x[k], y), d[n, k]
 
-    def slivers(self, p: np.ndarray, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def slivers(self, p: np.ndarray, q: np.ndarray, merge: float = np.inf) -> tuple[np.ndarray, np.ndarray]:
         """Twice the signed area between the outline and each chord ``p`` to ``q``; how far off both ends are.
 
-        The outline's shorter way round is taken, joined to the chord's two ends. A corner
-        it passes close to one end is that end (a node on a mitre is a little off the
+        The outline's shorter way round is taken, against its own chord: what an end off
+        the outline adds is a misplaced node, not the element size (BG-303), but where both
+        ends are within ``merge`` of it: the mesher takes such points as one. A corner it
+        passes close to one end is that end (a node on a mitre is a little off the
         outline's own corner). The area is zero where an end is not on the outline, where
         both are off it, or where the outline passes a corner anywhere else: an edge there
         is in the wrong place or cuts the corner, which no element size explains.
@@ -86,9 +88,12 @@ class _Ring:
             path = i1 - i0 + (whole if s1 < s0 else 0.0)
             if back:
                 path, y0, y1 = -path, y1, y0
-            if min(np.linalg.norm(p[n] - y0), np.linalg.norm(q[n] - y1)) > _MOVED * chord:
+            offs = np.linalg.norm(p[n] - y0), np.linalg.norm(q[n] - y1)
+            if min(offs) > _MOVED * chord:
                 continue
-            out[n] = path + float(_cross(p[n], y0) + _cross(y1, q[n]) - _cross(p[n], q[n]))
+            out[n] = path - float(_cross(y0, y1))
+            if max(offs) <= merge:
+                out[n] += float(_cross(p[n], y0) + _cross(y0, y1) + _cross(y1, q[n]) - _cross(p[n], q[n]))
         return out, dp + dq
 
 
@@ -117,15 +122,16 @@ def _outlines(polygons: Sequence[Any], gap: float) -> list[np.ndarray]:
 
 
 def chord_area(nodes: np.ndarray, elements: Iterable[Sequence[int]], polygons: Sequence[Any], corner: float,
-               gap: float) -> float:
+               gap: float, merge: float = np.inf) -> float:
     """One region's area in its elements less the area under its outline, from the slivers [m²].
 
     ``elements`` are the region's own, corners first and counter-clockwise, then the
     mid-side nodes of a quadratic one, and ``polygons`` its parts in the section. The
     outline has a corner where it turns by more than ``corner`` [rad] at one point, and
-    pieces no more than ``gap`` apart are one. An edge that is not on the outline (a wall that ends in the
-    wrong place) adds nothing: the sum holds the curvature the elements do not follow and
-    no other fault.
+    pieces no more than ``gap`` apart are one. An edge that is not on the outline (a wall that
+    ends in the wrong place) adds nothing. The strip between an edge and the outline's chord
+    is counted where both ends are within ``merge`` of the outline. A region with straight
+    sides gives the mesher's merging length, since no curvature puts a node off them.
     """
     count: Counter[tuple[int, int]] = Counter()
     edges: dict[tuple[int, int], tuple[int, int, int]] = {}
@@ -144,7 +150,7 @@ def chord_area(nodes: np.ndarray, elements: Iterable[Sequence[int]], polygons: S
     mid = np.where(outer[:, 2:] >= 0, nodes[outer[:, 2], :2], 0.5 * (p + q))
     edge = 4.0 / 3.0 * _cross(mid - p, q - p)
     rings = [_Ring(r, corner) for r in _outlines(polygons, gap)]
-    found = [r.slivers(p, q) for r in rings]
+    found = [r.slivers(p, q, merge) for r in rings]
     best = np.argmin([d for _, d in found], axis=0)
     under = np.array([s for s, _ in found])[best, np.arange(len(p))]
     return 0.5 * float(np.sum(edge - under))

@@ -245,7 +245,7 @@ entries are from a retired repo-root log.
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
-| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
+| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Fixed (#PRNUM3): a column to the inner corner; a fold is refused since #PRNUM2 |
 | [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
 | [BG-276](#bg-276) | A web cuts a spar cap's layers in the section solid mesh, with no error | Fixed (#PRNUM3) |
 | [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#686) |
@@ -264,6 +264,9 @@ entries are from a retired repo-root log.
 | [BG-306](#bg-306) | A missing value in a windIO thickness table gave the wall a placeholder thickness | Fixed (#PRNUM) |
 | [BG-307](#bg-307) | The windIO reader blends aerofoils at the same chord fraction, not at the same share of the surface | Open (#722) |
 | [BG-314](#bg-314) | A windIO web swerves towards the placeholder in its arc table's row just past its plane | Fixed (#PRNUM) |
+| [BG-285](#bg-285) | Every layer in a closing trailing edge has the wrong thickness in the section solid mesh, with no error | Fixed for `section_solid_mesh` (#PRNUM5); open for the span mesh |
+| [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | Fixed (#PRNUM5) |
+| [BG-288](#bg-288) | The section solid mesh refuses a web with a ply thinner than the merge distance | Fixed (#PRNUM6) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5786,7 +5789,7 @@ of the catalogue has the fault.
 
 **Caught now by** the test above, against the section's own regions (numerics).
 
-**Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 to 0.9.17 refuse the
+**Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 and 0.9.17 refuse the
 sections it was found on.
 
 **Status.** Fixed (#PRNUM2, closes #667).
@@ -5902,11 +5905,31 @@ radius above the skin's thickness, and the element check asked at the Gauss poin
 thickness.
 
 **Affects.** 0.9.18 and 0.9.19, run on both. 0.9.18 has no element check and also returns the meshes
-that are inside out at a Gauss point. 0.9.15 to 0.9.17 refuse the section. The regions' areas are off
+that are inside out at a Gauss point. 0.9.15 and 0.9.17 refuse the section. The regions' areas are off
 by up to 1.2 % for the closure on the folded meshes.
 
-**Status.** Open (#659). The intended fix puts the bend's columns through the point where the inner
-faces of its two sides meet.
+**Fix.** A bend tighter than the wall has one column, from the outline to the point where the inner
+faces of its two sides cross, and none on the normals that cross before it (`blade.inner_corner`,
+`mesh.solid.bends`, R14 Section 3.2). `SectionCut.solid_regions` parts the closure from the skins on the
+same line. The curve through a base's mid-line also bowed off the straight base beside such a bend by up to
+0.5 mm on a 12 mm skin; it is held to 0.23 % of the gauge there. Of the 288 meshes 274 build, none
+folded. The other 14 have 20 mm skins on bases of 30 and 60 mm whose corners are rounded at half the skin's
+thickness or less: the mid-line has a sharp corner there, the mesh fills the round one, and the area
+check refuses it (R14 Limit 12). A square base corner (radius near zero) had the same fold at elements of a
+third of the skin and finer, and meshes now. The corner of a sharp wedge, where the runs turn by
+150 degrees or more, keeps its columns on the medial axis.
+
+**With layers given.** The columns above are set by the section's own skin. Layers given with `extents=` can be
+several times deeper, and then the bend's normals still crossed before the inner face: the mesh was refused,
+as folded or as thinner than two walls in more than one place. Of 32 meshes of four sections with a base 80 or
+120 mm high under 15 and 30 mm of layers, 17 were refused before and all build now. The bend is found for the
+depth of the layers, and its columns end on the one corner of their inner face (`mesh.solid.fans`, R14 Section 3.7).
+
+**Tests of the fix.** `test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249` (numerics),
+`test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` (equations),
+`test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249` (equations).
+
+**Status.** Fixed (#PRNUM3, closes #659).
 
 ## BG-272
 
@@ -6539,3 +6562,96 @@ thread: no foot on the part built before moves.
 row, and layers fading over the last row), and the spar box case in `tests/blade/test_windio_spar_box.py`.
 
 **Status.** Fixed (#PRNUM).
+
+## BG-285
+
+**Symptom.** In a closing trailing edge `section_solid_mesh` gave every layer the wrong thickness, with no
+error. With two layers of one thickness on each skin, over the length where the stacks meet, the outer layer
+had two thirds of its area and the inner one twice its area. The stack's total was right. Where a layer
+ended inside the edge, or a deep stack closed on a wide base, the section was refused as thin in more than one place.
+
+**Root cause.** The rows of a column in the wedge were scaled to the depth there is, so all the layers were
+pressed together. In a blade each layer keeps its thickness, and the inner ones end first. The wedge was also
+taken for one stretch of the skin loop with one stack on each side.
+
+**Fix.** The two walls close by a rule on distances (R14.15): a point belongs to the nearer wall where both
+stacks claim it, and to the one that reaches it where only one does. Columns are cut where the walls meet,
+and stand where each layer ends (`mesh/solid/closure.py`). Slits stay empty.
+
+**Test.** `tests/mesh/test_solid_closing_edge.py`.
+
+**Why the tests missed it.** The mesh was compared with the section wall by wall. Each wall's total area is
+right when its layers are pressed. The check of each layer's area (BG-302) allowed any loss there.
+
+**The same fault elsewhere.** A mesh with prescribed columns and `layered_solid_mesh` still press the layers: they
+need the same rows at every station (R14 Limit 15). `thickness_velocities` reads the pressed rows (BG-274).
+The thin-walled section and the shell mesh have no layers through the thickness there and are not affected.
+
+**Caught now by** the closed form of each layer's area (equations), a grid count of the rule (code to
+code), and an event for each layer the edge cuts, with the area lost. A layer that vanishes is an error.
+
+**Affects.** Meshes with more than one layer in a closing trailing edge, every version with
+`section_solid_mesh` up to 0.9.20. The inner layers' share of the edgewise stiffness was too large. A plain mesh with one layer
+a wall is as it was.
+
+**Status.** Fixed for `section_solid_mesh` (#PRNUM5, refs #696). Open for the span mesh.
+
+## BG-319
+
+**Symptom.** With `trailing_edge="pinch"`, `section_solid_mesh` ran past the two corners of a wide blunt base
+where the two skins share the base, as where it bulges aft. A trailing skin was 0.1 to 0.3 % short of its area on
+a made-up section 30 % thick with a base of 10 % of the chord, at every element size and with one layer or several.
+Where the wall is thick beside the elements an element turned inside out and the section was refused.
+
+**With layers.** Layers that add up to the section's own wall are as short, with no error (0.9.18 and 0.9.19). Layers
+three times as deep are refused at 20 mm elements, because an element at the missing corner turns inside out. At
+50 mm 0.9.18 refuses them and 0.9.19 returns the mesh.
+
+**Root cause.** The mesher breaks a run's curve at a base's corner, and a column stands at the break. It looked for
+a base only in the last edge of a skin, and only where that edge ends in a corner or at a bond. A base whose
+two ends belong to two skins has neither, and one with points between its corners has more than one edge. The
+curve then rounded the corner off, and no column was asked for there.
+
+**Fix.** `blunt.base_corners` follows the loop from a run's end both ways to the next corner. The stretch between two corners
+is a base if it turns less than a right angle and is less than a quarter of the loop, and each corner is a break of the run that holds it.
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_two_pinched_skins_share_keeps_its_corners_bg319` and
+`test_base_corners_are_the_ends_of_a_base_bg251_bg319`.
+
+**Why the tests missed it.** The bases of the made-up sections are straight, and there one skin has the whole base. The
+area check allowed a skin 2 % of its area; it allows 0.16 % since #PRNUM3.
+
+**The same fault elsewhere.** The shell mesh has a column within 1 mm of each corner, and `layered_solid_mesh` stands on
+those columns. With the medial and bonded closings the base is a wall of its own or ends at the bond.
+
+**Caught now by** the test above, against the section's own regions (numerics), and by the area check, which refuses
+the mesh at 50 mm elements.
+
+**Affects.** 0.9.18 and 0.9.19, and 0.9.20: areas short with no error. 0.9.15 and 0.9.17 refuse the section.
+
+**Status.** Fixed (#PRNUM5, closes #734).
+
+## BG-288
+
+**Symptom.** `section_solid_mesh(extents=)` refused a section whose web has a ply thinner than about 0.001 of the element
+size: "the extents turn an element ... inside out", with an area of about 1e-18 m². A web 0.21 mm thick with an outer
+ply of 0.0175 mm was refused at element sizes of 30 and 19 mm and meshed at 12 mm. Of 96 made-up sections 60 were refused.
+
+**Root cause.** Points of the mesh closer than the merge distance, 0.001 of the element size, are one point. The two faces
+of a thinner ply meet the skin closer together than that, so they took one node and the ply's elements had no area.
+
+**Fix.** The merge distance is at most half the thinnest row of the section's webs (`_Mesher._keep_web_lines`).
+
+**Test.** `tests/mesh/test_section_solid_mesh_extents.py::test_a_web_ply_thinner_than_the_merge_distance_keeps_its_two_faces_bg288`.
+
+**Why the tests missed it.** The made-up webs had plies of a tenth of a millimetre and more.
+
+**The same fault elsewhere.** The plies of skins and caps are not at risk: their row lines run along the loop and are numbered by
+layer, so no distance merges them (96 made-up sections with the same plies in a skin or a cap all mesh).
+
+**Caught now by** the test above: each ply's area against the web's core (equations). The mesher's check of each element's
+sign refused the section before, so no result was wrong.
+
+**Affects.** Meshes with extents since they were added: 0.9.18 and 0.9.19 run, and 0.9.20. A refusal only. No mesh that was returned had such a ply shut: the elements are checked.
+
+**Status.** Fixed (#PRNUM6, closes #697).

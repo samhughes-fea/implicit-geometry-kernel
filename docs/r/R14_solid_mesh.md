@@ -81,6 +81,20 @@ leaning web's face, is not a part of its own: it joins the part it touches, and 
 face line runs on to the cap's top. Where that line would stand within the snap length of a
 run's end it stands on the run's end, which is a `clamp` event (BG-199).
 
+A side of a leaning web can meet the cap's end face between its two corners. With the
+side's offset across the web $x$, and $x_o$, $x_i$ those of the outer and the inner corner,
+the foot is at the share $(x - x_o)/(x_i - x_o)$ of the way down the face. The face's column
+has a node there, and the web's end runs over the cap's inner corner and down the face to
+it, with a node at each of the cap's row lines it passes. Where the face overhangs, the
+cap's inner face goes on past the last column square to the skin. A side that ends there
+has its foot on that face's edge, and the cap's innermost element is parted at it by a
+triangle. The side stood on the outer corner before, so the web was up to 3 % too large
+(BG-303). The sections of a layered solid still put it there: a foot that is on the face at
+one station only has no partner at the next. `layered_solid_mesh` checks each section's webs as
+Section 3.4 does, and refuses such a web instead of returning it too large. On a normal plane the end faces
+are the $z$ cut's, seen along the axis, on a cap thinner than the walls the mesh builds there, so there too the
+side stands on the outer corner, and a web's strip is not counted as a misplaced foot.
+
 A cavity is the ring of free edges round it. Two cavities can touch at one node, where a
 web's corner meets a cap's; the ring is walked by taking the sharpest turn to the same side at
 each node, so the two are two rings. A ring is named the core that holds most of the area of
@@ -117,6 +131,18 @@ property of the construction, not of the mesh. It vanishes on a smooth skin
 ($\theta = 0$), where the mitre is the common normal. For a wall 10 mm deep on a
 radius of 1 m turning through 90° it is 50 µm.
 
+Where a mid-line bends smoothly at a run end through a radius less than half the wall's gauge $g$
+from it, or the outline does through a radius less than $g$, the normals of the bend cross
+before they reach the inner face and (R14.2) has nothing to say there. The inner face has a
+corner of its own: the point $\mathbf{C}$ where the offsets of the two runs at $n = -g/2$
+cross. Let $\mathbf{C}$ be at distances $b$ and $f$ along the two mid-lines, measured from the run
+end to the points whose normals pass through it. No column stands between them except the run
+end's own (at a sharp corner of the mid-line the mitre's), which runs from $\mathbf{C}$ to the outer face on the bisector, so its mid point is
+half-way between the two ends and its $c$ is $g$ over their distance (BG-249). The curve of a run beside such a bend may
+leave a straight edge by $e = \tfrac{3}{2}\epsilon_A g$ at most: a bow $e$ moves an area
+$\tfrac{2}{3} e L$ of a strip whose area is $g L$, so its share is within the area check's own
+$\epsilon_A$ (3.4).
+
 At a pinched trailing edge the mitre at $n = g/2$ is the outline's own tip only where both
 skins run to it at their constant offset; where the mid-lines meet at a small angle it lies
 outside the section. The tip node is therefore the outline's own vertex farthest along
@@ -145,12 +171,48 @@ f(t) = \rho(\mathbf{o} + t\,\mathbf{d}) - t, \qquad f(m) = 0 .
 \end{equation*}
 
 $f(0) > 0$ and $f < 0$ at the gap, so the root is bracketed; it is found by
-bisection, 60 halvings of the gap, which is the last bit of a double. The rows of
-the column are scaled by $m/D$ so every layer interface ends on the medial axis,
-and the station of the other side whose column passes through
-$\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
-$\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
-bisection returns to round-off.
+bisection, 60 halvings of the gap, which is the last bit of a double. The station of the
+other side whose column passes through $\mathbf{o} + m\mathbf{d}$ is the column's
+partner. For two straight sides at half angle $\beta$ the root is $m = r\tan\beta$ at
+distance $r$ from the apex, which the bisection returns to round-off.
+
+**The wedge closes layer by layer.** Every layer keeps its own depths, and ends where the
+two walls meet (BG-285). With $d_1, d_2$ the distances from a point to the two sides of the
+outline and $D_1, D_2$ the stacks there, the point is the first wall's if
+
+\begin{equation*}
+d_1 \le D_1 \quad\text{and}\quad (d_1 \le d_2 \ \text{or}\ d_2 > D_2) ,
+\tag{R14.15}
+\end{equation*}
+
+and in the layer whose depths hold $d_1$. A wall is cut on the medial axis where the
+other reaches it, and on the other's inner face where the other has run out of layers before the
+axis. In a straight wedge the interface at depth $n$ of the first wall ends at the distance
+
+\begin{equation*}
+r(n) = \frac{n}{\tan\beta} \quad (n \le D_2), \qquad
+r(n) = \frac{n\cos 2\beta + D_2}{\sin 2\beta} \quad (n > D_2)
+\tag{R14.16}
+\end{equation*}
+
+from the apex, and a layer from $n_0$ to $n_1$ loses $\int_{n_0}^{n_1} r\,dn$ of the area
+its thickness and length give, $(n_1^2 - n_0^2)/(2\tan\beta)$ in the first case. The inner
+layers lose the most. The mesh has a column at every $r(n)$, so no element crosses an
+interface. A column and its partner are one line from outline to outline, bent on the medial
+axis: a wall that goes on past the axis does so along its partner, at the depths it has there from its
+own side. The two walls share the nodes both have on that line. Where a layer ends inside
+the wedge a wall stops at two depths on one column, one on each side of the layer's end. Where
+neither wall reaches the other a slit is left between them. It stays empty, and is
+never a cell of the section.
+
+The mesh's provenance has a `clamp` event for each layer the edge cuts, with the area
+given, the area there is and the area lost, and one for each slit with its place and area. A layer
+that is given and has no element left is an error. The rule draws what fits. It does not say that a blade is
+built so, and the joint is node to node, with no adhesive between the skins.
+
+A mesh with prescribed columns (`columns=`) and the span mesh (Section 3.5) need the same
+rows at every station and cannot end them: there the rows of a column are scaled by $m/D$, so every
+layer has the wrong thickness in the wedge, as in all versions before (Limit 15).
 
 **Where the wedge is.** The medial axis also runs into every convex corner of the
 outline, where a wall is less deep than its stack without being thin. The two radii
@@ -181,9 +243,10 @@ section can lie between two samples, or close at an angle past the facing rule: 
 samples hold no wedge the base is looked for beside each run end of the loop, and the wedge is
 taken from it if the last disc there is no wider than a wall. Where the loop's mid-line runs
 along the base and that disc is wider, the base is a wall of its own, however thin the samples
-are across it. The mid-line has a corner at each end of the base: a skin that ends with the
-base's mid-line, or with the half of it up to a bond, keeps that edge straight, and the curve
-of Definition 1 stops at the corner before it (BG-251). Where the hollow reaches the
+are across it. The mid-line has a corner at each end of the base: the loop
+is followed from a skin's end both ways to the next corner, and the stretch between the two is a base if it
+turns less than a right angle and is less than a quarter of the loop long. The skins can share it, at a bond or where a base bulges aft. The curve
+of Definition 1 stops at each corner, and a column stands there (BG-251, BG-319). Where the hollow reaches the
 base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wall) each side has a whole wall there and the base is a wall of its
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same
@@ -252,18 +315,26 @@ it. Only edges on a region's boundary count.
 on one mesh. That is found exactly from the mesh and the region's outline
 $\partial R$. Let the region's elements have the boundary edges $E_i$ from node
 $\mathbf{p}_i$ to node $\mathbf{q}_i$, and let $C_i$ be the part of $\partial R$ from
-the point nearest $\mathbf{p}_i$ to the point nearest $\mathbf{q}_i$, joined to the two
-nodes by straight lines. By Green's theorem the elements' area less the region's is
+the point $\mathbf{a}_i$ nearest $\mathbf{p}_i$ to the point $\mathbf{b}_i$ nearest
+$\mathbf{q}_i$. By Green's theorem the elements' area less the region's is
 
 \begin{equation*}
 \Delta A = \sum_i s_i + \Delta A_0, \qquad
 s_i = \tfrac{1}{2}\int_{E_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
-    - \tfrac{1}{2}\int_{C_i}(x\,\mathrm{d}y - y\,\mathrm{d}x),
+    - \tfrac{1}{2}\int_{C_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
+    - \tfrac{1}{2}\left(\mathbf{p}_i\times\mathbf{q}_i - \mathbf{a}_i\times\mathbf{b}_i\right),
 \end{equation*}
 
-where $s_i$ is the sliver between edge and outline, and $\Delta A_0$ is zero if the
-edges go once round the region: the $C_i$ then make up the whole outline and the joining
-lines cancel. For a straight edge or a parabola the first integral is a closed form
+where $s_i$ is the bow of the edge from its chord less the bow of the outline from its
+own, and $\Delta A_0$ is zero if the edges go once round the region with every node on the
+outline: the $C_i$ then make up the whole outline and the chords $\mathbf{p}_i\mathbf{q}_i$
+and $\mathbf{a}_i\mathbf{b}_i$ are the same. For a skin, a cap or a closure the strip between
+the two chords of an edge is counted in $s_i$ too: at a rounded corner or on a curve a node
+stands off the outline by an amount of the edge's length. A web's sides are straight, so a
+strip beside one is a foot in the wrong place, which no element size explains (BG-303). It
+stays in $\Delta A_0$ unless both ends are within the mesher's merging length, a thousandth
+of the element size, inside which two points are one.
+For a straight edge or a parabola the first integral is a closed form
 (a parabola and its chord enclose $\tfrac{4}{3}$ of the triangle of its three points),
 and the outline is a polygon, so nothing is fitted or approximated. A sliver counts
 only where the edge lies along the outline: $s_i$ is taken as zero where an end is
@@ -540,9 +611,33 @@ its deepest it lies more than half inside the skin's own depth. The cap's extent
 the cap's end faces, wherever their windows end. A web that stands on a cap is no end of
 it: the layers run on under the web, which stands on the wall's inner face (BG-276), as the
 cap does without extents (R5.7). A mesh where a layer has a hole, an arc
-inside its own window with no element of it between two that have one, is refused. An end
-face starts at the depth of the skin beside it, moved along its own line. An extent's end
-in the arc a slanted end face leans over takes the face's column.
+inside its own window with no element of it between two that have one, is refused. An extent's
+end in the arc a slanted end face leans over takes the face's column.
+
+That holds where the layers given beside the end faces are as deep as the section's own skin and
+cap, or where a run there has no layers given. Where they add up to other depths the section's
+face does not fit them: it starts and ends at the wrong depths, and crosses the columns beside it
+(BG-293, BG-302). There the cap has no end face of its own. Its layers end where their windows do,
+on the wall's normal, as every layer's edge does, and each layer has the area of (R14.14).
+
+**A bend tighter than the layers are deep.** The layers can be much deeper than the section's own
+skin: a core or a reinforcement round a trailing-edge base. Where the outline bends with a smaller
+radius than their depth $D$, the normals of the bend cross before the inner face. That face has one
+corner there, $\mathbf{C}$, found on the outline's polygon: each edge moves in square to itself, an
+edge whose length is used up is taken out and its neighbours meet instead, the one used up first
+going first, until every edge left has a length at depth $D$. The edges taken out between two that
+stay are the bend, and $\mathbf{C}$ is where the lines of those two meet. The bend's ends are the two
+places whose own normal passes through $\mathbf{C}$. A column between them runs from its own point
+$\mathbf{X}$ of the outer face to $\mathbf{C}$, with $c = D/|\mathbf{X} - \mathbf{C}|$ in (R14.2),
+so its rows are the depths' shares of that length, and all of them end on one node (BG-249). Where a
+layer stops inside the bend, $D$ is the deepest stack there, and the columns of a thinner one end
+short of $\mathbf{C}$. A turn of less than 20° in all is the wall's own curvature, and one of more than
+135°, or a corner within 1.05 $D$ of another wall, is two walls that close on each other, which the wedge
+below shares out. The wall is not thin in a bend: its columns are cut short by the corner, not by a wall opposite. Between the bend's
+ends (R14.14) is not a layer's area: on a corner of angle $\theta$ with no radius, a layer $t$ thick
+whose middle is at depth $\bar d$ holds $t\,\bar d\,(2\tan(\theta/2) - \theta)$ less. For $\theta$ to 111° that is
+under the $t D$ that Limit 14 allows a layer at a run's end, where the corners of a trailing-edge base are.
+A sharper bend, or one inside a run, can be refused there though its mesh is sound.
 
 **Webs.** A web whose layers end along it is a chain of straight bands, one for each
 stack. Two bands meet on one row of nodes that carries both sets of row lines; the
@@ -552,9 +647,11 @@ nodes. Where a layer of the skin ends inside a web's foot, the web's material fi
 corner: a triangle between the step and the web's next line on the thinner side, or a
 quadrilateral where the gap between two layers is narrower than the web.
 
-**The trailing-edge wedge.** With different stacks on the two skins, the thicker one
-reaches the medial axis first. From there it is pressed to the medial depth (R14.4) by
-itself, and from where the thinner one reaches the axis too the two are paired. If at the
+**The trailing-edge wedge.** The walls close by (R14.15), with any two stacks. The section's own
+regions part the two skins on the medial axis, which is the same rule where the stacks are equal, and the
+section's own skin has one thickness on both sides. With prescribed columns the thicker
+stack is pressed to the medial depth (R14.4) by itself from where it reaches the axis, and the two are
+paired from where the thinner one reaches it too. If at the
 trailing edge of a medial cut a skin's stack is thinner than the medial depth, the skins
 do not meet on the bond and the section is refused, with the margin.
 
@@ -579,12 +676,20 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 |---|---|
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
+| Section 3.2, a bend tighter than the wall | `blade.inner_corner` (the point and the two distances); `mesh.solid.bends.tight_bends` (its columns); the regions' side of it in `blade.solid_regions._end_columns` |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
 | Section 3.4, the slivers and the check of the areas | `mesh.solid.chords.chord_area`; `_Mesher._check_regions` |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
+| Section 3.1, a web's side on a cap's end face | equations: a 20 mm web that leans by 0.78 of its thickness, with the cap's end at five places under its side, at 1 and 2 rows a layer: the web and both caps have the section's area to 2 mm² | `tests/mesh/test_solid_face_feet.py` |
 | Section 3.4, the slivers | equations: a quarter ring of 2 and 5 elements, linear and quadratic, whose area error the slivers give to 1e-6 of itself, and the segment of one arc in closed form; a band that ends short and an edge across a corner give none; numerics: 60 mm linear elements pass the check and a cap 0.4 % short does not | `tests/mesh/test_solid_chords.py` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
+| Section 3.2, a bend tighter than the wall | numerics: a base rounded at 0.5, 0.8 and 1 times the skin's gauge, with elements from five gauges to a third of one: every Jacobian positive and every region's area held; equations: the inner corner of two straight walls joined by an arc is the plain corner's to round-off | `tests/mesh/test_solid_blunt_base.py::test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249`, `test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` |
+| Limit 13, equations | two unit squares that lap by 0, 1e-6 and 0.25 m, the last two refused | `test_the_overlap_of_two_squares_is_its_closed_form_bg293` |
+| Limit 14, equations | the area given to each layer of a ring is that of its annulus | `test_the_area_given_to_a_layer_of_a_ring_is_its_closed_form_bg302` |
+| Limit 14, numerics | a sound mesh passes, and with one layer's elements under another's name on one wall is refused | `test_a_layer_meshed_in_place_of_another_is_refused_bg302` |
+| Section 3.7, a cap's end, equations | a ring of 80.5 mm of layers on a skin of 0.5 to 80.5 mm and a cap of 0.5 to 80 mm: no overlap, and the ring's area | `test_the_layers_make_the_wall_beside_a_cap_whatever_the_sections_gauges_bg293` |
+| Section 3.7, a cap's end, equations | a 50 mm cap layer that runs 2 mm onto a skin of 15 mm: each has its window times its thickness there, for a cap of 5 and of 50 mm | `test_a_cap_layer_that_runs_onto_the_skin_leaves_the_skin_its_own_bg302` |
 | Limit 11 | a needle 40 um high on a 24 mm wall edge that bows 20 um: the edge is made straight, with one `clamp` event; under a triangle of its own height it keeps its bow. A mesh with one element turned over is refused | `test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`, `test_a_mesh_with_an_element_inside_out_is_refused_bg220` |
 | Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
 | Section 3.3, a wedge that ends on a blunt base | `mesh.solid.blunt.base_face` (the corners, $\mathbf{J}$ and $\mathbf{T}$); the wedge in `mesh.solid.blunt.wedge_on_base` and its last columns in `mesh.solid.section._Mesher._tail_columns`, the base's region in `_base_run`; the regions' side of it in `blade.solid_regions._nearer_side` |
@@ -593,7 +698,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
 | (R14.12) | `mesh.solid.layered._wedge_columns`; a web's columns in `_build` (`web_out`) |
 | Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each closes onto); the closing in `_build` (`shut_cols`, `web_way`); the prisms in `_join_prisms` (R15); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
-| (R14.13), (R14.14) | `mesh.solid.wall_extents._WallExtents` and `mesh.solid.web_extents._ExtentMesher` (`section_solid_mesh(extents=)`): the stack beside a place in `_stack_beside`, the end columns in `_snap_edges`, the rows in `_strip`, the cap's end faces in `_fit_faces`, a web's bands in `_pieced_web` and `_mesh_bands`, the wedge in `_wedge_ends`; each element's stack in `SectionSolidMesh.element_stack` and `wall_stacks` |
+| (R14.13), (R14.14) | `mesh.solid.wall_extents._WallExtents` and `mesh.solid.web_extents._ExtentMesher` (`section_solid_mesh(extents=)`): the stack beside a place in `_stack_beside`, the end columns in `_snap_edges`, the rows in `_strip`, the cap's end faces in `_drop_faces` and `_fit_faces`, a web's bands in `_pieced_web` and `_mesh_bands`, the wedge in `_wedge_ends`; each element's stack in `SectionSolidMesh.element_stack` and `wall_stacks` |
 | (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
@@ -681,7 +786,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     (BG-205). A region smaller than one element of the thinnest wall
     may have no element of its own; its material is in the next region's elements and a
     `clamp` event names it. With extents (Limit 8) a missing region and a hole in a layer are refused, since
-    layers that end take area from the cut's regions. The layered solid is not checked here;
+    layers that end take area from the cut's regions. The layered solid is checked here for its webs only (BG-303);
     its volumes are checked in its tests.
 
 11. **Every element is checked.** `section_solid_mesh` refuses a mesh with an element whose
@@ -689,15 +794,43 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     triangle that a curved wall edge would turn inside out does not come to that: the edge's
     mid-side node is put on the middle of its chord first, a `clamp` event with the distance
     it moved, so that one edge of the wall is straight where (R14.1) would bow it (BG-220).
-12. **A bend tighter than the wall.** Where a trailing-edge base is rounded with a radius less
-    than the wall's thickness, elements finer than the wall fold at the bend and the mesh is
-    refused, because the normals the columns stand on cross before the inner face (BG-249). Elements as large as the
-    wall is thick have no column in the bend and are right.
+12. **A corner rounded a little, on a thick wall.** Where the outline's corner at a trailing-edge base has a
+    radius of about half the wall's gauge or less, the mid-line has a sharp corner and the column at it is
+    the mitre (R14.2), whose outer end is outside the round corner. The closure and the skins are then
+    off by an area of the order of the square of the radius, which does not fall with the element size.
+    Section 3.4's check allows that on a long base and refuses the mesh where the base is not much longer
+    than the wall is thick (BG-249).
+13. **No two elements cover the same material.** `section_solid_mesh` sums the elements' areas and
+    compares them with the area of their union. A sound mesh tiles the material and the two agree to
+    round-off, bounded by the coordinates' spacing times the length of all element sides times
+    $1 + \log_2$ of the number of elements. To that comes the square of the merge distance (0.001 of the element size, and at most half the thinnest row of a web):
+    points closer than that are one to the mesher, and two columns of a closing trailing edge can
+    cross within it. An overlap let through this way is a `clamp` event with its area. More is refused. A hole and an overlap can cancel in every layer's area, and
+    each element can still be the right way round (BG-293), so no other check sees them.
+14. **Layers that lost their place.** With layers (Section 3.7), `section_solid_mesh` compares each
+    layer's meshed area on each run with the area it was given, which (R14.14) gives from the
+    outline, the layer's window and its thickness, before any edge is moved. An edge of a layer
+    may lean by up to the wall's depth $D$, on a mitre or a cap's end face, so a step $\Delta t$ in
+    the layer's thickness allows $\Delta t\,D$; a straight-sided element over an arc of angle $b$
+    allows $b^2/8$ of its area. In the closing trailing edge, where the skins press the layers, a
+    layer may be smaller than given and never larger. Outside these the mesh is refused. A layer
+    in place of another over a whole wall is caught so (BG-302). This check does not see a hole that an overlap cancels; Limit 13 does.
+15. **The closing trailing edge.** With prescribed columns, and in the span mesh, the layers are pressed
+    to fit the wedge: the stack has its area and each layer has not (BG-285). Layer by layer, the end face of a layer
+    that stops inside the wedge bends with its column on the medial axis, where (R14.15) has it straight on
+    the wall's normal: the layer's area is off by up to $2\beta\,(D - m)^2/2$ there, whatever the element
+    size, 0.15 % of a 12 mm layer 0.3 m long at $\beta$ = 8°. The mesh's nodes on the contact line are recorded at
+    their depth from their own side, so a rate (`thickness_velocities`, `node_velocities`) does not slide them
+    along the line (BG-274). A section whose walls are thicker than it over more than half its outline, as at a solid
+    blade tip, is refused.
 
 ## 7. Verification
 
 | Result | Check | Test |
 |---|---|---|
+| (R14.16) | equations: each layer's area in a straight wedge, equal and unequal stacks, to 2 × 10⁻⁵ of the area it loses | `tests/mesh/test_solid_closing_edge.py::test_each_layer_ends_where_the_walls_meet_bg285` |
+| (R14.15) | code to code: each layer's area against a count on a grid that knows only the rule, on blunt bases and with layers that end in the wedge, to 0.2 mm² | `::test_layers_against_a_count_of_the_rule_bg285` |
+| Section 3.3, slits | equations: the area of the slit past two layers' ends | `::test_a_slit_stays_empty_and_is_reported_bg285` |
 | (R14.2) | on a four-sided loop the mitre point at $n/c$ is at distance $n$ from both sides' lines, and $c = \cos(\theta/2)$, to round-off | `tests/mesh/test_solid_constructions.py::test_the_mitre_of_two_straight_runs_is_on_both_offset_lines` |
 | (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
 | (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |
@@ -713,6 +846,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.5, a web's columns | the five-web blade of (R14.11) from 1.0 to 1.5 m at 30 mm, where the aft web's one shell column is on a cap's row line at 1.5 m and clear of it at 1.0 m: the chunk builds, every Jacobian positive, no face used more than twice, the webs within $2\times10^{-3}$ of their sections' volume | `tests/mesh/test_layered_solid_mesh.py::test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station` |
 | Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
 | (R14.13), (R14.14) | on box-spar, four-web and five-web sections with a medial and a pinched trailing edge, skins of three plies, four-ply stepped caps and four-ply webs, some ending part-way: every skin and cap ply's area within $10^{-3}$ of the band between its depths, computed from the run's points alone (within $2\times10^{-6}$ on the caps' runs), a web's ply its thickness times its length to $10^{-9}$; the section's area that of the plain mesh to $10^{-5}$; no element inside out, no side shared by more than two elements, one outline. The walls' own layers given as extents make the plain mesh, to $10^{-14}$ m | `tests/mesh/test_section_solid_mesh_extents.py` |
+| Section 3.7, a bend tighter than the layers are deep | equations: a 30 % section with an 80 mm base, square and rounded at 10 mm, under layers 15 and 30 mm deep, one of which stops inside the bend or at its end, at 50 and 10 mm elements: every Jacobian positive, each layer's area as given, a node within 0.5 mm of the corner of two straight walls of that depth | `tests/mesh/test_solid_blunt_base.py::test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249` |
 | Section 3.7, records | area rates of layers that end, for their own thickness, against meshes of thicker and thinner layers (1 %); the span rate of a layer whose end moves along the span (2 %) | `test_thickness_velocities_of_layers_that_end`, `test_span_rates_follow_an_edge_that_moves` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 

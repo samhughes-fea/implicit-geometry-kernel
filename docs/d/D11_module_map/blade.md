@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-63 modules, 22,753 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
+64 modules, 22,826 lines, 456 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 270 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 272 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -37,6 +37,14 @@ Airfoils: chord-normalised upper and lower surfaces. Module, 753 lines, [source]
 | `Airfoil.contour_points` | method | Closed-contour vertices in Selig order, chord-normalised, shape `(2n - 1, 2)`. |
 | `Airfoil.to_sdf` | method | Implicit polygon adapter at `chord` metres, `n` points per side. |
 | `Airfoil.max_thickness` | property |  |
+
+## `implicit_geometry_kernel.blade.bends`
+
+The inner corner of a wall that bends more tightly than it is thick (R14 Section 3.2, BG-249). Module, 58 lines, [source](../../../src/implicit_geometry_kernel/blade/bends.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `inner_corner` | function | `(corner, back, ahead)`: where the inner faces of two runs that meet smoothly cross, or `None`. |
 
 ## `implicit_geometry_kernel.blade.cad`
 
@@ -601,7 +609,7 @@ The shell skeleton: tagged curves where partitions and members meet (decision 00
 
 ## `implicit_geometry_kernel.blade.solid_regions`
 
-The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 770 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
+The exact solid regions of a section cut, keyed by shell-graph partition (decision 0032, 0040). Module, 782 lines, [source](../../../src/implicit_geometry_kernel/blade/solid_regions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -855,7 +863,7 @@ windIO layers placed on the blade as layer extents (decision 0028). Module, 686 
 
 ## `implicit_geometry_kernel.blade.windio_nd`
 
-Read windIO `structure` anchors into kernel chord fractions. Module, 609 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
+Read windIO `structure` anchors into kernel chord fractions. Module, 610 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -460,7 +460,8 @@ def test_a_sub_layer_of_no_thickness_gives_one_mesh_whatever_the_round_off(ulps)
     keys = sorted({key for run in cut.shell_graph().loop for key in run.layers if key.startswith("skin_")})
     mesh = section_solid_mesh(cut, element_size=0.08, order=2, regions="walls",
                               split={key: [0.0015, 0.0, 0.0015] for key in keys})
-    assert Counter(mesh.kinds) == {"Q8": 102, "T6": 4} and mesh.n_nodes == 394
+    # the interface between the skin's halves ends at the loop's corner: a column stands there (BG-285)
+    assert Counter(mesh.kinds) == {"Q8": 104, "T6": 4} and mesh.n_nodes == 402
 
 
 @pytest.mark.parametrize("layout, cap, size", [("2D-F-LC-0R", 0.020, None), ("3D-F-LC-0R", 0.008, 0.005)])

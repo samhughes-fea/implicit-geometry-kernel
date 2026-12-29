@@ -1,6 +1,7 @@
 """Blades and wings: airfoils, spanwise stations, lofting and cut sections."""
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
+from implicit_geometry_kernel.blade.bends import inner_corner
 from implicit_geometry_kernel.blade.concepts import (
     BladeConcept,
     SpanwiseScheme,
@@ -251,6 +252,7 @@ __all__ = [
     "check_feasible",
     "feasibility_along_span",
     "feasibility_margins",
+    "inner_corner",
     "inscribed_radius",
     "TrailingEdgeMeasures",
     "trailing_edge_crossings",

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-70 modules, 25,036 lines, 303 public names. ↑ [Module map](../D11_module_map.md)
+76 modules, 26,446 lines, 331 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -599,25 +599,86 @@ The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 418 lines, [s
 
 The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 14 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/__init__.py).
 
+## `implicit_geometry_kernel.mesh.solid.bends`
+
+The columns of the skin loop at bends tighter than the wall is thick (R14 Section 3.2, BG-249). Module, 53 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/bends.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `TightBend` | class | A run end in a bend whose normals cross before they reach the wall's inner face. |
+| `tight_bends` | function | The tight bends at the loop's run ends, but not the corner of a sharp wedge. |
+
 ## `implicit_geometry_kernel.mesh.solid.blunt`
 
-The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 197 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
+The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 245 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `BaseFace` | class | A blunt base of the outline: its two corners, the last disc's centre and where it touches the base. |
 | `base_face` | function | The base the outline `ring` ends in near the point `near`, or `None` at a sharp edge. |
-| `base_edges` | function | The end edges (0, -1) of the loop's run `k` that lie along a blunt base. |
+| `base_corners` | function | The points inside the loop's run `k` that are corners of a blunt base. |
 | `wedge_on_base` | function | `(start, tip, end)` on the loop of the wedge that ends on `base`, or `None` where a side has a whole wall there. |
 
 ## `implicit_geometry_kernel.mesh.solid.chords`
 
-The area between a region's outline and the element edges laid on it (R14 Section 3.4, BG-252). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/chords.py).
+The area between a region's outline and the element edges laid on it (R14 Section 3.4, BG-252). Module, 156 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/chords.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `mean_thickness` | function | Twice the area of a thin region over its perimeter [m]. |
 | `chord_area` | function | One region's area in its elements less the area under its outline, from the slivers [m²]. |
+
+## `implicit_geometry_kernel.mesh.solid.closure`
+
+Closing a trailing-edge wedge layer by layer (R14 Section 3.3). Module, 234 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/closure.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `cut_to` | function | A column's row-line `depths` stopped at `stop`; a line within `merge` of it ends on it. |
+| `true_depth` | function | The distance from `X` to the segments `(A, B)` and the nearest point on them. |
+| `own_segments` | function | Which segments `(A, B)` of one closed ring are on the side of `o`, not of `foot`: nearer to it along the ring. |
+| `leaving_depth` | function | The depth at which the wall at `o` leaves its own ground, less than or equal to its own stack `own`. |
+| `FacingColumns` | class | Two columns of a wedge that meet on the medial axis, as one line from outline to outline. |
+| `FacingColumns.place` | method | The place of `depth` of wall `w` (0 the first, 1 the second). |
+| `FacingColumns.depth` | method | Wall `w`'s depth at a `place`. |
+| `interface_columns` | function | The loop positions from `lo` to `hi` where an interface of the wall meets the place its column stops at. |
+| `tail_events` | function | The places `0 <= s < hi` past the loop's corner where the half depth of the tail equals one of `lines`. |
+| `rows_between` | function | A segment's elements `(l0, l1, r0, r1, rl0, rl1, rr0, rr1, row)`, row by row: none crosses a layer interface. |
+
+## `implicit_geometry_kernel.mesh.solid.face_feet`
+
+A web row line's foot on a spar cap's end face (R14 Section 3.5, BG-303). Module, 101 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/face_feet.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `FaceFoot` | class | The arc coordinate of an end face's column, with how far down the face the foot is. |
+| `share_of` | function | How far down its end face a foot is, or none for a foot that is on no face. |
+| `foot_point` | function | The point `share` stands for on `face`; `into` is the wall's unit tangent towards the cap. |
+| `foot_on_face` | function | The foot of the web line at `offset` along `m` on `face`, or none where it does not end there. |
+| `corner_lines` | function | `(offset, foot)` of the row lines a web needs where some of its `feet` are on an end face. |
+| `split_inner` | function | A strip's innermost element parted at the feet on its inner edge. |
+
+## `implicit_geometry_kernel.mesh.solid.fans`
+
+Columns that meet at the wall's inner corner in a bend tighter than the given layers are deep (R14 Section 3.7, BG-249). Module, 166 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/fans.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `Fan` | class | The columns from `lo` to `hi` on the loop, which all end on `corner`. |
+| `Fan.holds` | method | Whether the column at `a` is one of these. |
+| `Fan.column` | method | The loop's column `(mid, ray, c)` turned to run from its own point of the outline to the corner. |
+| `fans` | function | The rounded bends of the loop that are tighter than the wall's `depth` at them, one stack deep on both sides. |
+
+## `implicit_geometry_kernel.mesh.solid.layer_areas`
+
+Refuse a layered section solid whose layers do not have the areas they were given (R14 Section 4, BG-302). Module, 160 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_areas.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `GivenAreas` | class | The area each layer was given on each run of the loop, read before any layer's edge is moved. |
+| `GivenAreas.misfits` | method | `(run, layer key, given area, meshed area, allowance)` of every layer that is off by more than its allowance. |
+| `GivenAreas.lost` | method | `(run, layer key, given area, meshed area)` of the layers that reach into the `closing` ranges. |
+| `GivenAreas.check` | method | Raise `ValueError` when a layer's meshed area is not the area it was given (`misfits`). |
 
 ## `implicit_geometry_kernel.mesh.solid.layer_cover`
 
@@ -629,7 +690,7 @@ Every layer given on a wall is in the section solid mesh without a hole (R14 Sec
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,507 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,512 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -651,9 +712,18 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 | `LayeredSolidMesh.region_volumes` | method | Volume of each region, m^3. |
 | `layered_solid_mesh` | function | The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5). |
 
+## `implicit_geometry_kernel.mesh.solid.overlaps`
+
+Refuse a section solid mesh whose elements cover the same material twice (R14 Section 4, BG-293). Module, 87 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/overlaps.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `overlap_area` | function | `(area covered more than once, round-off of that area)`, in square metres. |
+| `check_overlaps` | function | Raise `ValueError` when elements of a section solid mesh lie over each other. |
+
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,672 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 4,136 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -676,7 +746,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 685 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 769 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -699,7 +769,7 @@ How the layered solid follows a web's foot and a cap's end along the span (R14, 
 
 ## `implicit_geometry_kernel.mesh.solid.web_extents`
 
-Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 578 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
+Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 580 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
 
 ## `implicit_geometry_kernel.mesh.tables`
 

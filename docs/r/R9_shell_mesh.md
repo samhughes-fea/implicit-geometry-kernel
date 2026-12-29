@@ -273,7 +273,11 @@ where $u^{\pm}$ are the nearest shared lines above and below (the ring start and
 end if there is none). The held line moves with its neighbours and cannot cross
 them. Web feet are held first, among the feet alone, and keep that place when the
 other lines are held: a partition boundary is told apart by the foot line before it,
-held feet included, so the feet must stand where that was read. Several lines may stand on
+held feet included, so the feet must stand where that was read. A boundary that is
+there can then pass a held foot between two stations, where no web is: the foot is moved to the
+side of the boundary it has at the station nearest to where its web is, just beside the boundary,
+and runs straight on from the boundary's end, so the boundary keeps one key and a partition's
+edge is one mesh line (BG-247). A foot that is there is never moved. Several lines may stand on
 one point at the reference station, as where a cap edge has run onto a web foot, and
 (R9.9) then needs their order to tell the neighbour. The foot decides first: a boundary
 that follows an earlier foot is before it, one that follows it is after it. Then the

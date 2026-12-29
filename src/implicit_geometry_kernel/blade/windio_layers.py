@@ -220,7 +220,7 @@ def _live_pieces(zt: np.ndarray, t: np.ndarray, step: np.ndarray | None = None) 
     pieces: list[tuple[np.ndarray, np.ndarray]] = []
     has = t > 0.0
     step = np.zeros(len(t) - 1, bool) if step is None else step
-    for first in np.flatnonzero(has & ~np.concatenate([[False], has[:-1] & ~step])):
+    for first in np.flatnonzero(has & ~np.concatenate([[False], has[:-1] & ~step])).tolist():
         last = first
         while last + 1 < len(t) and has[last + 1] and not step[last]:
             last += 1

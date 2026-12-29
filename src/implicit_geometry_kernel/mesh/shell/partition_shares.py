@@ -11,6 +11,7 @@ element and nothing of a partition is lost at a coarse element size.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -24,8 +25,11 @@ _NO_SHARE = 1e-9
 
 
 #: The levels a bay is cut at where its two rows do not have the same partitions: the
-#: layout changes inside the bay, and each level's partitions are held to halfway.
+#: layout changes inside the bay.
 _LEVELS = 8
+#: Halvings of the step between two of those levels that do not have the same partitions:
+#: they place the change to 1/8192 of the bay.
+_HALVINGS = 10
 
 
 def _clip(poly: list[tuple[float, float]], a: float, b: float, c: float) -> list[tuple[float, float]]:
@@ -68,6 +72,17 @@ def _turn(arc: np.ndarray, ring: float) -> np.ndarray:
     return arc if ring <= 0.0 else (arc + 0.5 * ring) % ring - 0.5 * ring
 
 
+@dataclass(frozen=True)
+class _Slab:
+    """An element between two levels of its bay: ``(first point's arc, lo, hi)`` on the loop at each, and the height."""
+
+    low: float
+    high: float
+    at_low: tuple[float, float, float]
+    at_high: tuple[float, float, float]
+    height: float
+
+
 class _Bays:
     """The skin loop's partitions over the bays of a mesh, level by level (R9.42)."""
 
@@ -75,6 +90,7 @@ class _Bays:
         self.geo = geo
         self.stations = np.asarray(sorted({float(z) for z in mesh.stations}), float)
         self._cut: dict[float, tuple[dict, float, dict]] = {}
+        self._levels: dict[int, list[float]] = {}
         nodes = np.asarray(mesh.nodes, float)
         origin = tuple(getattr(mesh, "node_origin", ()))
         self.inside: dict[int, set[float]] = {}  # bay -> the z of the nodes inside it
@@ -104,14 +120,37 @@ class _Bays:
         Its two rows and the positions of the nodes inside it; and, where the
         rows do not have the same partitions, :data:`_LEVELS` equal steps from
         just past the root row to just short of the tip row, the bay's own
-        layouts (a row where a member ends still has it, BG-143).
+        layouts (a row where a member ends still has it, BG-143), and the two
+        sides of the place between two steps where the layout changes.
         """
         z0, z1 = float(self.stations[bay]), float(self.stations[bay + 1])
+        if bay in self._levels:
+            return self._levels[bay]
         if not self.changes(bay):
-            return sorted({z0, z1, *self.inside.get(bay, ())})
-        side = min(DEFAULT_TOLERANCES.solve, 0.25 * (z1 - z0))
-        steps = {float(z) for z in np.linspace(z0 + side, z1 - side, _LEVELS + 1)}
-        return sorted(steps | {z for z in self.inside.get(bay, ()) if z0 + side < z < z1 - side})
+            found = sorted({z0, z1, *self.inside.get(bay, ())})
+        else:
+            side = min(DEFAULT_TOLERANCES.solve, 0.25 * (z1 - z0))
+            steps = {float(z) for z in np.linspace(z0 + side, z1 - side, _LEVELS + 1)}
+            steps |= {z for z in self.inside.get(bay, ()) if z0 + side < z < z1 - side}
+            found = sorted(steps)
+            for low, high in zip(found[:-1], found[1:]):
+                steps.update(self._change(low, high))
+            found = sorted(steps)
+        self._levels[bay] = found
+        return found
+
+    def _change(self, low: float, high: float) -> tuple[float, ...]:
+        """The two sides of the first change of layout between two levels, or nothing where there is none."""
+        first = set(self.cut(low)[0])
+        if first == set(self.cut(high)[0]):
+            return ()
+        for _ in range(_HALVINGS):
+            mid = 0.5 * (low + high)
+            if set(self.cut(mid)[0]) == first:
+                low = mid
+            else:
+                high = mid
+        return low, high
 
     def arc(self, z: float, xy: np.ndarray) -> float:
         """The loop arc at level ``z`` of the loop's point nearest ``xy``."""
@@ -134,13 +173,12 @@ class _Bays:
                 return found
         return None
 
-    def shares(self, bay: int, points: np.ndarray) -> dict[str, float]:
-        """Each partition's share of the area of the element with corners ``points`` (R9.42).
+    def slabs(self, bay: int, points: np.ndarray) -> list[_Slab]:
+        """The element with corners ``points``, cut at the bay's levels (R9.42).
 
-        The element is cut at the bay's levels. At a level it covers the loop's
-        arc between the feet of the points where its edges cross the level; the
-        partitions cover theirs; and between two levels both run straight. Where
-        two levels do not have the same partitions each is held to halfway.
+        At a level it covers the loop's arc between the feet of the points where its edges cross the
+        level, the partitions cover theirs, and between two levels both run straight. Where two levels
+        do not have the same partitions each is held to halfway.
         """
         levels = self.levels(bay)
         z = points[:, 2]
@@ -164,35 +202,55 @@ class _Bays:
             # between two levels (a closure that ends) moves nothing here
             rel = _turn(arcs - arcs[0], ring)
             spans.append((float(arcs[0]), float(rel.min()), float(rel.max())))
-        on: dict[str, float] = {}
-        whole = 0.0
+        out: list[_Slab] = []
         for q in range(len(levels) - 1):
             ea, eb = spans[q], spans[q + 1]
             if ea is None or eb is None:
                 continue
             za = lo_z if q == 0 else levels[q]
             zb = hi_z if q == len(levels) - 2 else levels[q + 1]
-            height = zb - za
-            if height <= 0.0:
+            if zb - za <= 0.0:
                 continue
-            (la, ra, _), (lb, rb, _) = self.cut(levels[q]), self.cut(levels[q + 1])
-            whole += 0.5 * ((ea[2] - ea[1]) + (eb[2] - eb[1])) * height
-            if set(la) == set(lb):
-                pieces = [(ea, eb, la, lb, ra, rb, height)]
+            if set(self.cut(levels[q])[0]) == set(self.cut(levels[q + 1])[0]):
+                out.append(_Slab(levels[q], levels[q + 1], ea, eb, zb - za))
             else:  # each level's partitions, and the element as it stands there, held to halfway
-                pieces = [(ea, ea, la, la, ra, ra, 0.5 * height), (eb, eb, lb, lb, rb, rb, 0.5 * height)]
-            for (ref_a, e0, e1), (ref_b, f0, f1), low, high, ring_a, ring_b, tall in pieces:
-                for name, (a0, a1) in low.items():
-                    b0, b1 = high[name]
-                    s0 = float(_turn(np.array([a0 - ref_a]), ring_a)[0])
-                    # the same turn of the loop at both levels: the one nearest the root level's
-                    t0 = s0 + float(_turn(np.array([b0 - ref_b - s0]), ring_b)[0])
-                    for turn in (0.0, -1.0):  # a partition longer than half the loop reaches the element from behind
-                        s, t = s0 + turn * ring_a, t0 + turn * ring_b
-                        got = _overlap((e0, e1, f0, f1), (s, s + (a1 - a0), t, t + (b1 - b0)))
-                        if got > 0.0:
-                            on[name] = on.get(name, 0.0) + got * tall
-        return {name: s / whole for name, s in on.items()} if whole > 0.0 else {}
+                out.append(_Slab(levels[q], levels[q], ea, ea, 0.5 * (zb - za)))
+                out.append(_Slab(levels[q + 1], levels[q + 1], eb, eb, 0.5 * (zb - za)))
+        return out
+
+    def area_on(self, slabs: Sequence[_Slab], name: str, window=None) -> float:
+        """Area (loop arc times span) of a cut element on partition ``name``.
+
+        ``window(z, runs)`` gives the part of the partition's ``t`` that counts at a level, all of it if
+        ``None``: with a layer's edges there it is the layer's area on the element (R9.38).
+        """
+        total = 0.0
+        for slab in slabs:
+            low, ring_a, runs_a = self.cut(slab.low)
+            if name not in low:
+                continue
+            high, ring_b, runs_b = self.cut(slab.high)
+            (a0, a1), (b0, b1) = low[name], high[name]
+            (ref_a, e0, e1), (ref_b, f0, f1) = slab.at_low, slab.at_high
+            s0 = float(_turn(np.array([a0 - ref_a]), ring_a)[0])
+            # the same turn of the loop at both levels: the one nearest the root level's
+            t0 = s0 + float(_turn(np.array([b0 - ref_b - s0]), ring_b)[0])
+            (u0, u1), (v0, v1) = ((0.0, 1.0),) * 2 if window is None else (
+                window(slab.low, runs_a), window(slab.high, runs_b))
+            for turn in (0.0, -1.0):  # a partition longer than half the loop reaches the element from behind
+                s, t = s0 + turn * ring_a, t0 + turn * ring_b
+                total += slab.height * _overlap((e0, e1, f0, f1), (
+                    s + u0 * (a1 - a0), s + u1 * (a1 - a0), t + v0 * (b1 - b0), t + v1 * (b1 - b0)))
+        return total
+
+    def shares(self, bay: int, points: np.ndarray) -> dict[str, float]:
+        """Each partition's share of the area of the element with corners ``points`` (R9.42)."""
+        slabs = self.slabs(bay, points)
+        whole = sum(0.5 * ((s.at_low[2] - s.at_low[1]) + (s.at_high[2] - s.at_high[1])) * s.height for s in slabs)
+        if not whole > 0.0:
+            return {}
+        on = {name: self.area_on(slabs, name) for name in dict.fromkeys(n for s in slabs for n in self.cut(s.low)[0])}
+        return {name: area / whole for name, area in on.items() if area > 0.0}
 
 
 def partition_shares(mesh, geo, bays: _Bays | None = None) -> tuple[tuple[tuple[str, float], ...], ...]:

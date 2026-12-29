@@ -3,9 +3,12 @@
 import numpy as np
 import pytest
 
+from implicit_geometry_kernel.blade.hosts import region_of
 from implicit_geometry_kernel.mesh import shell_mesh
+from implicit_geometry_kernel.mesh.shell.fields import assign_layer_extents
 from implicit_geometry_kernel.mesh.shell.partition_mesh import shell_graph_at
 from implicit_geometry_kernel.mesh.shell.partition_shares import _overlap
+from implicit_geometry_kernel.structure import LayerExtent
 from tests.test_shell_topology import _09_geo
 
 
@@ -64,3 +67,33 @@ def test_the_caps_keep_their_area_in_a_bay_where_the_layout_changes(blade, mesh)
         # flat elements on the curved skin and eight levels to the bay leave under 2 % (R9 Section 3.23)
         assert carried == pytest.approx(true, rel=0.02), (z0, z1)  # R9.23
     assert narrowing > 0.05  # the caps do narrow across one of them
+
+
+def test_every_layer_keeps_its_area_in_a_bay_where_the_layout_changes(blade):
+    """Layers on every host of the skin loop, caps and panels, against 65 sections through the bay (a numerics check).
+
+    A panel beside a cap can keep its name where a web ends, but not its edges, and t on it jumps: read with
+    the edges on the bay's rows, a layer over a whole side was 20 % of the bay's skin area off. The bound
+    is for flat elements on the curved skin.
+    """
+    mesh = shell_mesh(blade, h=0.4)
+    rows = np.asarray(sorted(set(mesh.stations)), float)
+
+    def runs(z):
+        return {r.name: float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum())
+                for r in shell_graph_at(blade, float(z)).loop}
+
+    (bay,) = [b for b in range(len(rows) - 1) if 6.5 < rows[b] < 7.0 and set(runs(rows[b])) != set(runs(rows[b + 1]))]
+    cuts = np.linspace(rows[bay] + 1e-6, rows[bay + 1] - 1e-6, 65)
+    widths = [runs(z) for z in cuts]
+    hosts = sorted({n for w in widths for name in w for n in (name, region_of(name))})
+    extents = [LayerExtent(f"{host} {window}", host, window, 0.002, mesh_lines="span")
+               for host in hosts for window in ((0.0, 1.0), (0.0, 0.25), (0.25, 0.75))]
+    got = assign_layer_extents(mesh, blade, extents)
+    area = _areas(mesh)
+    inside = [i for i in range(len(area)) if mesh.surface[i] == "skin" and mesh.bay[i] == bay]
+    for e in extents:
+        on_host = [sum(w for name, w in row.items() if e.host in (name, region_of(name))) for row in widths]
+        true = (e.t_range[1] - e.t_range[0]) * float(np.trapezoid(on_host, cuts))
+        carried = sum(area[i] * got.layer_shares[i][got.layers[i].index(e.layer)] for i in inside if e.layer in got.layers[i])
+        assert carried == pytest.approx(true, abs=float(area[inside].sum()) * 0.005), e.name

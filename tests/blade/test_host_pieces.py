@@ -71,6 +71,20 @@ def test_a_layer_on_the_cap_reaches_every_element_of_the_caps_pieces(split_cap):
     assert all(twice.layers[i] == ("ply",) and twice.layer_thicknesses[i] == (0.002,) for i in pieces)
 
 
+def test_a_layer_on_the_whole_cap_is_on_every_element_at_its_share_of_the_cap(split_cap):
+    """The cap splits into pieces inside one bay and joins inside the next; no part of its layer is lost (BG-240).
+
+    An identity, element by element: the layer's share is the sum of the element's shares of the cap and
+    its pieces (an equations check, to round-off).
+    """
+    geo, mesh, _pieces = split_cap
+    got = assign_layer_extents(mesh, geo, [LayerExtent("ply", CAP, (0.0, 1.0), 0.002)])
+    on_cap = [sum(s for name, s in shares if region_of(name) == CAP) for shares in mesh.partition_shares]
+    assert sum(1 for shares in mesh.partition_shares if len({n for n, _s in shares if region_of(n) == CAP}) > 1) > 4
+    layer = [got.layer_shares[i][0] if got.layers[i] else 0.0 for i in range(len(mesh.elements))]
+    assert layer == pytest.approx(on_cap, abs=1e-12)
+
+
 @pytest.mark.parametrize("window", [(0.0, 0.25), (0.25, 0.75)])
 def test_a_layer_on_part_of_the_cap_covers_that_part_of_the_section(split_cap, window):
     """The cap's pieces join inside a bay, so the cap there is on more elements than the pieces' own (BG-240).

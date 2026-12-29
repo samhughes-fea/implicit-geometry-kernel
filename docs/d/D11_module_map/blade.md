@@ -5,11 +5,11 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 22,584 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
+63 modules, 22,609 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
-Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 268 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
+Blades and wings: airfoils, spanwise stations, lofting and cut sections. Package, 270 lines, [source](../../../src/implicit_geometry_kernel/blade/__init__.py).
 
 ## `implicit_geometry_kernel.blade.airfoil`
 
@@ -832,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 919 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,053 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 930 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -841,10 +841,6 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 | `read_windio_document` | function | The windIO document at `source` (a path), or `source` itself (a mapping). |
 | `windio_version` | function | The document's windIO version, refusing anything but 2.x. |
 | `read_windio_outer_shape` | function | Stations and span tables of a windIO 2.x blade's outer shape. |
-| `AirfoilImportNote` | class | How one aerofoil of a windIO file is given, as the reader found it. |
-| `WindIOImportReport` | class | What the windIO reader converted, and why (decision 0033, rule 2). |
-| `WindIOImportReport.notes` | method | One line for each convention converted or worth knowing; empty when none. |
-| `windio_import_report` | function | What `blade_from_windio` converts in this file, and why (decision 0033). |
 | `windio_gauges` | function | Skin, spar-cap and shear-web thickness laws of `z` from a windIO `structure`. |
 | `blade_from_windio` | function | A `BladeGeometry` from a windIO 2.x file (see `BladeGeometry.from_windio`). |
 | `layer_extents_from_windio` | function | The file's skin, cap and web layers placed on `geo` as layer extents, and the layers skipped. |
@@ -883,3 +879,14 @@ A windIO file's planes: the arcs they define, and whether its web tables describ
 | `web_plane_evidence` | function | Compare the web tables of `structure` with its web planes on each of `blades`, the blends to allow for. |
 | `arcs_from_planes` | function | `structure` with the arcs of every anchor, web and layer that has a `plane_intersection` taken from it. |
 | `names_without_plane` | function | The webs, and those of `layers` (names), that no plane places: `anchor_source="planes"` leaves them on their arcs. |
+
+## `implicit_geometry_kernel.blade.windio_report`
+
+What the windIO blade reader converts in a file: conventions, aerofoil point orders and bases (decision 0033). Module, 146 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_report.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `AirfoilImportNote` | class | How one aerofoil of a windIO file is given, as the reader found it. |
+| `WindIOImportReport` | class | What the windIO reader converted, and why (decision 0033, rule 2). |
+| `WindIOImportReport.notes` | method | One line for each convention converted or worth knowing; empty when none. |
+| `windio_import_report` | function | What `blade_from_windio` converts in this file, and why (decision 0033). |

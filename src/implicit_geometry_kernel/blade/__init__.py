@@ -97,13 +97,15 @@ from implicit_geometry_kernel.blade.windio_arc import (
     web_feet_series_from_windio_structure,
 )
 from implicit_geometry_kernel.blade.windio_blade import (
-    AirfoilImportNote,
-    WindIOImportReport,
     WindIOOuterShape,
     blade_from_windio,
     layer_extents_from_windio,
     read_windio_document,
     read_windio_outer_shape,
+)
+from implicit_geometry_kernel.blade.windio_report import (
+    AirfoilImportNote,
+    WindIOImportReport,
     windio_import_report,
 )
 from implicit_geometry_kernel.blade.windio import transverse_members_from_windio

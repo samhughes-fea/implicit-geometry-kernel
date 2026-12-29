@@ -240,6 +240,8 @@ entries are from a retired repo-root log.
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
+| [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
+| [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -5651,6 +5653,119 @@ derivative from 7 % off to 2 %, and from 14 % to 3 % for another ply. The node w
 a rate that keeps both normals.
 
 **Status.** Open (#675).
+
+## BG-277
+
+**Symptom.** Quads of the shell mesh lean 30 to 50 degrees off square, in short rows, at the span positions
+where the number of columns round the section changes. The mesh is valid: no cell is folded and every
+region is covered. A consumer found it on a tapered blade and took it for a fault of its own.
+
+**How to recognise it.** `mesh.quality.class_quality(mesh)` has `over_30_degrees` above 0 in the classes
+`in_change` and `beside_change`, and 0 in `plain`.
+
+**Reproduce.** A made-up blade 2 m long: NACA 00xx sections, chord 0.30 m to 0.08 m, layout `2D-F-LC-0R`,
+skin of 14, 10 and 6 plies of 0.25 mm with ends at 0.8 m and 1.3 m, caps and webs 3 mm, pinched trailing
+edge, `h` = 0.02 m. Angles are the worst corner's distance from 90 degrees.
+
+| Call | Elements | Quads over 30 degrees | Worst | Quads longer than 4 to 1 |
+|---|---|---|---|---|
+| `shell_mesh(geo, h=h)`, the default | 4167 | 41 | 45 | 598 |
+| `column_shell_mesh(geo, h=h, counts="span")` | 5356 | 0 | 9 | 678 |
+| the same with a row every 0.02 m (`zs`) | 4792 | 0 | 6 | 862 |
+| `counts="width"`, rows closing in with the chord | 6471 | 47 | 56 | 176 |
+| `counts="span"`, rows closing in with the chord | 8599 | 0 | 13 | 176 |
+
+`tests/mesh/test_shell_known_bad_meshes.py` holds a smaller blade of the same kind that meshes in seconds.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main`. Versions 0.9.12 and 0.9.17 were run on this blade and have
+no such quad: they kept one column count along the span.
+
+**Root cause.** Since 0.9.18 the column count of a region follows its width along the span (decision 0052,
+rule 2), so that columns do not become slivers towards the tip. A count changes inside one bay, by an
+all-quad pattern with three quads on one edge of the narrow row. The corners of that pattern cannot all
+be near 90 degrees: at best 30 degrees off away from a mesh line and 45 degrees off at one (R9,
+Section 3.29). The columns beside it take the rest of the shift.
+
+**What avoids it.** `column_shell_mesh(geo, h=h, counts="span")`: one count from root to tip. Here it costs 29 %
+more elements with the mesher's own rows. Its columns narrow with the chord, so quads get long near the
+tip. Rows that close in with the chord, given with `zs`, cure that length. They do not cure the lean: without
+`counts="span"` they made the worst quad worse. Both together cost about twice the default's elements.
+`shell_mesh(geo, h=h, transitions="pentagon")` is for consumers with a five-node element.
+
+**Why the tests missed it.** The mesh tests hold the scaled Jacobian, folds and edge lengths. A quad 45 degrees off
+square has a scaled Jacobian of 0.71 and passes them. The pattern's floor was known and recorded in
+issue 615, but as a limit on web quality and not as a fault a user would meet with the defaults.
+
+**Similar code.** Webs change count by the same pattern. The layered solid follows the shell's columns.
+
+**Check that catches it now.** `test_shell_known_bad_meshes.py` (numerics): the default's leaning quads are all
+in a count change, `counts="span"` has none, and closing rows alone do not cure it.
+
+**Fix.** Not known yet. Wider patterns that spread a change over two bays are designed and not built.
+
+**Status.** Open (#615).
+
+## BG-278
+
+**Symptom.** At a span position where the skin loses plies, the trailing edge of the shell mesh jumps aft within
+one bay, and the quads of the two trailing-edge panels are skewed there. With `trailing_edge="pinch"` the
+jump is on the mesh's outer edge. With `trailing_edge="medial"`, the default, the outer edge is straight and the
+same jump is inside the mesh, on the line where the two skins meet and the bond starts. It is easy to
+miss there.
+
+**How to recognise it.** Do not judge by the outer edge. `class_quality(mesh)` reports `step_max` for the
+`plain` class (R9.50), and `mesh.quality.outline_step(mesh)` gives it per element: it is high in the two
+trailing-edge panels in the bay before the ply end. The measure has a blind spot: it needs a bay on
+both sides without a count change, so measure a mesh with `counts="span"`. By hand: take the aft-most node of
+the panel `skin_suction_surface:trailing_edge` on every row, and compare its move from row to row with the
+length of the bay.
+
+**Reproduce.** `tests/mesh/test_shell_known_bad_meshes.py`: a made-up blade 0.6 m long, NACA 0020, chord 0.30 m to
+0.09 m, skin 3 mm inboard of 0.35 m and 2 mm outboard.
+
+| Skin | Bay before the end | Jump | Outer edge, pinch | Outer edge, medial | Line where the skins meet, both |
+|---|---|---|---|---|---|
+| Steps at the end | 20 mm | 2.2 mm | 6 degrees | 0 | 6 degrees |
+| Steps at the end | 5 mm | 2.2 mm | 24 degrees | 0 | 24 degrees |
+| Thins over 100 mm | 20 mm or 5 mm | none in one bay | 1 degree | 0 | 1 degree |
+
+**Affected versions.** The jump was measured, equal in size, in 0.9.12, 0.9.17, 0.9.19 and `main`, with both
+trailing-edge options. The versions between follow the same rule and were not all run.
+
+**Root cause.** The shell lies on the mid-surface of each wall, half a skin inside the outline. The two
+mid-surfaces meet where the section has just room for both halves. For a loss of thickness $\Delta t$ on
+each side and a trailing edge of half angle $\beta$ that point moves aft by $\Delta t / (2 \sin \beta)$, about twice the loss here.
+The definition says the loss happens at one point of the span, so the mesh has it in one bay. The jump
+does not depend on the element size, so a finer mesh makes the step steeper.
+
+**What avoids it.** Let the skin thin over a length in the blade's definition, as plies that end one after
+another do. The meeting line then leans by the jump over that length. This changes the blade's definition; it
+is not a fix in the kernel. A regular row beside a ply end no longer makes the bay very short (BG-234).
+
+**The ply thickness of the bond.** The bond ends where the section is two plies thick, by
+`BladeGeometry(trailing_edge_ply_thickness=)`, 1 mm by default. Where the skin is thinner than two of those plies
+there is no bond, and the jump is on the outer edge again, as with a pinch. Give the real ply thickness.
+A bond that ends inside the span can also stop the mesher (issue 669).
+
+**windIO blades.** Values at grid points are joined by straight lines, so a table whose values fall from one grid
+point to the next has a skin that thins over that interval and no step. A blade meets the step by default
+where a layer's own table stops with thickness left, because the reader ends the layer there, or where
+two grid points a hair apart hold different values.
+
+**Why the tests missed it.** The catalogue's test blades have a constant skin, and the tests of ply ends measure walls
+and layers, not the shape of the quads.
+
+**Similar code.** A cap's ends or a web's foot do not move with the skin's thickness in this way. Whether the
+layered solid has the same step is not known yet.
+
+**Check that catches it now.** `test_shell_known_bad_meshes.py` (equations): the jump equals the closed form within 5 % on
+both trailing-edge options, grows steeper with refinement, is not on the outer edge with a bond, and is gone when
+the skin thins over a length.
+
+**Fix.** Not known yet. The mesher follows the definition. Spreading the jump over several bays would put the mesh off
+the mid-surface of the blade as defined.
+
+**Status.** Open (#679).
 
 ## BG-280
 

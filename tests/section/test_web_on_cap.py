@@ -77,3 +77,6 @@ def test_a_cap_trimmed_to_the_cavity_inside_its_web_is_no_cap_and_says_so():
     assert seen
     for data in seen:
         assert data["x_used"][1] - data["x_used"][0] < data["web_thickness_m"] < data["asked_m"]
+        assert 0.0 < data["width_lost_m"] < data["web_thickness_m"]
+        # the cavity trims the cap's height too, so the area is at most the asked height's
+        assert 0.0 < data["area_lost_m2"] <= data["width_lost_m"] * 0.008

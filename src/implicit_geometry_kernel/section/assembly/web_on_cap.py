@@ -101,7 +101,8 @@ def cap_with_its_webs(airfoil_sdf: Any, cap: CapWall, webs: Mapping[str, Any], *
 
     ``asked`` is the width the cap was asked for, before it was trimmed to the cavity. A
     trimmed cap narrower than its web is where the cap runs out: the web takes its place,
-    with a ``clamp`` event.
+    with a ``clamp`` event that gives the cap's width and area (width times height) that
+    gave way.
 
     Raises
     ------
@@ -116,9 +117,13 @@ def cap_with_its_webs(airfoil_sdf: Any, cap: CapWall, webs: Mapping[str, Any], *
             f"the web {asked_out[0]!r} is {float(webs[asked_out[0]].thickness):.6g} m thick and covers the whole width of a "
             f"spar cap ({cap.surface}, x = {cap.x_start:.6g} to {cap.x_end:.6g} m), which leaves no cap. Widen the "
             "cap, make the web thinner, or use a layout without spar caps.")
+    width = abs(float(cap.x_end) - float(cap.x_start))
+    if cap.flapwise_c_lo is not None and cap.flapwise_c_hi is not None:
+        width = abs(float(cap.flapwise_c_hi) - float(cap.flapwise_c_lo))
     for label in covered:
         emit_event("clamp", "section.assembly.web_on_cap", "the cap, trimmed to the cavity, is inside the web's thickness: no cap here",
                    web=label, surface=cap.surface, x_used=[float(cap.x_start), float(cap.x_end)],
-                   web_thickness_m=float(webs[label].thickness), asked_m=float(asked))
+                   web_thickness_m=float(webs[label].thickness), asked_m=float(asked),
+                   width_lost_m=width, area_lost_m2=width * float(cap.cap_height))
     return replace(cap, cut_by=tuple(k for k, h in how.items() if h in ("ends it", "covers it")),
                    over=tuple(k for k, h in how.items() if h == "ends on it"))

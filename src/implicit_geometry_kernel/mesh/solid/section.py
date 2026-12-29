@@ -717,6 +717,7 @@ class _Loop:
         self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
                                 for q in ends], float)
         self.tol = _SUM_ROUNDOFF * max(1.0, self.length)
+        self._corners: list[float] | None = None
         samples = np.vstack([self.at(np.linspace(a, b, 64, endpoint=False))[0] for a, b in zip(self.a0, self.a1)])
         x, y = samples[:, 0], samples[:, 1]
         self.ccw = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
@@ -774,7 +775,9 @@ class _Loop:
 
     def corners(self) -> list[float]:
         """The run ends, and the points inside a run where the mid-line turns sharply."""
-        return [float(a) for a in self.a0] + [float(a) for a in self.breaks if self.turn(a) >= _CORNER_TURN]
+        if self._corners is None:       # the loop does not change once it is built (#708)
+            self._corners = [float(a) for a in self.a0] + [float(a) for a in self.breaks if self.turn(a) >= _CORNER_TURN]
+        return list(self._corners)
 
     def is_corner(self, a: float) -> bool:
         """True where ``a`` is a run end or a break of a run's curve."""

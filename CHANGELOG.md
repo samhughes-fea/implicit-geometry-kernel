@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Performance:** the section solid finds its loop's corners once (#708). A layered circle of 81 points took 115 s and takes 2 s. The meshes are the same. (#PRNUM4)
 - **Changed:** `section_solid_mesh` refuses a mesh with an element folded at a corner, not only at a Gauss point (BG-249, #659). In 0.9.18 and 0.9.19 such a mesh was returned with no error where a trailing-edge base is rounded with a radius less than the wall's thickness and the elements are finer than the wall. **A mesh that was returned can now be refused**; check older ones with `min_jacobians().min() > 0`. (#700)
 - **Fixed:** `SectionCut.solid_regions` parts the tail of a sharp pinched trailing edge between the two skins (BG-269, #673). Since 0.9.19 the tail beyond two wall thicknesses past the skins' joint went to one skin, up to 0.4 % of its area. The outline parts them now, as at a blunt base. **The two trailing-edge skins' regions change on sharp pinched sections**; no stored reference value moves. (#700)
 - **Fixed:** `section_solid_mesh(extents=)` builds a layer that is given to a whole spar cap or skin where the host is in pieces (BG-268, #672). The layer was in no element, with no error, at a section where a web's foot parts the cap, and on a skin at every section with a cap or a web. Layers given to the pieces, as the windIO reader gives them, are unchanged. A layer whose host is not at the section is recorded as a `clamp` event. `blade.extents_on` is public (provisional). (#700)

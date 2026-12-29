@@ -1,0 +1,44 @@
+name: python-3-12
+
+# The whole suite on Python 3.12, every night. A push to main runs it on 3.11 and 3.13
+# (tests.yml); a failure on 3.12 alone is rare, so main does not wait for it. The weekly
+# run of tests.yml and a pull request labelled full-ci run 3.12 as well.
+
+on:
+  schedule:
+    - cron: "11 1 * * *" # nightly, 01:11 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-3-12-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pytest:
+    # The same three shards as in tests.yml.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: nightly 3.12 shard (${{ matrix.shard }}/3)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install GEOS
+        # libgeos_c from the Shapely wheel on PyPI: no apt mirror in the path.
+        run: python -m pip install "shapely==2.2.0"
+      - name: Install package
+        run: pip install -c requirements/ci.txt -e ".[dev]"
+      - name: Run tests
+        run: pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/3

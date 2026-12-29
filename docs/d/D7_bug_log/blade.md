@@ -5620,8 +5620,8 @@ length back, as one before the last run's start is taken one forward.
 
 **Symptom.** `blade_from_windio` built every web as thick as its skins alone: a web's core layers
 (foam, balsa, filler) were left out of its gauge, though `windio_layer_extents` puts them on the
-web. On published blades with sandwich webs the webs were a tenth or less of their stack in the
-geometry, and `section_solid_mesh` with the layer extents refused the stations with webs ("the
+web. On published blades with sandwich webs the webs were much thinner in the geometry than
+their stack, and `section_solid_mesh` with the layer extents refused the stations with webs ("the
 extents make web ... thick ... apart in the geometry"). Public reproduction: a two-web blade written by `write_windio` whose webs
 are 1 mm skin, 20 mm (or 10 mm) foam, 1 mm skin (`tests/blade/test_windio_web_gauge.py`): the webs
 were 2 mm thick under 22 mm and 12 mm of layers. Found by a consumer's report on solid meshing.
@@ -5671,7 +5671,7 @@ compares each web's wall with the sum of the extents on it.
 
 **Test.** `tests/blade/test_windio_web_gauge.py`.
 
-**Status.** Fixed (#PRNUM).
+**Status.** Fixed (#PRNUM, closes #684).
 
 ## BG-280
 

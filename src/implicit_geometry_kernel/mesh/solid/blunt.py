@@ -158,7 +158,7 @@ def base_edges(curves: Sequence[np.ndarray], k: int, bonds: Sequence[np.ndarray]
 
 def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: float,
                   stack_depth: Callable[..., float], thin: Callable[[float], bool],
-                  edge: Callable[[float, float], float]) -> tuple[float, float, float] | None:
+                  edge: Callable[[float, float], float], either: bool = False) -> tuple[float, float, float] | None:
     """``(start, tip, end)`` on the loop of the wedge that ends on ``base``, or ``None`` where a side has a whole wall there.
 
     Each side is followed away from the base's corner in quarter stacks while it is
@@ -166,7 +166,9 @@ def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: fl
     the stack, found by ``edge(thin position, thick position)``. The tip is the loop's
     corner between the two corners' feet, a run end before a corner inside a run, the
     one nearest the base. The corners' feet are sought within ``reach`` of the loop's
-    position ``tip``; ``merge`` is the length under which two positions are one.
+    position ``tip``; ``merge`` is the length under which two positions are one. With
+    ``either``, one side may have a whole wall there, as where it has the fewer layers: its
+    start is then the tip.
     """
     L = loop.length
 
@@ -178,12 +180,15 @@ def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: fl
     # a base about one wall high can have both corners' feet on one side of the loop's corner:
     # each side then starts at the corner itself (BG-251)
     feet = [min(feet[0], 0.0), max(feet[1], 0.0)]
-    found = []
+    found: list[float | None] = []
     for foot, way in zip(feet, (-1, 1)):
         step = 0.25 * stack_depth((tip + foot + way * merge) % L, way)
         at = foot + way * step
         if not thin((tip + at) % L):
-            return None
+            if not either:
+                return None
+            found.append(None)
+            continue
         # a slender wedge is thin for many stacks: it ends where a wall is whole, however far
         while abs(at - foot) <= _WEDGE_SHARE * L and thin((tip + at + way * step) % L):
             at += way * step
@@ -192,6 +197,7 @@ def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: fl
         found.append(edge((tip + at) % L, (tip + at + way * step) % L))
     between = [c for c in loop.corners() if feet[0] - merge <= offset(c) <= feet[1] + merge]
     ends = [c for c in between if float(np.abs(loop.a0 - c).min()) <= loop.tol] or between
-    if not ends:
+    if not ends or found == [None, None]:
         return None
-    return found[0], min(ends, key=lambda c: float(np.linalg.norm(loop.column(c)[0] - base.touch))), found[1]
+    end = min(ends, key=lambda c: float(np.linalg.norm(loop.column(c)[0] - base.touch)))
+    return end if found[0] is None else found[0], end, end if found[1] is None else found[1]

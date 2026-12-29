@@ -17,8 +17,9 @@ from implicit_geometry_kernel.mesh.solid.layer_cover import holes
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _FACE_SNAP, _MERGE, _TINY, SectionSolidMesh, _Layer, _min_jacobian,
 )
+from implicit_geometry_kernel.mesh.solid.closure import _between, _fan
 from implicit_geometry_kernel.mesh.solid.wall_extents import (
-    _WHERE, _between, _ExtentLayer, _fan, _names, _nearest, _total, _WallExtents,
+    _WHERE, _ExtentLayer, _names, _nearest, _total, _WallExtents,
 )
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
@@ -492,14 +493,15 @@ class _ExtentMesher(_WallExtents):
                 continue
             k = self.loop.run_index(a)
             layers = self.present(k, a)
-            lines = self.depths(k, a, layers, self._medial_scale(a))[:: self.rows]
+            pressed = 1.0 if self.by_layer else self._medial_scale(a)
+            lines = self.depths(k, a, layers, pressed)[:: self.rows]
             pts = self.loop.pts[k]
             along = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
             run[node] = self.loop.runs[k].name
             t[node] = float(np.interp(self._on_run(k, a), along, self.loop.tt[k]))
             entry[node], frac[node] = place(layers[::-1], lines, 0.5 * self.loop.gauge_at(a) - float(self.nn[node]))
             stack_id[node] = sid(layers[::-1])
-            scale[node] = self._medial_scale(a)
+            scale[node] = pressed
 
         # a node on a stack change belongs to the side it is a row line of (to the thicker one of two)
         M = len(self.stations)
@@ -521,7 +523,7 @@ class _ExtentMesher(_WallExtents):
             best: tuple[tuple[int, float], Any] | None = None
             for q in (i - 1, i):
                 k, _, layers, _ = self._seg_layers[q % M]
-                lines = self.depths(k, self.stations[i], layers, self.scale[i])
+                lines = self.depths(k, self.stations[i], layers, 1.0 if self.by_layer else self.scale[i])
                 if d > lines[-1] + _COINCIDENT:
                     continue
                 on = sum(1 for p in pair if bool(np.min(np.abs(lines - p[1])) <= _COINCIDENT))

@@ -28,6 +28,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade import extents_on, resolve_insets, run_t
 from implicit_geometry_kernel.mesh.extent_checks import extent_problems
+from implicit_geometry_kernel.mesh.solid.closure import cut_to, rows_between
 from implicit_geometry_kernel.mesh.solid.fans import fans
 from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
 from implicit_geometry_kernel.mesh.solid.section import (
@@ -215,7 +216,67 @@ class _WallExtents(_Mesher):
 
     def _check_layers(self, mesh: Any) -> None:
         closing = [(self.wedge[0], self.wedge[2]), *self._wedge_open] if self.wedge_pairs else []
-        self._given.check(mesh, closing, self.order == 1)
+        past = self._at_corners(self.wedge[1] if closing else None)
+        if closing and self.columns is None:
+            past += self._past_the_loop()
+        self._given.check(mesh, closing, self.order == 1, past)
+        if closing and self.columns is None:
+            self._report_closing(self._given.lost(mesh, closing, past))
+
+    def _report_closing(self, layers: Sequence[tuple[str, str, float, float]]) -> None:
+        """Say what the closing trailing edge takes from each layer, and where it leaves a slit."""
+        for run, key, given, got in layers:
+            if given - got > self.merge * self.h:
+                emit_event("clamp", "mesh.solid.section", "layer ends where the two walls of the trailing edge meet",
+                           region=run, layer=key, given_m2=given, area_m2=got, lost_m2=given - got)
+        for ring, area in self._slits():
+            at = np.mean([self.nodes[q] for q in ring], axis=0)
+            emit_event("clamp", "mesh.solid.section", "slit between the two walls of the trailing edge left empty",
+                       at=[float(v) for v in at], area_m2=area)
+
+    def _at_corners(self, tip: float | None) -> list[tuple[int, str, float]]:
+        """What the layers have beyond the mid-line's length at its corners, but for the wedge's ``tip``.
+
+        Two walls of one depth meet at a corner on its mitre, so a layer whose middle is ``e``
+        outside the line the lengths are measured on is ``e tan(turn / 2)`` longer on each.
+        """
+        out = []
+        for a in self.loop.corners():
+            if tip is not None and self._away(a, tip) <= self.merge:
+                continue
+            sides = [(self.loop.run_index(a, side), self._stack_beside(self.loop.run_index(a, side), a, side)) for side in (-1, 1)]
+            if abs(_total(sides[0][1]) - _total(sides[1][1])) > self.merge or self.face_at(a) is not None:
+                continue
+            T0, T1 = self.loop.at(a, -1)[1][0], self.loop.at(a, +1)[1][0]
+            turn = float(np.arctan2(T0[0] * T1[1] - T0[1] * T1[0], T0 @ T1)) * (1.0 if self.loop.ccw else -1.0)
+            for k, layers in sides:
+                d = 0.0
+                for lay in layers[::-1]:
+                    e = 0.5 * float(self.loop.gauge[k]) - d - 0.5 * float(lay.thickness)
+                    out.append((k, lay.key, float(lay.thickness) * e * float(np.tan(0.5 * turn))))
+                    d += float(lay.thickness)
+        return out
+
+    def _past_the_loop(self) -> list[tuple[int, str, float]]:
+        """Each layer's thickness times the outline's length past the loop's end, ``(run index, layer key, area)``."""
+        out = []
+        tip = self.wedge[1]
+        ends = {-1: [self.column_point(tip, 0.0, None, -1)], 1: [self.column_point(tip, 0.0, None, 1)]}
+        for side in (-1, 1):
+            at = [i for i in sorted(self.tail, key=lambda i: -side * i) if self.side[i] == side]
+            ends[side] += [self.tail[i][0] for i in at]
+        if self._base is None and self.bond_tail:
+            return []
+        end = self._tip_point(tip)
+        for side, points in ends.items():
+            k = self.loop.run_index(tip, side)
+            way = np.diff(np.array([*points, end]), axis=0)
+            length = np.linalg.norm(way, axis=1)
+            if len(way) > 1:        # the tail's first column can stand behind the corner's own foot
+                length[0] = way[0] @ way[1] / max(float(length[1]), _TINY)
+            for lay in self._stack_beside(k, tip, side):
+                out.append((k, lay.key, float(length.sum()) * float(lay.thickness)))
+        return out
 
     # --------------------------------------------------------------- extents on their runs
     def _source_t(self) -> dict[str, np.ndarray]:
@@ -390,7 +451,7 @@ class _WallExtents(_Mesher):
         at = self.stations[i]
         if self.face_at(at) is not None:
             return super()._foot_node(a, loop_node, col_depths)
-        d = self._inner_depth(at) * self.scale[i]
+        d = min(self._inner_depth(at), max(self.stop[i])) if self.by_layer else self._inner_depth(at) * self.scale[i]
         return int(loop_node(i, float(col_depths[i][np.argmin(np.abs(col_depths[i] - d))])))
 
     def present(self, k: int, a: float) -> list[_Layer]:
@@ -409,7 +470,7 @@ class _WallExtents(_Mesher):
         before, after = self._stack_beside(k, a, -1), self._stack_beside(k, a, +1)
         return before if _total(before) > _total(after) else after
 
-    def depths(self, k: int, a: float, layers: list[_Layer], scale: float = 1.0) -> np.ndarray:
+    def depths(self, k: int, a: float, layers: list[_Layer], scale: float = 1.0, stop: float = np.inf) -> np.ndarray:
         """As the base's, each layer as thick as it is at ``a``; depths that are one to round-off are one number."""
         x = self._on_run(k, a)
         th = [lay.law(x) if isinstance(lay, _ExtentLayer) and lay.law is not None else float(lay.thickness)
@@ -424,6 +485,7 @@ class _WallExtents(_Mesher):
             ref = k if scale <= 0.0 or self.loop.is_corner(a) else self.loop.run_index(a)
             medial = scale * _total(self.present(ref, a))
             d = d * min(1.0, medial / max(float(d[-1]), _TINY))
+        d = cut_to(d, stop, self.merge)
         lines = self._depth_lines.setdefault(round(float(a), 12), [])
         for i, v in enumerate(d):
             near = [u for u in lines if abs(u - v) <= _COINCIDENT]
@@ -555,7 +617,9 @@ class _WallExtents(_Mesher):
     def _wedge(self, stations: list[float]) -> tuple:
         out = super()._wedge(stations)
         if not self.wedge_pairs:
-            self._medial_scale = lambda a, sd=0: 1.0
+            self._medial_scale, self._leaving = (lambda a, sd=0: 1.0), (lambda a, sd=0: np.inf)
+            return out
+        if self.by_layer:
             return out
         # outside the wedge no stack reaches the medial axis: the scale is 1, unmeasured
         L, h, scale_of = self.loop.length, self.h, self._medial_scale
@@ -592,6 +656,8 @@ class _WallExtents(_Mesher):
                         f"between the two skins (margin {self._medial_scale(tip, side) - 1.0:.3g} of the stack); "
                         "carry more of the wall's layers to the trailing edge")
         self._wedge_open, self._open_columns = [], []
+        if self.by_layer:
+            return super()._wedge_ends(a_s, tip, a_p, step, across)
         reach = max((tip - a_s) % L, (a_p - tip) % L) + 2.0 * step
         meets = across(a_p, ((tip - reach) % L, tip))
         ahead = (meets - a_s + 0.5 * L) % L - 0.5 * L
@@ -622,6 +688,8 @@ class _WallExtents(_Mesher):
     def _wedge_columns(self, s_st: list[float], a_s: float, tip: float, a_p: float, step: float, across: Any
                        ) -> tuple[list[float], list[float]]:
         """The wedge's columns, one on every layer edge of either side."""
+        if self.by_layer:
+            return super()._wedge_columns(s_st, a_s, tip, a_p, step, across)
         L = self.loop.length
 
         def inside(a: float, lo: float, hi: float) -> bool:
@@ -653,14 +721,7 @@ class _WallExtents(_Mesher):
     def _strip(self, Lc: list[float], Rc: list[float], dl: np.ndarray, dr: np.ndarray, closed: bool
                ) -> list[tuple[float, float, float, float, float, float, float, float, int]]:
         """A segment's elements row by row, so none crosses a layer interface whatever the two columns hold."""
-        out = []
-        for row in range(len(dl) - 1):
-            left = _between(Lc, float(dl[row]), float(dl[row + 1]))
-            right = _between(Rc, float(dr[row]), float(dr[row + 1]))
-            for i, j, u0, u1, v0, v1 in _fan([f for _, f in left], [f for _, f in right]):
-                out.append((left[i[0]][0], left[i[1]][0], right[j[0]][0], right[j[1]][0],
-                            row + u0, row + u1, row + v0, row + v1, row))
-        return out
+        return rows_between(Lc, Rc, dl, dr)
 
     def add(self, corners: list[int], mids: list[Any], region: str, rkind: str, layer: _Layer | None,
             t: np.ndarray, n: np.ndarray, row: int = -1) -> None:
@@ -704,40 +765,3 @@ def _names(layers: Sequence[_Layer]) -> list[tuple[str, int, int]]:
 def _nearest(row: Sequence[tuple[float, int]], x: float) -> int:
     """The node of ``row`` (``(offset, node)``) at offset ``x``."""
     return min(row, key=lambda v: abs(v[0] - x))[1]
-
-
-def _between(values: Sequence[float], lo: float, hi: float) -> list[tuple[float, float]]:
-    """The ``values`` from ``lo`` to ``hi`` with each one's fraction of the way; one value where the two are one."""
-    if hi - lo <= _COINCIDENT:
-        return [(min(values, key=lambda v: abs(v - lo)), 0.0)]
-    return [(v, float(np.clip((v - lo) / (hi - lo), 0.0, 1.0))) for v in values
-            if lo - _COINCIDENT <= v <= hi + _COINCIDENT]
-
-
-def _fan(left: Sequence[float], right: Sequence[float]
-         ) -> list[tuple[tuple[int, int], tuple[int, int], float, float, float, float]]:
-    """The elements of one row between two edges with nodes at fractions ``left`` and ``right``.
-
-    Per element the node indices on each edge and their fractions; one index twice is a
-    triangle. An edge of one node is a closed row there: its fractions are the other's.
-    """
-    out = []
-    i = j = 0
-    while i < len(left) - 1 or j < len(right) - 1:
-        up = i < len(left) - 1
-        down = j < len(right) - 1
-        if up and down and abs(left[i + 1] - right[j + 1]) <= _COINCIDENT:
-            step = (i, i + 1), (j, j + 1)
-        elif not down or (up and left[i + 1] < right[j + 1]):
-            step = (i, i + 1), (j, j)
-        else:
-            step = (i, i), (j, j + 1)
-        (i0, i1), (j0, j1) = step
-        u0, u1, v0, v1 = left[i0], left[i1], right[j0], right[j1]
-        if len(left) == 1:
-            u0, u1 = v0, v1
-        if len(right) == 1:
-            v0, v1 = u0, u1
-        out.append(((i0, i1), (j0, j1), u0, u1, v0, v1))
-        i, j = i1, j1
-    return out

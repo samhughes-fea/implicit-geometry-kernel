@@ -51,6 +51,9 @@ from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh.solid.bends import TightBend, tight_bends
 from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base_face, wedge_on_base
 from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
+from implicit_geometry_kernel.mesh.solid.closure import (
+    FacingColumns, cut_to, interface_columns, leaving_depth, rows_between, tail_events, true_depth,
+)
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
 from implicit_geometry_kernel.mesh.solid.face_feet import FaceFoot, corner_lines, foot_on_face, foot_point, share_of, split_inner
@@ -1491,6 +1494,10 @@ class _Mesher:
         self.split = split
         self.fill = regions == "all"
         self.columns = None if columns is None else [float(a) for a in columns]
+        #: a trailing-edge wedge of more than one layer closes layer by layer (R14 Section 3.3), which
+        #: ``_wedge`` finds; with prescribed columns, which cannot stand where the layers end, every
+        #: layer is pressed to fit
+        self.by_layer = False
         self._web_names: dict[int, tuple[str, list[Any], list[int]]] = {}
         self.given_names = None if column_names is None else list(column_names)
         self.split_webs = set(split_webs)
@@ -1566,6 +1573,11 @@ class _Mesher:
         #: the blunt base the trailing-edge wedge ends on, if it does (``blunt.base_face``), and its two columns
         self._base: BaseFace | None = None
         self._base_columns: set[int] = set()
+        #: the column between the two halves of that base, where the wedge closes layer by layer
+        self._base_middle: int | None = None
+        #: the tail's columns that stop short of the one across: a slit is between them
+        self._apart: set[int] = set()
+        self._facing: dict[int, tuple[np.ndarray, np.ndarray, float]] = {}
         #: the segments of the closing fan on a blunt base that one of the section's loop regions holds
         self._base_named: set[int] = set()
         self.el_t: list[np.ndarray] = []
@@ -1884,13 +1896,21 @@ class _Mesher:
         return None
 
     # --------------------------------------------------------------- columns
-    def depths(self, k: int, a: float, layers: list[_Layer], scale: float = 1.0) -> np.ndarray:
-        """Row-line depths from the OML for ``layers`` (innermost first), outermost first, scaled."""
+    def _column_depths(self, k: int, i: int, layers: list[_Layer], after: bool) -> np.ndarray:
+        """Column ``i``'s row-line depths for ``layers`` of run ``k``: cut where the wall stops, or pressed to it.
+
+        ``after`` says on which side of the column: the wall can stop at two depths where a layer ends.
+        """
+        a = self.stations[i]
+        return self.depths(k, a, layers, 1.0, self.stop[i][after]) if self.by_layer else self.depths(k, a, layers, self.scale[i])
+
+    def depths(self, k: int, a: float, layers: list[_Layer], scale: float = 1.0, stop: float = np.inf) -> np.ndarray:
+        """Row-line depths from the OML for ``layers`` (innermost first), outermost first, scaled, none past ``stop``."""
         th = [lay.thickness for lay in layers][::-1]
         out = [0.0]
         for t in th:
             out += list(out[-1] + t * np.arange(1, self.rows + 1) / self.rows)
-        return scale * np.asarray(out)
+        return cut_to(scale * np.asarray(out), stop, self.merge)
 
     def column_point(self, a: float, depth: float, face: _Face | None = None, side: int = 0) -> np.ndarray:
         """The point at ``depth`` from the OML on the column at ``a``."""
@@ -2034,7 +2054,9 @@ class _Mesher:
             on = [i for i, a in enumerate(stations) if i not in pair and fan.holds(a, L, self.merge) and
                   sum(lay.thickness for lay in self.present(self.loop.run_index(a), a)) >= fan.depth - _COINCIDENT]
             pair.update({i: (on[0], True) for i in on[1:]})
-        self.stations, self.side, self.scale = stations, side, scale
+        self.stations, self.side, self.scale, self._tips = stations, side, scale, tip
+        #: where the wedge closes layer by layer, the depth each column stops at (infinite outside the wedge)
+        self.stop = [(np.inf, np.inf)] * len(stations) if not self.wedge_pairs else self._stops
         self.column_names = self._column_names(webs, stations, side, tip, pair)
         M = len(stations)
         bond = next((r for r in self.graph.branches if r.kind == "trailing_edge_bond"), None)
@@ -2047,11 +2069,12 @@ class _Mesher:
             a, b = stations[i], stations[j]
             span = (b - a) % L
             if span <= _SUM_ROUNDOFF * L:
-                sd = side[i] if not tip[i] else side[j]
+                ends = [tip[q] or q == self._base_middle for q in (i, j)]
+                sd = side[i] if not ends[0] else side[j]
                 am = a
-                k = loop.run_index(a, sd if sd else (-1 if tip[j] else 1))
-                if (tip[i] or tip[j]) and self._base is not None:
-                    held = self._base_run(i if tip[j] else j)
+                k = loop.run_index(a, sd if sd else (-1 if ends[1] else 1))
+                if any(ends) and self._base is not None:
+                    held = self._base_run(i if ends[1] else j)
                     if held is not None:
                         k = held
                         self._base_named.add(i)
@@ -2063,7 +2086,7 @@ class _Mesher:
                     # region's that holds its middle (BG-251)
                     corners = [p for q, x in ((i, a), (j, b)) for p in self.tail.get(q) or (
                         self.column_point(x, d, None, side[q])
-                        for d in (0.0, float(self.depths(k, x, self.present(k, am), scale[q])[-1])))]
+                        for d in (0.0, float(self._column_depths(k, q, self.present(k, am), q == i)[-1])))]
                     held = self._run_at(np.mean(corners, axis=0))
                     k = k if held is None else held
             seg_layers.append((k, am, self.present(k, am), span <= _SUM_ROUNDOFF * L))
@@ -2074,7 +2097,7 @@ class _Mesher:
             ds, rows_of = [], []
             for q in (i - 1, i):
                 k, _, lay, _ = seg_layers[q % M]
-                ds.append(self.depths(k, stations[i], lay, scale[i]))
+                ds.append(self._column_depths(k, i, lay, q == i))
                 rows_of.append([(x.key, x.sublayer) for x in lay])
             col_depths.append(np.unique(np.round(np.concatenate(ds), 15)))
             if self.ghost_zero and rows_of[0] == rows_of[1]:
@@ -2089,6 +2112,7 @@ class _Mesher:
                 d = round(at_face.depth + share * (float(col_depths[i].max()) - at_face.depth), 15)
                 if float(np.min(np.abs(col_depths[i] - d))) > _ROUNDOFF:
                     col_depths[i], named[i] = np.union1d(col_depths[i], d), np.sort(np.append(named[i], d))
+        on_line = self._shared_places(pair, col_depths, named) if self.wedge_pairs and self.by_layer else {}
         self._col_depths = col_depths
         #: each column's row lines for the nodes' names: a row line that has closed onto
         #: the one outside it (a sub-layer of no thickness here) keeps its place in the
@@ -2097,7 +2121,8 @@ class _Mesher:
 
         def loop_node(i: int, d: float) -> int:
             i %= M
-            if i in pair and pair[i][1] and abs(d - col_depths[i].max()) <= _ROUNDOFF:
+            i, d = on_line.get((i, round(float(d), 15)), (i, d))
+            if i in pair and pair[i][1] and i not in self._facing and i not in self._apart and abs(d - col_depths[i].max()) <= _ROUNDOFF:
                 # the paired side's medial node is the owner's
                 return loop_node(pair[i][0], col_depths[pair[i][0]].max())
             a = stations[i]
@@ -2112,7 +2137,7 @@ class _Mesher:
                 q = self.node(("loop", i, round(float(d), 15)), out + f * (mid - out), "loop", a,
                               0.5 * loop.gauge_at(a, side[i]) - d)
                 if bond is None or self._base is not None:
-                    self.tail_nodes[q] = (side[i], scale[i], d / scale[i])
+                    self.tail_nodes[q] = (side[i] or -1, 1.0, d) if self.by_layer else (side[i], scale[i], d / scale[i])
                 else:
                     self.bond_tail.add(q)      # the bond's own tail, past the skins' ends: on no run
                 return q
@@ -2156,15 +2181,19 @@ class _Mesher:
             region, rkind = run.name, run.kind
             if flat and bond is not None and i not in self._base_named:
                 region, rkind = bond.name, bond.kind
-            dl = self.depths(k, stations[i], lay, scale[i])
-            dr = self.depths(k, stations[j], lay, scale[j])
-            dm = self.depths(k, am, lay, self._scale_at(am, i))
+            dl, dr = self._column_depths(k, i, lay, True), self._column_depths(k, j, lay, False)
+            cut = self.by_layer and min(scale[i], scale[j]) < 1.0
+            dm = self.depths(k, am, lay, *((1.0, self._leaving(am)) if cut and not flat else (self._scale_at(am, i),)))
             Lc = [d for d in col_depths[i] if d <= dl[-1] + _ROUNDOFF]
             Rc = [d for d in col_depths[j] if d <= dr[-1] + _ROUNDOFF]
             P, T = loop.at(am, side[i] or side[j]) if flat else loop.at(am)
+            if self._base is not None and self._base_middle in (i, j):      # the layers here lie along the base
+                along = self.tail[j][0] - self.tail[i][0]
+                T = (along / float(np.linalg.norm(along)))[None]
             nrm = loop.outward(T)[0]
-            for (l0, l1, r0, r1, rl0, rl1, rr0, rr1, row) in self._strip(
-                    Lc, Rc, dl, dr, any(x.thickness <= 0.0 for x in lay)):
+            strip = rows_between(Lc, Rc, dl, dr) if cut else self._strip(
+                Lc, Rc, dl, dr, any(x.thickness <= 0.0 for x in lay))
+            for (l0, l1, r0, r1, rl0, rl1, rr0, rr1, row) in strip:
                 # element corners in column/depth form; repeated nodes collapse to triangles
                 c = [loop_node(i, l0), loop_node(j, r0), loop_node(j, r1), loop_node(i, l1)]
                 m01 = float(np.interp(0.5 * (rl0 + rr0), np.arange(len(dm)), dm))
@@ -2320,7 +2349,7 @@ class _Mesher:
                 names[i] = hit
         for i, (j, follower) in pair.items():
             if follower:
-                names[i] = ("pair", names[j])
+                names[i] = ("tip",) if i == self._base_middle else ("pair", names[j])
         return names
 
     def feet_found(self) -> list[tuple[float, Any]]:
@@ -2592,20 +2621,57 @@ class _Mesher:
             touch = d <= m * (1.0 + _FACE_SNAP)
             return bool(np.any(r[touch] @ ray <= np.cos(_FACING) * d[touch]))
 
-        def scale_of(a: float, sd: int = 0) -> float:
-            stack = max(stack_depth(a, sd), _TINY)
-            return min(1.0, medial(a, sd, enough=stack)[0] / stack)
+        discs: dict[tuple[float, int], tuple[float, np.ndarray, np.ndarray]] = {}
+        known: dict[tuple[float, int], float] = {}
 
-        self._medial_scale = scale_of
-        self.wedge_pairs = False
+        def leaving(a: float, sd: int = 0) -> float:
+            """The depth the column at ``a`` stops at: where it leaves its own wall's ground, or its medial depth."""
+            key = (float(a), sd)
+            if key not in known:
+                stack = stack_depth(a, sd)
+                if key not in discs:
+                    discs[key] = medial(a, sd, enough=stack)
+                m, o, ray = discs[key]
+                if self.by_layer and m < stack * (1.0 - _COINCIDENT):
+                    m = leaving_depth(o, -ray, m, stack, self.oA, self.oB, lambda q: stack_depth(float(loop.locate(q)[0])),
+                                      self._wall_segments())
+                known[key] = m
+            return known[key]
+
+        def beside(a: float, sd: int = 0) -> tuple[float, float]:
+            """The depths the wall stops at just before and just after ``a``: two where a layer of either wall ends."""
+            m, o, ray = medial(a, sd)
+            if not np.isfinite(m):
+                return np.inf, np.inf
+            out = []
+            for way in (-1, 1):
+                p = a if sd else a + way * self.merge
+                own = stack_depth(p, sd)
+                out.append(m if m >= own else leaving_depth(
+                    o, -ray, m, own, self.oA, self.oB,
+                    lambda q, way=way: stack_depth(float(loop.locate(q)[0]) - way * self.merge), self._wall_segments()))  # type: ignore[misc]
+            return out[0], out[1]
+
+        def scale_of(a: float, sd: int = 0) -> float:
+            return min(1.0, leaving(a, sd) / max(stack_depth(a, sd), _TINY))
+
+        self._medial_scale, self._leaving = scale_of, leaving
+        self.wedge_pairs, self._base_middle = False, None
         flat = [0] * len(stations)
         samples = np.linspace(0.0, L, 1024, endpoint=False)
         # the medial depth is never more than the gap: screen on the gap first
         thin = np.zeros(len(samples), bool)
+        self.by_layer = False
         for q, a_q in enumerate(samples):
             sd = stack_depth(a_q)
             if gap(a_q)[0] < 4.0 * sd:
-                thin[q] = medial(a_q)[0] < sd * (1 - _SOLVE)
+                thin[q] = leaving(a_q) < sd * (1 - _SOLVE)
+        if self.columns is None and self._layered(
+                [*samples[thin], *((a + side * 4.0 * loop.tol) % L for a in loop.corners() for side in (-1, 1))]):
+            self.by_layer = True
+            known.clear()
+            for q in np.flatnonzero(thin).tolist():
+                thin[q] = leaving(samples[q]) < stack_depth(samples[q]) * (1 - _SOLVE)
         # the medial axis runs into every corner of the outline, so a wall beside a square corner
         # is less deep than its stack there without being thin: a stretch where no two walls
         # face each other is the corner's, whose column is the mitre of its two walls
@@ -2617,7 +2683,10 @@ class _Mesher:
             # two stretches less than a wall apart are the two sides of one: the samples at the
             # corner between them look along the other wall
             between = [q % len(thin) for q in range(one[-1] + 1, one[-1] + 1 + (two[0] - one[-1] - 1) % len(thin))]
-            if one is not two and len(between) * L / len(samples) <= stack_depth(samples[one[-1]]):
+            # so are two with a slit between them, which a layer that ends leaves, or the outline's base
+            deep = max(stack_depth(samples[q]) for q in (*one, *two))
+            if one is not two and (len(between) * L / len(samples) <= deep or (self.by_layer and (
+                    all(medial(samples[q])[0] < deep for q in between)))):
                 thin[between] = True
         for fan in loop.fans:       # a bend's columns end on its corner: they are cut short there, and the wall is not thin
             thin &= [not fan.holds(q, L) for q in samples]
@@ -2626,7 +2695,7 @@ class _Mesher:
             """The station where the medial depth meets the stack depth, between a thin and a thick point."""
             for _ in range(60):
                 m = (a_in + ((a_out - a_in + 0.5 * L) % L - 0.5 * L) / 2.0) % L
-                if medial(m)[0] < stack_depth(m) * (1 - _COINCIDENT):
+                if leaving(m) < stack_depth(m) * (1 - _COINCIDENT):
                     a_in = m
                 else:
                     a_out = m
@@ -2639,14 +2708,23 @@ class _Mesher:
             raise ValueError("section_solid_mesh: the section is thinner than two wall stacks in more than one "
                              "place; only the trailing-edge wedge is meshed")
         corners: list[float] = []
+        past = False
         if zone:
             lo_s, hi_s = float(samples[zone[0]]), float(samples[zone[-1]])
             corners = [a for a in loop.corners() if (a - lo_s + step) % L <= (hi_s - lo_s) % L + 2 * step]
+            if not corners and self.by_layer:
+                # the walls that close can end in a slit before the corner, where a layer of theirs ends
+                deep = max(stack_depth(samples[q]) for q in zone)
+                corners = [a for a in loop.corners() if all(
+                    medial(samples[q % len(samples)])[0] < deep for q in (
+                        range(zone[-1], zone[-1] + 1 + int((a - hi_s) % L / step)) if (a - hi_s) % L < (lo_s - a) % L else
+                        range(zone[0] - int((lo_s - a) % L / step), zone[0] + 1)))]
+                past = bool(corners)
         found = None
         if not corners:
             # a short, wide wedge shows in no sample, or not as two walls that face each other: it
             # is still a wedge if the outline ends in a base that the two walls close before (BG-251)
-            found = self._wedge_from_outline(stack_depth, medial, edge) if self.columns is None else None
+            found = self._wedge_from_outline(stack_depth, leaving, edge) if self.columns is None else None
             if found is not None and any(f.holds(found[1][1], L, self.merge) for f in loop.fans):
                 self._base = found = None
             if found is None and not zone:
@@ -2661,7 +2739,12 @@ class _Mesher:
                 self._base = self._base_face(tip, max(stack_depth(tip, -1), stack_depth(tip, +1)))
             a_s = edge(lo_s, lo_s - step)
             a_p = edge(hi_s, hi_s + step)
+            if past and (tip - hi_s) % L < (lo_s - tip) % L:
+                a_p = tip
+            elif past:
+                a_s = tip
         base = self._base
+        known.clear()               # the depths read so far did not know of the base
 
         def before_base(a: float, sd: int = 0) -> bool:
             """Whether the column at ``a`` meets the medial axis before it forks to the base's corners."""
@@ -2683,7 +2766,7 @@ class _Mesher:
             # where the loop runs along the base and the last disc on it is wider than a wall, a
             # hollow reaches the base and there is no wedge, however thin the samples are across it
             wide = float(np.linalg.norm(base.touch - base.centre)) > max(stack_depth(tip, -1), stack_depth(tip, 1)) + self.merge
-            ends = None if loop.on_base and wide else self._base_wedge(base, tip, stack_depth, medial, edge)
+            ends = None if loop.on_base and wide else self._base_wedge(base, tip, stack_depth, leaving, edge)
             if ends is None:
                 base = self._base = None          # the hollow reaches the base: a wall of its own
                 if loop.on_base:
@@ -2691,7 +2774,20 @@ class _Mesher:
                     # samples were thin only across it (BG-251)
                     return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
             else:
+                if self.by_layer and (a_p - a_s) % L < 0.5 * L:
+                    # behind a slit the walls can close again, further from the base
+                    first, at, final = ends
+                    ends = (max(first, a_s, key=lambda a: (at - a) % L), at, max(final, a_p, key=lambda a: (a - at) % L))
                 a_s, tip, a_p = ends
+        if self.by_layer:
+            # a wall that is whole up to the corner has its last thin place just past it
+            room = max(stack_depth(tip, -1), stack_depth(tip, 1)) + step
+            a_s = tip if (a_s - tip) % L < room else a_s
+            a_p = tip if (tip - a_p) % L < room else a_p
+        if self.by_layer and (tip - a_s) % L + (a_p - tip) % L > 0.5 * L:
+            raise ValueError("section_solid_mesh: the walls are thicker than the section over more than half of its outline, "
+                             f"from {(tip - a_s) % L:.4g} m before the trailing edge to {(a_p - tip) % L:.4g} m after it; only a "
+                             "trailing-edge wedge is closed. Give the section thinner walls there")
         a_s, a_p = self._wedge_ends(a_s, tip, a_p, step, across)
         s_span = (tip - a_s) % L
         n = max(1, int(np.ceil(s_span / self.h - _COINCIDENT)))
@@ -2722,25 +2818,61 @@ class _Mesher:
             es[4] = ep
             entries += [es, [tip, 0, 0.0, True, None, False], ep]
         else:
-            entries.append([tip, 0, 0.0, True, None, False])
+            # a blunt base closed layer by layer has a column between its two halves, as deep as the others there
+            middle = self.by_layer and base is not None
+            entries.append([tip, 0, 0.0, not middle, None, False])
         rank = {id(e): float(e[1]) for e in entries}
+        last = entries[-1]
         tail: list[tuple[list[Any], np.ndarray, np.ndarray]] = []
+        stops: dict[int, float] = {}
         # with a bond the skins end on their own columns at the corner, and the tail's follow
         columns = [] if self.columns is not None else self._tail_columns(tip, first=1 if split else 0)
         for q, (mid, outs) in enumerate(columns):
             pair_of: list[Any] = [None, None]
+            half = true_depth(mid, self.oA, self.oB)[0]
+            inner = [mid, mid]
+            if self.by_layer and mid is not getattr(base, "centre", None):
+                # a wall that has run out of layers before the middle has the other on its inner face, or a slit
+                short = [stack_depth(tip, sd) < half - self.merge for sd in (-1, 1)]
+                if stack_depth(tip, -1) + stack_depth(tip, 1) < 2.0 * half - self.merge:
+                    inner = [outs[w] + stack_depth(tip, sd) / half * (mid - outs[w]) for w, sd in enumerate((-1, 1))]
+                elif any(short):
+                    w = short.index(True)
+                    inner = [outs[w] + stack_depth(tip, (-1, 1)[w]) / half * (mid - outs[w])] * 2
             for w, sd in enumerate((-1, 1)):
-                sc = float(np.linalg.norm(outs[w] - mid)) / max(stack_depth(tip, sd), _TINY)
+                deep = float(np.linalg.norm(outs[w] - inner[w]))
+                if self.by_layer:
+                    # the chord leans on the wall: its depths are as its half's
+                    deep *= half / max(float(np.linalg.norm(outs[w] - 0.5 * (outs[0] + outs[1]))), _TINY) \
+                        if mid is not getattr(base, "centre", None) else half / max(deep, _TINY)
+                sc = deep / max(stack_depth(tip, sd), _TINY)
                 pair_of[w] = [tip, sd, min(1.0, sc), False, None, sd > 0]
                 # between the tip and the column on the run's own end normal (a split corner's)
                 rank[id(pair_of[w])] = sd * (1.0 - (q + 1.0) / (len(columns) + 1.0))
-                tail.append((pair_of[w], outs[w], mid))
+                stops[id(pair_of[w])] = deep
+                tail.append((pair_of[w], outs[w], inner[w]))
             pair_of[0][4], pair_of[1][4] = pair_of[1], pair_of[0]
             entries += pair_of
+        if self.by_layer and base is not None and not last[1] and not last[3]:
+            last[4:] = pair_of[0], True
+            stops[id(last)] = true_depth(base.centre, self.oA, self.oB)[0]
+            last[2] = stops[id(last)] / max(stack_depth(tip, -1), _TINY)
+            tail.append((last, base.touch, base.centre))
         entries.sort(key=lambda e: (e[0], rank[id(e)]))
         index = {id(e): i for i, e in enumerate(entries)}
         self.tail = {index[id(e)]: (out, mid) for e, out, mid in tail}
-        self._base_columns = {index[id(e)] for e, _out, _mid in tail[-2:]} if base is not None else set()
+        self._base_columns = {index[id(e)] for e, _out, _mid in tail if _mid is base.centre} if base is not None else set()
+        self._apart = {i for i, (_out, mid) in self.tail.items() if not any(
+            q != i and np.linalg.norm(mid - other) <= self.merge for q, (_o, other) in self.tail.items())}
+        self._base_middle = index[id(last)] if id(last) in index and index[id(last)] in self.tail and last[1] == 0 else None
+        self._stops = [(stops[id(e)],) * 2 if id(e) in stops else (0.0, 0.0) if e[3] else (np.inf, np.inf)
+                       if e[4] is None and e[2] >= 1.0 else beside(e[0], e[1]) for e in entries]
+        #: the wedge's columns that meet one across on the medial axis, with their feet, directions and depths there
+        self._facing = {}
+        for i, e in enumerate(entries):
+            if e[4] is not None and i not in self.tail:
+                m, o, ray = medial(e[0], e[1])
+                self._facing[i] = (o, -ray, m)
         pair = {}
         for i, e in enumerate(entries):
             if e[4] is not None:
@@ -2750,13 +2882,118 @@ class _Mesher:
         return ([e[0] for e in entries], [e[1] for e in entries], [e[2] for e in entries],
                 [e[3] for e in entries], pair)
 
+    def _layered(self, places: Sequence[float]) -> bool:
+        """Whether the walls at ``places`` have more than one layer, or not one thickness: pressed rows of one layer are it."""
+        walls = [[lay.thickness for lay in self.present(self.loop.run_index(a), a) if lay.thickness > 0.0] for a in places]
+        return any(len(w) > 1 for w in walls) or bool(walls) and max(map(sum, walls)) - min(map(sum, walls)) > self.merge
+
     def _wedge_ends(self, a_s: float, tip: float, a_p: float, step: float, across: Any) -> tuple[float, float]:
         """The wedge's start on each side (the two sides have one stack thickness: as found)."""
+        if self.by_layer:
+            # the thicker wall is cut first, on the other's inner face: the two are paired from there
+            L = self.loop.length
+            reach = max((tip - a_s) % L, (a_p - tip) % L) + 2.0 * step
+
+            def past(a: float) -> float:
+                """How far after the corner ``a`` is; negative before it."""
+                return (a - tip + 0.5 * L) % L - 0.5 * L
+
+            there = tip if abs(past(a_s)) <= self.merge else across(a_s, (tip, (tip + reach) % L))
+            back = tip if abs(past(a_p)) <= self.merge else across(a_p, ((tip - reach) % L, tip))
+            if past(there) > past(a_p) + self.merge:
+                return a_s, there
+            if past(back) < past(a_s) - self.merge:
+                return back, a_p
         return a_s, a_p
+
+    def _wall_segments(self) -> np.ndarray | None:
+        """The outline's segments that are not on the blunt base the wedge ends on; ``None`` where it ends on none."""
+        base = self._base
+        if base is None:
+            return None
+        along = base.second - base.first
+        along = along / float(np.linalg.norm(along))
+        off = np.abs(np.stack([(P - base.first) @ np.array([-along[1], along[0]]) for P in (self.oA, self.oB)]))
+        return np.asarray(np.any(off > self.merge, axis=0))
+
+    def _shared_places(self, pair: dict[int, tuple[int, bool]], col_depths: list[np.ndarray], named: list[np.ndarray]
+                       ) -> dict[tuple[int, float], tuple[int, float]]:
+        """The wedge's nodes that stand on another column: ``(column, depth)`` to the ``(column, depth)`` they are.
+
+        Two columns that meet on the medial axis are one line (:class:`FacingColumns`). Each
+        column also takes the other's nodes that lie on the part of the line it fills.
+        """
+        out: dict[tuple[int, float], tuple[int, float]] = {}
+        for i, (j, follower) in pair.items():
+            if not follower or i not in self._facing or j not in self._facing:
+                continue
+            line = FacingColumns(self._facing[j], self._facing[i], self.oA, self.oB, self._wall_segments())
+            cols = (j, i)
+            places: list[dict[float, float]] = [{float(d): line.place(w, float(d)) for d in col_depths[q]} for w, q in enumerate(cols)]
+            known: list[float] = []
+            for w in (0, 1):
+                for d, c in places[w].items():
+                    near = min(known, key=lambda v: abs(v - c), default=np.inf)
+                    if abs(near - c) > self.merge:
+                        known.append(c)
+                    else:
+                        places[w][d] = near
+            reach = max(places[0].values()), min(places[1].values())
+            for w, q in enumerate(cols):
+                more = {round(line.depth(w, c), 15): c for c in places[1 - w].values() if c not in places[w].values()
+                        and (c < reach[0] if w == 0 else c > reach[1])}
+                if more:
+                    places[w].update(more)
+                    col_depths[q] = np.union1d(col_depths[q], list(more))
+                    named[q] = np.sort(np.append(named[q], list(more)))
+                for d, c in places[w].items():
+                    v = 0 if c <= line.middle + self.merge else 1
+                    out[q, round(d, 15)] = cols[v], round(line.depth(v, c), 15)
+        return out
+
+    def _layer_ends(self, lo: float, hi: float) -> list[float]:
+        """The loop positions from ``lo`` to ``hi`` in the wedge where a layer of the wall ends, and its own columns."""
+        L = self.loop.length
+
+        def lines(a: float) -> np.ndarray:
+            k = self.loop.run_index(a)
+            return self.depths(k, a, self.present(k, a))
+
+        breaks = [b for b in self._breaks() if self.merge < (b - lo) % L < (hi - lo) % L - self.merge]
+        return [*breaks, *interface_columns(lo, hi, L, self.h, self.merge, breaks, self._leaving, lines)]
+
+    def _paired_columns(self, a_s: float, tip: float, a_p: float, step: float, across: Any, first: Sequence[float],
+                        second: Sequence[float]) -> tuple[list[float], list[float]]:
+        """The wedge's columns on the first side, one on each of ``first`` and of ``second`` (the other side's), and partners."""
+        L = self.loop.length
+        partner: dict[float, float] = {}
+        fixed = [a_s]
+        for a in first:
+            if all(abs((a - q + 0.5 * L) % L - 0.5 * L) > self.merge for q in (*fixed, tip)):
+                fixed.append(a)
+        for b in second:
+            a = across(b, ((a_s - step) % L, tip))
+            if not -self.merge <= (a - a_s + 0.5 * L) % L - 0.5 * L < (tip - a_s) % L - self.merge:
+                continue            # behind the fork of a blunt base's medial axis, where nothing is across
+            at = next((q for q in fixed if abs((a - q + 0.5 * L) % L - 0.5 * L) <= self.merge), None)
+            if at is None:
+                at = a
+                fixed.append(a)
+            partner[at] = b
+        fixed.sort(key=lambda a: (a - a_s) % L)
+        columns = []
+        for a, b in zip(fixed, [*fixed[1:], tip]):
+            span = (b - a) % L
+            n = max(1, int(np.ceil(span / self.h - _COINCIDENT)))
+            columns += [a, *((a + span * q / n) % L for q in range(1, n))]
+        window = (tip, (a_p + step) % L)
+        return columns, [partner[a] if a in partner else across(a, window) for a in columns]
 
     def _wedge_columns(self, s_st: list[float], a_s: float, tip: float, a_p: float, step: float, across: Any
                        ) -> tuple[list[float], list[float]]:
         """The wedge's columns on the first side and each one's partner on the other."""
+        if self.by_layer:
+            return self._paired_columns(a_s, tip, a_p, step, across, self._layer_ends(a_s, tip), self._layer_ends(tip, a_p))
         return s_st, [across(a, (tip, (a_p + step) % self.loop.length)) for a in s_st]
 
     def _open_scale(self, a: float) -> float:
@@ -2783,7 +3020,7 @@ class _Mesher:
         if base is None:
             axis = self._tip_point(a) - P
             length = float(np.linalg.norm(axis))
-            if length <= size:
+            if length <= size and (first or not self.by_layer or length <= self.merge):
                 return []
             axis /= length
             across = np.array([-axis[1], axis[0]])
@@ -2800,8 +3037,13 @@ class _Mesher:
             if float(across @ (self._wedge_start[0] - self._wedge_start[1])) < 0.0:
                 across = -across
         n = int(np.ceil(length / size - _COINCIDENT)) if length > size else 0
-        for q in range(first, n):
-            C = P + length * q / n * axis
+        places = [length * q / n for q in range(first, n)]
+        if self.by_layer and base is not None and float(axis @ (base.touch - base.centre)) <= 0.0:
+            places = []             # the loop runs along the base: the fork is ahead of its corner, not behind it
+        elif self.by_layer and not first and length > self.merge:
+            places = self._tail_places(a, places, length, lambda s: true_depth(P + s * axis, self.oA, self.oB)[0])
+        for s in places:
+            C = P + s * axis
             if first:
                 # a cusped tail droops off the line from the corner to its tip: the column is the
                 # outline's first two crossings of the line across it, seen from outside the tail
@@ -2824,17 +3066,38 @@ class _Mesher:
             out.append((base.centre, (base.first, base.second) if first_before else (base.second, base.first)))
         return out
 
-    def _base_wedge(self, base: BaseFace, tip: float, stack_depth: Any, medial: Any, edge: Any
+    def _tail_places(self, a: float, places: Sequence[float], length: float, depth: Callable[[float], float]) -> list[float]:
+        """The tail's columns: one where each layer ends past the loop's corner, and the mesher's own spacing between."""
+        lines = []
+        for side in (-1, 1):
+            k = self.loop.run_index(a, side)
+            at = (a + 4.0 * side * self.loop.tol) % self.loop.length
+            lines.append(self.depths(k, at, self.present(k, at))[1:].tolist())
+        # past the other wall's inner face a wall is as deep as the tail less that wall's stack
+        ends = [s for own, other in (lines, lines[::-1])
+                for s in tail_events(depth, [n if n <= other[-1] else 0.5 * (n + other[-1]) for n in own], length, self.merge)]
+        fixed = [0.0]
+        for s in sorted(ends):
+            if self.merge < s - fixed[-1] and length - s > self.merge:
+                fixed.append(s)
+        out: list[float] = []
+        for s0, s1 in zip(fixed, [*fixed[1:], length]):
+            n = max(1, int(np.ceil((s1 - s0) / self.h - _COINCIDENT)))
+            out += [s0 + (s1 - s0) * q / n for q in range(n)]
+        uneven = abs(lines[0][-1] - lines[1][-1]) > self.merge      # the contact line turns at the corner
+        return out if ends or places or uneven else []
+
+    def _base_wedge(self, base: BaseFace, tip: float, stack_depth: Any, leaving: Any, edge: Any
                     ) -> tuple[float, float, float] | None:
         """``(start, tip, end)`` of the wedge that ends on the blunt base, or ``None`` where a side has a whole wall there."""
         reach = _BASE_REACH * max(stack_depth(tip, -1), stack_depth(tip, +1))
 
         def thin(a: float) -> bool:
-            return bool(medial(a)[0] < stack_depth(a) * (1 - _COINCIDENT))
+            return bool(leaving(a) < stack_depth(a) * (1 - _COINCIDENT))
 
-        return wedge_on_base(self.loop, base, tip, reach, self.merge, stack_depth, thin, edge)
+        return wedge_on_base(self.loop, base, tip, reach, self.merge, stack_depth, thin, edge, self.by_layer)
 
-    def _wedge_from_outline(self, stack_depth: Any, medial: Any, edge: Any
+    def _wedge_from_outline(self, stack_depth: Any, leaving: Any, edge: Any
                             ) -> tuple[BaseFace, tuple[float, float, float]] | None:
         """The base the outline ends in beside a run end of the loop, with the wedge on it, if the walls close before one."""
         loop = self.loop
@@ -2846,7 +3109,7 @@ class _Mesher:
             # where the last disc on the base is wider than a wall, a hollow reaches the base: no wedge
             if float(np.linalg.norm(base.touch - base.centre)) > stack + self.merge:
                 continue
-            ends = self._base_wedge(base, c, stack_depth, medial, edge)
+            ends = self._base_wedge(base, c, stack_depth, leaving, edge)
             if ends is not None:
                 return base, ends
         return None
@@ -2856,12 +3119,19 @@ class _Mesher:
 
         The base is the outline's, and the section's own regions say whose it is: where a
         run's mid-line turns into the base the whole base is that run's, and a bond that
-        the two skins close before the base has none of it.
+        the two skins close before the base has none of it. The layers can be deeper than the
+        section's own wall is: then the region just inside the base says it.
         """
         base = self._base
         if base is None or column not in self.tail:
             return None
-        return self._run_at((self.tail[column][0] + base.centre + base.touch) / 3.0)
+        held = self._run_at((self.tail[column][0] + base.centre + base.touch) / 3.0)
+        if held is None and self.by_layer:
+            half = 0.5 * (self.tail[column][0] + base.touch)
+            depth = 0.25 * float(np.min(self.loop.gauge))
+            inward = (base.centre - base.touch) / float(np.linalg.norm(base.centre - base.touch))
+            held = self._run_at(half + depth * inward)
+        return held
 
     def _run_at(self, inside: np.ndarray) -> int | None:
         """The loop run whose region of the section holds the point ``inside``, or ``None``."""
@@ -3464,20 +3734,11 @@ class _Mesher:
         cores = [r for r in self.regions if r.kind == "core"]
         if not cores:
             return
-        use: dict[tuple[int, int], int] = {}
-        direct: dict[tuple[int, int], tuple[int, int]] = {}
-        for el, kind in zip(self.el, self.el_kind):
-            nc = 4 if kind[0] == "Q" else 3
-            c = el[:nc]
-            for i in range(nc):
-                a, b = c[i], c[(i + 1) % nc]
-                key = (min(a, b), max(a, b))
-                use[key] = use.get(key, 0) + 1
-                direct[key] = (a, b)
-        free = [direct[k] for k, v in use.items() if v == 1]
+        slits = {tuple(ring) for ring, _area in self._slits()}
         X = np.asarray(self.nodes)
-        loops = _boundary_rings(free, X)
-        for ring in loops:
+        for ring in self._void_rings():
+            if tuple(ring) in slits:
+                continue
             P = X[ring]
             area = 0.5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
             # element boundaries run counter-clockwise around elements, so a cell (a hole
@@ -3515,6 +3776,36 @@ class _Mesher:
                 if self.order == 2:
                     self._straighten_under(ids)
                 self.add(ids, [None] * 3, region.name, region.kind, None, np.full(2, np.nan), np.full(2, np.nan))
+
+    def _slits(self) -> list[tuple[list[int], float]]:
+        """The hollows between the two walls of a wedge that closes layer by layer: node ring and area (R14 Section 3.3)."""
+        if not (self.wedge_pairs and self.by_layer):
+            return []
+        columns = {*self._facing, *self.tail, *(i for i, t in enumerate(self._tips) if t)}
+        inside = {q for key, q in self.node_key.items() if key[0] == "loop" and key[1] in columns}
+        X = np.asarray(self.nodes)
+        out = []
+        for ring in self._void_rings():
+            P = X[ring]
+            area = 0.5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
+            if area < 0.0 and inside.issuperset(ring):
+                out.append((ring, -area))
+        return out
+
+    def _void_rings(self) -> list[list[int]]:
+        """The closed rings of the walls' free edges (:func:`_boundary_rings`): the outline and every hollow."""
+        use: dict[tuple[int, int], int] = {}
+        direct: dict[tuple[int, int], tuple[int, int]] = {}
+        for el, kind in zip(self.el, self.el_kind):
+            nc = 4 if kind[0] == "Q" else 3
+            c = el[:nc]
+            for i in range(nc):
+                a, b = c[i], c[(i + 1) % nc]
+                key = (min(a, b), max(a, b))
+                use[key] = use.get(key, 0) + 1
+                direct[key] = (a, b)
+        free = [direct[k] for k, v in use.items() if v == 1]
+        return _boundary_rings(free, np.asarray(self.nodes))
 
     def _straighten_under(self, ids: Sequence[int]) -> None:
         """Make straight the curved wall edges of the core triangle ``ids`` that turn it inside out.
@@ -3683,7 +3974,7 @@ class _Mesher:
                 along = (a - loop.a0[k]) % loop.length
                 # a rounding error before the run's start is its start, not a turn of the loop on
                 t[i] = float(np.interp(0.0 if along > loop.length - near else along, cum[k], loop.tt[k]))
-                sc = float(self._medial_scale(a)) if wedge else 1.0
+                sc = float(self._medial_scale(a)) if wedge and not self.by_layer else 1.0
                 d = (0.5 * float(loop.gauge[k]) - n_off) / max(sc, _TINY)
                 layers = self.present(k, a)[::-1]
                 if float(sum(lay.thickness for lay in layers)) < d * (1.0 - _MERGE):

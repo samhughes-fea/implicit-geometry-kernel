@@ -171,12 +171,48 @@ f(t) = \rho(\mathbf{o} + t\,\mathbf{d}) - t, \qquad f(m) = 0 .
 \end{equation*}
 
 $f(0) > 0$ and $f < 0$ at the gap, so the root is bracketed; it is found by
-bisection, 60 halvings of the gap, which is the last bit of a double. The rows of
-the column are scaled by $m/D$ so every layer interface ends on the medial axis,
-and the station of the other side whose column passes through
-$\mathbf{o} + m\mathbf{d}$ shares that node. For two straight sides at half angle
-$\beta$ the root is $m = r\tan\beta$ at distance $r$ from the apex, which the
-bisection returns to round-off.
+bisection, 60 halvings of the gap, which is the last bit of a double. The station of the
+other side whose column passes through $\mathbf{o} + m\mathbf{d}$ is the column's
+partner. For two straight sides at half angle $\beta$ the root is $m = r\tan\beta$ at
+distance $r$ from the apex, which the bisection returns to round-off.
+
+**The wedge closes layer by layer.** Every layer keeps its own depths, and ends where the
+two walls meet (BG-285). With $d_1, d_2$ the distances from a point to the two sides of the
+outline and $D_1, D_2$ the stacks there, the point is the first wall's if
+
+\begin{equation*}
+d_1 \le D_1 \quad\text{and}\quad (d_1 \le d_2 \ \text{or}\ d_2 > D_2) ,
+\tag{R14.15}
+\end{equation*}
+
+and in the layer whose depths hold $d_1$. A wall is cut on the medial axis where the
+other reaches it, and on the other's inner face where the other has run out of layers before the
+axis. In a straight wedge the interface at depth $n$ of the first wall ends at the distance
+
+\begin{equation*}
+r(n) = \frac{n}{\tan\beta} \quad (n \le D_2), \qquad
+r(n) = \frac{n\cos 2\beta + D_2}{\sin 2\beta} \quad (n > D_2)
+\tag{R14.16}
+\end{equation*}
+
+from the apex, and a layer from $n_0$ to $n_1$ loses $\int_{n_0}^{n_1} r\,dn$ of the area
+its thickness and length give, $(n_1^2 - n_0^2)/(2\tan\beta)$ in the first case. The inner
+layers lose the most. The mesh has a column at every $r(n)$, so no element crosses an
+interface. A column and its partner are one line from outline to outline, bent on the medial
+axis: a wall that goes on past the axis does so along its partner, at the depths it has there from its
+own side. The two walls share the nodes both have on that line. Where a layer ends inside
+the wedge a wall stops at two depths on one column, one on each side of the layer's end. Where
+neither wall reaches the other a slit is left between them. It stays empty, and is
+never a cell of the section.
+
+The mesh's provenance has a `clamp` event for each layer the edge cuts, with the area
+given, the area there is and the area lost, and one for each slit with its place and area. A layer
+that is given and has no element left is an error. The rule draws what fits. It does not say that a blade is
+built so, and the joint is node to node, with no adhesive between the skins.
+
+A mesh with prescribed columns (`columns=`) and the span mesh (Section 3.5) need the same
+rows at every station and cannot end them: there the rows of a column are scaled by $m/D$, so every
+layer has the wrong thickness in the wedge, as in all versions before (Limit 15).
 
 **Where the wedge is.** The medial axis also runs into every convex corner of the
 outline, where a wall is less deep than its stack without being thin. The two radii
@@ -610,9 +646,11 @@ nodes. Where a layer of the skin ends inside a web's foot, the web's material fi
 corner: a triangle between the step and the web's next line on the thinner side, or a
 quadrilateral where the gap between two layers is narrower than the web.
 
-**The trailing-edge wedge.** With different stacks on the two skins, the thicker one
-reaches the medial axis first. From there it is pressed to the medial depth (R14.4) by
-itself, and from where the thinner one reaches the axis too the two are paired. If at the
+**The trailing-edge wedge.** The walls close by (R14.15), with any two stacks. The section's own
+regions part the two skins on the medial axis, which is the same rule where the stacks are equal, and the
+section's own skin has one thickness on both sides. With prescribed columns the thicker
+stack is pressed to the medial depth (R14.4) by itself from where it reaches the axis, and the two are
+paired from where the thinner one reaches it too. If at the
 trailing edge of a medial cut a skin's stack is thinner than the medial depth, the skins
 do not meet on the bond and the section is refused, with the margin.
 
@@ -776,11 +814,22 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     allows $b^2/8$ of its area. In the closing trailing edge, where the skins press the layers, a
     layer may be smaller than given and never larger. Outside these the mesh is refused. A layer
     in place of another over a whole wall is caught so (BG-302). This check does not see a hole that an overlap cancels; Limit 13 does.
+15. **The closing trailing edge.** With prescribed columns, and in the span mesh, the layers are pressed
+    to fit the wedge: the stack has its area and each layer has not (BG-285). Layer by layer, the end face of a layer
+    that stops inside the wedge bends with its column on the medial axis, where (R14.15) has it straight on
+    the wall's normal: the layer's area is off by up to $2\beta\,(D - m)^2/2$ there, whatever the element
+    size, 0.15 % of a 12 mm layer 0.3 m long at $\beta$ = 8°. The mesh's nodes on the contact line are recorded at
+    their depth from their own side, so a rate (`thickness_velocities`, `node_velocities`) does not slide them
+    along the line (BG-274). A section whose walls are thicker than it over more than half its outline, as at a solid
+    blade tip, is refused.
 
 ## 7. Verification
 
 | Result | Check | Test |
 |---|---|---|
+| (R14.16) | equations: each layer's area in a straight wedge, equal and unequal stacks, to 2 × 10⁻⁵ of the area it loses | `tests/mesh/test_solid_closing_edge.py::test_each_layer_ends_where_the_walls_meet_bg285` |
+| (R14.15) | code to code: each layer's area against a count on a grid that knows only the rule, on blunt bases and with layers that end in the wedge, to 0.2 mm² | `::test_layers_against_a_count_of_the_rule_bg285` |
+| Section 3.3, slits | equations: the area of the slit past two layers' ends | `::test_a_slit_stays_empty_and_is_reported_bg285` |
 | (R14.2) | on a four-sided loop the mitre point at $n/c$ is at distance $n$ from both sides' lines, and $c = \cos(\theta/2)$, to round-off | `tests/mesh/test_solid_constructions.py::test_the_mitre_of_two_straight_runs_is_on_both_offset_lines` |
 | (R14.3) | on two arcs of radius $R$ the mitre point is $\kappa n^2\tan^2(\theta/2)/2$ off the offset arc, to the next order in $n/R$ | `test_the_mitre_of_two_curved_runs_is_off_their_offsets_by_the_curvature_term` |
 | (R14.4) | the medial depth of a straight wedge is $r\tan\beta$ to $10^{-15}$ m | `test_the_medial_depth_of_a_straight_wedge_is_exact` |

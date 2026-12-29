@@ -248,6 +248,7 @@ entries are from a retired repo-root log.
 | [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Fixed (#PRNUM3): a column to the inner corner; a fold is refused since #PRNUM2 |
 | [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
 | [BG-276](#bg-276) | A web cuts a spar cap's layers in the section solid mesh, with no error | Fixed (#PRNUM3) |
+| [BG-285](#bg-285) | Every layer in a closing trailing edge has the wrong thickness in the section solid mesh, with no error | Fixed for `section_solid_mesh` (#PRNUM5); open for the span mesh |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5987,3 +5988,36 @@ mesher refuses a mesh where any layer has a hole inside its own window (`mesh/so
 of a cap 300 mm wide is 0.7 %.
 
 **Status.** Fixed (#PRNUM3, closes #682).
+
+## BG-285
+
+**Symptom.** In a closing trailing edge `section_solid_mesh` gave every layer the wrong thickness, with no
+error. With two layers of one thickness on each skin, over the length where the stacks meet, the outer layer
+had two thirds of its area and the inner one twice its area. The stack's total was right. Where a layer
+ended inside the edge, or a deep stack closed on a wide base, the section was refused as thin in more than one place.
+
+**Root cause.** The rows of a column in the wedge were scaled to the depth there is, so all the layers were
+pressed together. In a blade each layer keeps its thickness, and the inner ones end first. The wedge was also
+taken for one stretch of the skin loop with one stack on each side.
+
+**Fix.** The two walls close by a rule on distances (R14.15): a point belongs to the nearer wall where both
+stacks claim it, and to the one that reaches it where only one does. Columns are cut where the walls meet,
+and stand where each layer ends (`mesh/solid/closure.py`). Slits stay empty.
+
+**Test.** `tests/mesh/test_solid_closing_edge.py`.
+
+**Why the tests missed it.** The mesh was compared with the section wall by wall. Each wall's total area is
+right when its layers are pressed. The check of each layer's area (BG-302) allowed any loss there.
+
+**The same fault elsewhere.** A mesh with prescribed columns and `layered_solid_mesh` still press the layers: they
+need the same rows at every station (R14 Limit 15). `thickness_velocities` reads the pressed rows (BG-274).
+The thin-walled section and the shell mesh have no layers through the thickness there and are not affected.
+
+**Caught now by** the closed form of each layer's area (equations), a grid count of the rule (code to
+code), and an event for each layer the edge cuts, with the area lost. A layer that vanishes is an error.
+
+**Affects.** Meshes with more than one layer in a closing trailing edge, every version with
+`section_solid_mesh` up to 0.9.20. The inner layers' share of the edgewise stiffness was too large. A plain mesh with one layer
+a wall is as it was.
+
+**Status.** Fixed for `section_solid_mesh` (#PRNUM5, refs #696). Open for the span mesh.

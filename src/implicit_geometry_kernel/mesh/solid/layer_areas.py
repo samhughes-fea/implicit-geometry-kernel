@@ -81,15 +81,16 @@ class GivenAreas:
             change = abs(here.get(key, 0.0) - before.get(key, 0.0))
             self._ends[k, key] = self._ends.get((k, key), 0.0) + change * depth
 
-    def misfits(self, mesh: Any, closing: Sequence[tuple[float, float]] = (), linear: bool = False
-                ) -> list[tuple[str, str, float, float, float]]:
+    def misfits(self, mesh: Any, closing: Sequence[tuple[float, float]] = (), linear: bool = False,
+                past: Sequence[tuple[int, str, float]] = ()) -> list[tuple[str, str, float, float, float]]:
         """``(run, layer key, given area, meshed area, allowance)`` of every layer that is off by more than its allowance.
 
         An edge of a layer may lean by up to the wall's own depth ``D``, as on a cap's
         slanted end face or a mitre, so a step ``dt`` in a layer's thickness allows ``dt D``.
         A straight-sided element over an arc of angle ``b`` holds ``1 - b^2 / 8`` of its layer
         or more. In the ``closing`` ranges of the loop, where the two skins meet, a layer may
-        be pressed to nothing, and is never larger than it was given.
+        be cut to nothing, and is never larger than it was given. ``past`` holds what the
+        walls have past the end of the loop there, ``(run index, layer key, area)``.
         """
         L = self._length
         given: dict[tuple[int, str], float] = {}
@@ -102,6 +103,9 @@ class GivenAreas:
                 allow[q] = allow.get(q, 0.0) + area * bend * bend / 8.0
             if any((a - lo) % L <= (hi - lo) % L for lo, hi in closing):
                 pressed[q] = pressed.get(q, 0.0) + area
+        for k, key, area in past:
+            given[k, key] = given.get((k, key), 0.0) + area
+            pressed[k, key] = pressed.get((k, key), 0.0) + max(area, 0.0)
         index = {name: k for k, name in enumerate(self.runs)}
         meshed: dict[tuple[int, str], float] = {}
         for run, layer, area in zip(mesh.region, mesh.layer, mesh.element_areas()):
@@ -116,9 +120,38 @@ class GivenAreas:
                 off.append((self.runs[q[0]], q[1], want, got, room))
         return off
 
-    def check(self, mesh: Any, closing: Sequence[tuple[float, float]] = (), linear: bool = False) -> None:
+    def lost(self, mesh: Any, closing: Sequence[tuple[float, float]], past: Sequence[tuple[int, str, float]]
+             ) -> list[tuple[str, str, float, float]]:
+        """``(run, layer key, given area, meshed area)`` of the layers that reach into the ``closing`` ranges.
+
+        A layer with no element left raises ``ValueError``: the walls close before it starts.
+        """
+        L = self._length
+        given: dict[tuple[int, str], float] = {}
+        cut = set()
+        for k, key, a, area, _bend in self._parts:
+            given[k, key] = given.get((k, key), 0.0) + area
+            if area > 0.0 and any((a - lo) % L <= (hi - lo) % L for lo, hi in closing):
+                cut.add((k, key))
+        for k, key, area in past:
+            given[k, key] = given.get((k, key), 0.0) + area
+        meshed: dict[tuple[str, str], float] = {}
+        for run, layer, area in zip(mesh.region, mesh.layer, mesh.element_areas()):
+            meshed[run, str(layer)] = meshed.get((run, str(layer)), 0.0) + float(area)
+        out = []
+        for k, key in sorted(cut):
+            got = meshed.get((self.runs[k], key), 0.0)
+            if got <= 0.0:
+                raise ValueError(f"section_solid_mesh: layer {key!r} on {self.runs[k]!r} ({given[k, key]:.4e} m²) is nowhere in the "
+                                 "mesh: the two walls meet before its depth everywhere it lies. End it before the trailing "
+                                 "edge closes, or give the walls less there")
+            out.append((self.runs[k], key, given[k, key], got))
+        return out
+
+    def check(self, mesh: Any, closing: Sequence[tuple[float, float]] = (), linear: bool = False,
+              past: Sequence[tuple[int, str, float]] = ()) -> None:
         """Raise ``ValueError`` when a layer's meshed area is not the area it was given (:meth:`misfits`)."""
-        off = self.misfits(mesh, closing, linear)
+        off = self.misfits(mesh, closing, linear, past)
         if off:
             run, key, want, got, room = max(off, key=lambda m: abs(m[3] - m[2]))
             raise ValueError(

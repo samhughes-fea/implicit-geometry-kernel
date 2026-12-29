@@ -250,6 +250,19 @@ entries are from a retired repo-root log.
 | [BG-276](#bg-276) | A web cuts a spar cap's layers in the section solid mesh, with no error | Fixed (#PRNUM3) |
 | [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#686) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
+| [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#PRNUM) |
+| [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
+| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#PRNUM) |
+| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | Fixed (#PRNUM) |
+| [BG-287](#bg-287) | The default arc convention leaves an open trailing edge's base out of the windIO arc, against the schema | Open (#695) |
+| [BG-289](#bg-289) | Part of a windIO layer is lost where its edge crosses from one partition to the next between two samples | Open (#698) |
+| [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Fixed (#PRNUM): refused |
+| [BG-292](#bg-292) | A trailing-edge strip also covers an open base that the windIO file gives no layer, and nothing says so | Open (#702) |
+| [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
+| [BG-300](#bg-300) | Layer edges of a windIO file drift along a section whose trailing edge is closed | Fixed (#PRNUM) |
+| [BG-301](#bg-301) | A pinched blunt base goes to the pressure side's wall when the aerofoil is read with many points | Fixed (#PRNUM) |
+| [BG-306](#bg-306) | A missing value in a windIO thickness table gave the wall a placeholder thickness | Fixed (#PRNUM) |
+| [BG-307](#bg-307) | The windIO reader blends aerofoils at the same chord fraction, not at the same share of the surface | Open (#722) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -1106,7 +1119,6 @@ passes the frozen web anchor. The anchors now use the same arc placement as the
 webs, so at 113.3 m the cap stays forward of the forward web and aft of the aft
 web. **Fixed.**
 
-
 ## BG-038
 
 **Symptom.** Webs and cap edges read from windIO sit at the wrong chord
@@ -1547,6 +1559,7 @@ are not affected.
 multiplies `web_stations_m`, `web_axes_m` and a cap half-width by $k$. Example 19
 check 2 now finds the webs at 0.300 and 0.600 m at $k = 2.5$;
 `tests/blade/test_r8_fixes.py` covers the stations and every scaled field.
+
 ## BG-059
 
 **Symptom.** With `cap_edge_reference="outer"`, a cap edge given at chord fraction
@@ -1565,6 +1578,7 @@ the normal points outward.
 **Fix (#124).** The normal is the left normal of the surface traversed from the leading
 edge, negated on the suction side. Both sides now agree with the inward normal to
 $3\times10^{-5}$ (example 19 check 5; `tests/blade/test_r8_fixes.py`).
+
 ## BG-060
 
 **Symptom.** `offset_rings(rings, 0.002)` on a unit NACA 4406 moves 58 of 298
@@ -1586,6 +1600,7 @@ shell mesher does not yet use in place of the section midline (see
 **Fix (#124).** One sign per ring from its signed area. No vertex moves outward on
 NACA 0012, 4412, 4406 or 6409 in either winding (example 19 check 9;
 `tests/blade/test_r8_fixes.py`).
+
 ## BG-061
 
 **Symptom.** The comment in `_tilted_feet` says a positive tilt walks the suction
@@ -1973,6 +1988,7 @@ aerofoil's point order, x range and trailing edge (decision 0033, rule 2). Files
 measure the surface only build as before. Test:
 `tests/blade/test_windio_arc_convention.py::test_web_feet_land_where_a_with_base_file_means_them_bg080`.
 **Fixed** (issue #232, #235).
+
 ## BG-081
 
 **Symptom.** On a `trailing_edge="medial"` section whose blunt face is taller than
@@ -2027,7 +2043,6 @@ Workaround: None. Figures show the artifact but underlying geometry is usable fo
 
 The current `te_blunt_eps` threshold and hysteresis logic was tuned for reference blades and fails in the cylindrical -> airfoil transition zone. A robust solution must handle both cases.
 
-
 ## BG-083
 
 **Symptom.** Spar caps in reference blades (windIO files) often have thickness that varies both along the span $z$ (tapered caps) and along the contour $s$ (thicker in the middle, thinner at edges). The current `windio_layer_extents()` reader only supports thickness that varies with $z$ via `SpanLaw`, not the full $(t, z)$ variation that `ThicknessField` supports. On IEA 15 MW, IEA 22 MW and NREL 5 MW, the spar cap thickness is given as a table over both nondimensional arc position and span, but the reader collapses this to $z$-only variation.
@@ -2057,7 +2072,6 @@ Workaround: None. Current figures and analysis use $z$-only thickness, which und
 4. **Bi-directional** - $h(t, z)$ via `ThicknessField` (spar caps, some core inserts)
 
 The kernel's `ThicknessField` ABC supports all four; the windIO reader currently only implements 1 and 2.
-
 
 ## BG-084
 
@@ -2123,7 +2137,6 @@ Workaround: None. Current triangular mesh is valid but suboptimal for shell elem
    - Bond flange (adhesive joint taper)
 
 Current sub-partition representation (`SubPartition`) captures the geometry but the mesher lacks a transition-band-specific strategy.
-
 
 ## BG-085
 
@@ -2212,7 +2225,6 @@ The kernel's "sharp" TE should be treated as a **limiting case** of truncated TE
 
 This moves TE handling from **classification** (what type is this?) to **enforcement** (all TEs must be manufacturable). The `te_blunt` logic then only distinguishes blunt vs. truncated.
 
-
 ## BG-086
 
 **Title.** Internal structure rotation: reference vs parametric blades.
@@ -2244,7 +2256,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 3. For parametric blades: apply twist-based rotation to structure positions
 4. Verify with cross-section figures that webs are correctly aligned
 
-
 ## BG-087
 
 **Title.** Cross-section frame misalignment.
@@ -2270,7 +2281,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 2. Ensure all components use consistent frame
 3. Add frame annotation to cross-section figures for debugging
 
-
 ## BG-088
 
 **Title.** Web twisting without core.
@@ -2289,7 +2299,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 1. Audit core and web generation code paths
 2. Ensure both use same twist transformation
 3. Verify with cross-section figures
-
 
 ## BG-089
 
@@ -3685,6 +3694,7 @@ own part ends, in the closure's triangle.
 **Test.** The test named above.
 
 **Status.** Fixed (closes #522).
+
 ## BG-146
 
 **Symptom.** The partition mesher stopped with "the skin loop's mesh lines change order or
@@ -4348,6 +4358,7 @@ onto the edge after it (R14, Section 3.1).
 `::test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199`.
 
 **Status.** Fixed (Refs #583).
+
 ## BG-180
 
 **Symptom.** Between two aerofoil positions of a windIO blade, the section's peak `t/c`
@@ -4380,8 +4391,6 @@ bit for bit, the blend without a law is unchanged, `interpolate_many` agrees wit
 mid-bay `t/c` against their `rthick`.
 
 **Status.** Fixed (closes #573).
-
-
 
 ## BG-181
 
@@ -4446,7 +4455,6 @@ cap where their file has none.
 
 **Status.** Fixed (closes #577).
 
-
 ## BG-183
 
 **Symptom.** Where a windIO file gives a spar cap on one side only, the section has a cap
@@ -4467,7 +4475,6 @@ region graph and both meshers.
 `xfail(strict=True)`.
 
 **Status.** Open (#582).
-
 
 ## BG-213
 
@@ -4670,6 +4677,7 @@ with the section-geometry fixes: both cut the cores along the same plumb lines.
 
 **Root cause.** Not yet found; the cell partition appears to take each web as the plumb
 line through its chord position rather than its own leaning mid-line.
+
 ## BG-191
 
 **Symptom.** From #540 on, `shell_mesh` raised "the skin loop's mesh lines change order or number"
@@ -5348,6 +5356,7 @@ for that layer there, so it is not counted twice. No mesh changes.
 **Test.** `tests/blade/test_host_pieces.py`.
 
 **Status.** Fixed (#627, closes #626).
+
 ## BG-225
 
 **Symptom.** With GEOS 3.12.1, the system library of Ubuntu 24.04, `SectionCut.solid_regions`
@@ -6062,3 +6071,385 @@ its window where the live feet and the absent webs together make the graph's web
 **Test.** `tests/blade/test_windio_web_span_windows.py`.
 
 **Status.** Fixed (#685, closes #683).
+
+## BG-273
+
+**Symptom.** A windIO layer whose thickness table grows from zero, or fades to zero, was placed from
+its first row with a positive thickness to its last one, with no error. With the rows 0, 0, 20, 20,
+0, 0 mm at 0, 2, 4, 6, 8 and 10 m the extents ran from 4 to 6 m; the file gives the layer from 2 to
+8 m, twice the volume (#678).
+
+**Effect.** Material is missing over each taper, unless another sample of the blade falls inside it.
+A step written as two rows at one span position was misread as well: interpolation at the position
+gives the second value, so the layer thinned all the way from the row before (4, 4, 2, 2 mm at 0,
+0.5, 0.5 and 1 of the span gave 3 mm at a quarter). The wall thicknesses
+the reader gives the blade had the tapers, and misread the steps in the same way.
+
+**Affected versions.** 0.9.9 to 0.9.19. A model that takes its layers from a file with such tapers
+has to be built again.
+
+**Root cause.** `windio_layer_extents` kept the samples where the layer has thickness and began and
+ended the extent at the first and last of them. The samples hold the row where the thickness
+reaches zero, and that row was dropped with the rest. The windIO documentation gives no rule for
+values between rows; the reader is linear there everywhere else, and other readers of the format
+also reach zero at the zero row.
+
+**Fix.** The table is read as pieces (`_live_pieces`), each with the zero row it grows from or fades
+to. Two rows closer together than the thickness that comes or goes between them are a step, not a
+taper, and so are the table's own ends (BG-227) and a position given twice, whose
+first value `_nd_table` moves inboard by 1e-8 of the span. A layer with thickness on both sides of
+such a position is two extents that meet there, so the mesh has a row on the step, and a cut on it
+keeps the one that begins there (`blade.hosts.extents_at`). A layer's arc window often closes
+on the zero row, or leaves a partition there; the extent then has the narrowest window at that row.
+A layer thinner than the coincidence tolerance is not listed: not on a shell element
+(`assign_layer_extents`), in a section cut or at a point (`SectionJet.layer_assignment`,
+`point_layers`), or in `section_solid_mesh`. A wall thinner than that takes the reader's floor,
+since a section with a wall of a few picometres cannot be built.
+
+**Limit.** A web still begins and ends at the first and last rows where its layers have thickness
+(BG-279).
+
+**Test.** `tests/blade/test_windio_layers.py`, the tests that name BG-273.
+
+**Status.** Fixed (#PRNUM, closes #678).
+
+## BG-279
+
+**Symptom.** `blade_from_windio` starts a web at the first grid row where one of its layers has
+thickness and ends it at the last. Where the layers grow from zero or fade to zero between two rows,
+the web and its layers are missing over the taper, with no error. With the rows 0, 0, 4, 4, 0, 0 mm
+at 0, 0.2, 0.4, 0.6, 0.8 and 1.0 of the span the web runs from 0.4 to 0.6 (#680).
+
+**Root cause.** `end_webs_with_their_layers` narrows a web to the rows where its layers' tables are
+positive (BG-142), as the layer extents did before BG-273. A web cannot simply run to the zero row:
+its wall would have no thickness there, and the reader's floor for a missing gauge would put a full
+wall at that row.
+
+**Status.** Open (#680).
+
+## BG-284
+
+**Symptom.** A windIO layer whose start and end arcs meet between two span samples stopped at the last
+sample where it was still open, with the width it had there, and with no error. With the arcs 0.05 to
+0.35 and 0.2 to 0.2 over the span, and thickness rows at every quarter, the layer ran to a quarter of
+the span; its edges meet at a half (#693). A layer that opens between two samples started late in the
+same way, and one that is open at one row only was lost, or read as a wrap of the whole loop.
+
+**Effect.** The rest of the layer is missing, up to half of it on the example. The mesh has a blunt end
+where the file has a point.
+
+**Affected versions.** 0.9.18 and 0.9.19 (the rule that a closed window places nothing came with BG-130).
+A model that takes its layers from a file with such a layer has to be built again.
+
+**Root cause.** The fault of BG-273, in width: `windio_layer_extents` kept the samples where the window
+is open, and the place where the edges meet was not a sample.
+
+**Fix.** The arc tables are linear between their rows, so the place where the two edges cross is known
+(`_closings`). It is a sample, and the layer has the narrowest window there, on the partitions it has
+beside it. Two rows closer together than the width that comes or goes between them, in metres along
+the outline, are a step and not a taper, as in BG-273: the layer stops with its width.
+
+**Limit.** Where a layer's edge crosses from one partition of the section to the next between two
+samples, its part on each partition still ends at a sample (BG-289). windIO gives no rule for values
+between rows; the reader is linear.
+
+**Test.** `tests/blade/test_windio_layers.py`,
+`test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says`: a layer that closes, one that
+opens, one open at one row only and one that closes in a step, each with the file's area.
+`test_a_zero_width_window_places_nothing_there` expected the fault (a start at the first sample with
+width) and now expects the start at the row where the layer opens.
+
+**Status.** Fixed (#PRNUM, closes #693).
+
+## BG-286
+
+**Symptom.** A windIO layer's edge that bends at a row of its own arc table ran straight past the bend,
+with no error, unless the layer's thickness table or the blade had a row there too. With the end arc
+0.05, 0.18, 0.05 at 0, a half and 1 of the span, and thickness rows at 0 and 1, the layer had the
+width of its ends all along (#694).
+
+**Effect.** The layer is too narrow or too wide between the samples.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Root cause.** Each windIO table has its own span grid, and one table was read at the rows of another.
+`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in three more
+readers: `resolve_arc_widths` turned a width in metres into an arc at the aerofoil positions and not at the
+chord's own rows, so a band of constant width was too wide where the chord bulges between them;
+`web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs; and the
+skin gauge asked at the thickness rows alone whether a layer goes all round.
+
+**Fix.** Each reads the rows of all the tables it combines. A width in metres is exact at those rows; between
+them the arc is linear and the chord too, so their product is off by a part of the bay's change squared.
+
+**Similar code.** The cap windows, the web feet and the chord with the pitch axis already use
+the rows of both tables. A web layer covers its web whole, so its web's arcs only choose the web.
+
+**Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
+name BG-286.
+
+**Status.** Fixed (#PRNUM, closes #694).
+
+## BG-287
+
+**Symptom.** On an open trailing edge windIO's arc starts and ends at the middle of the base. A file whose
+widths do not show which way it measured is read with the base left out, `arc_convention="surface"` (#695).
+
+**Effect.** If such a file does follow the schema, its webs, caps and panels are placed up to half a base
+from where it says.
+
+**Root cause.** `detect_arc_convention` returns `"surface"` with no evidence. It was the only reading before
+the conventions were told apart (BG-080), and files exist whose widths show plainly that they leave the base
+out. The detection also ignores sections whose base is under 1 % of the arc.
+
+**Workaround.** Pass `arc_convention="with_base"`. The reader now says when to: where it has to assume the
+convention and a base is more than a thousandth of the arc, `blade_from_windio` and
+`layer_extents_from_windio` warn (`UserWarning`) with the convention assumed and the largest move, half a
+base, in millimetres. Tests:
+`tests/blade/test_windio_arc_convention.py::test_a_file_that_does_not_show_its_convention_is_read_with_a_warning_bg287`,
+`::test_no_warning_where_the_convention_is_known_or_makes_no_difference_bg287`.
+
+**Not part of this entry.** Where a width in metres starts: the schema gives no rule and the reader takes the
+corner of its side (BG-226).
+
+**Status.** Open (#695). Changing the default moves results and needs the maintainer's decision.
+
+## BG-289
+
+**Symptom.** A windIO layer whose edge moves from one partition of the section into the next between two
+span samples is too narrow over that bay, with no error (#698). On the example of the issue, a strip that grows
+from 0.10 to 0.45 of the arc over a blade with stations at its ends only, the part on the spar cap is
+missing all along.
+
+**Root cause.** `windio_layer_extents` finds the partitions a layer covers at samples and joins them. The place
+where an edge crosses a partition's end is not a sample. The part on the partition it enters begins at the
+next sample that has it, or is dropped where that is the last; on the one it leaves, the edge runs straight
+to the next sample.
+
+**Workaround.** Pass more span samples (`zs`); the loss shrinks with their spacing.
+
+**Test.** `tests/validation/test_windio_against_wisdem.py`,
+`test_a_strip_that_grows_past_the_cap_keeps_its_width_at_the_tip`, a strict expected failure.
+
+**Status.** Open (#698).
+
+## BG-290
+
+**Symptom.** A windIO layer on a shear web whose arcs cover part of the web is placed on all of it, and the
+web's wall thickness counts it whole, with no error (#699).
+
+**Root cause.** The reader takes a web layer's window as the whole web and never reads the arcs that the
+layer gives on the web.
+
+**Fix.** `blade_from_windio` and `layer_extents_from_windio` raise a `ValueError` that names each such layer
+and the part of the web it covers. A layer whose ends name no anchor of its web is read as before.
+Placing it on its part of the web would need web partitions that end between the feet.
+
+**Affected versions.** 0.9.10 to 0.9.19; 0.9.9 left web layers out.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_layer_on_part_of_a_web_is_refused_by_name`.
+
+**Status.** Fixed (#PRNUM, closes #699).
+
+## BG-292
+
+**Symptom.** A windIO strip that starts at the trailing edge and stops on one side of the section is also laid
+on the open base, on top of its own width, and nothing reports it (#702). With `trailing_edge="pinch"` the
+whole base belongs to one side's wall, so that side's strip is wider than the file's by the height of the base
+and the other's is not. With `"medial"` the two strips share the base. On the example of the issue, strips
+of 415 mm beside a 120 mm base are 529 mm and 412 mm wide pinched, and 461 mm and 480 mm with the closure.
+
+**Effect.** The strip on the base is at the trailing edge, so its share of the edgewise stiffness is several
+times its share of the area.
+
+**By design in part.** That a layer which reaches the trailing edge from one side covers the half of
+`trailing_edge_closure` next to it was chosen with BG-151, also for files that give the base no arc. Decision
+0030 leaves the closure's own layers to the reader. No record chose it for `"pinch"`, or chose to say
+nothing. Where the arcs count the base (`"with_base"`), a strip from arc 0 does cover half the base, and only the
+side it lies on differs with `"pinch"`. Layers that go all round close the section and are not part of this
+entry.
+
+**Reported.** Under `capture_events`, `windio_layer_extents` and `layer_extents_from_windio` emit a `clamp`
+event (`blade.windio_layers.base`) for each such layer: its side, the partitions, its area on the base, the
+part of that area that the file's arcs put there, and the widest place. No result moves. A strip given by
+its width counts as not put there, also where the file has an arc table beside the width. Test:
+`tests/blade/test_windio_layers.py::test_a_strip_on_an_open_base_is_reported_with_its_area_bg292`.
+
+**Affected versions.** In some form since 0.9.9.
+
+**Status.** Open (#702). What the base should carry moves results and needs the maintainer's
+decision. A file that gives a width only does not say what closes the base, and the reader does not guess a
+laminate for it.
+
+## BG-298
+
+**Symptom.** A windIO strip given by its width from a blunt trailing edge ends half a base too short over part of
+the span, where the arcs count the base (#710). Whether it does depends on the number of points the aerofoils
+are read with. Nothing is reported.
+
+**Root cause.** `_is_base_segment` took a piece for the base where it turns by more than 20 degrees from the one
+piece before it. Blending two aerofoils whose tails differ a little leaves a piece of some 1e-5 of the chord
+before the corner that drops steeply. The turn into the base is then split between its two ends, or lies behind
+it, and the corner was put in the middle of the base.
+
+**Why the tests missed it.** The BG-226 tests used one aerofoil at both stations, so no outline was blended, and an
+open base, whose middle the reader adds itself. The comparison with WISDEM leaves the base out of the arcs. The check on
+published blades read the aerofoils with the default number of points, where the last piece does not drop
+enough; the fault showed with another number.
+
+**Fix.** `_base_pieces` sees the turn over a length on either side of a point, a tenth of the half base, and takes
+the point where it is largest. The arc map, the arc lengths, the width reader, the import report and the BG-292
+event all use it.
+
+**Why a tenth and 20 degrees.** Both follow from the shapes to tell apart, not from any blade. Seen over a length `a` on
+either side, an end of radius `r` turns by `a / r`. The roundest tail that closes a half base `h` is a semicircle with
+`r = h`, which turns by 6 degrees at `a = h / 10`. A surface that meets an upright base at up to 25 degrees to the
+chord turns by 65 degrees or more. 20 degrees is the geometric mean of the two, so either has to be wrong by a factor of
+three to be mistaken. It is also the turn `Airfoil` calls a corner. With both values a corner rounded to a radius under
+0.29 `h` still counts as one. The length needs no lower limit from the pieces: a piece longer than it shows the whole
+turn at one of its ends, and shorter ones are seen past. The last piece must be at least as long as the rest of the half
+base. A tail that draws more of its height in sloping pieces is read as before, as a surface that closes. That limit is a
+choice: such a tail changes from surface to base at one station.
+
+**Same test elsewhere.** The section solid's blunt end looks at the turn over a length already, and the shell mesh takes
+the whole steep run at the trailing edge. `Airfoil._corners` compares neighbouring points: a 45 degree piece can hide a
+corner from it, and the curve then leaves the points by up to 0.03 % of the chord in the cases tried. Not changed.
+
+**Affected versions.** 0.9.19. Before it every width was measured from the middle of the base (BG-226).
+
+**Test.** `tests/blade/test_windio_arc_convention.py::test_a_short_last_piece_does_not_hide_the_corner_of_a_base` and
+`::test_a_strip_keeps_its_width_where_blended_outlines_end_in_a_short_piece`; `::test_a_round_end_has_no_corner_however_finely_it_is_drawn`
+for the ends without one.
+
+**Status.** Fixed (#PRNUM, closes #710).
+
+## BG-300
+
+**Symptom.** Silent wrong result. `layer_extents_from_windio` puts each layer edge a little off its arc on a section
+whose trailing edge is closed: a round root, or an aerofoil listed down to one trailing-edge point (#711). The drift
+grows along the outline to the length of its last piece at the pressure side's trailing edge, and depends on the
+number of points the aerofoils are read with. Shell layer extents and the layer share rates take it from there.
+
+**Root cause.** `_oml_arc` dropped the last point of the outline wherever it repeats the first.
+`BladeGeometry.oml_polyline` always repeats it. On an open trailing edge the last piece is the base and has to go. On a
+closed one it is the end of the pressure side, and the arc was measured without it.
+
+**Why the tests missed it.** The tests read layers on open trailing edges, or on sharp ones, whose last piece is
+some 1e-4 of the chord with 161 points. On a circle it is 1 % of the diameter. The two checks that do reach round
+roots, against WISDEM and against published blades' cap arcs, dropped the same point in their own measure, so both
+sides of the comparison were wrong together. No test read one blade with two numbers of points.
+
+**Fix.** The last piece is dropped only where the trailing edge is open.
+
+**Who reads it.** The windows of the layer extents, the choice of the web a web layer belongs to, and the BG-292
+event. Section cuts, web feet and cap edges are placed by `section_arc_map`, which has the whole outline.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Test.** `tests/blade/test_windio_layers.py::test_a_layer_is_read_on_both_surfaces_to_their_ends_and_not_on_the_base` and
+`::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`, which reads one made-up blade, from a round root to a
+flatback, with 161 and 241 points and compares every layer's width. The second would have caught BG-298 as well.
+
+**Status.** Fixed (#PRNUM, closes #711).
+
+## BG-301
+**Symptom.** With `trailing_edge="pinch"` the whole of a blunt trailing edge's base belongs to the
+suction side's wall. On an upright base it went to the pressure side's wall when the aerofoil was
+read with many points: on `Airfoil.naca4("2430").with_te_thickness(0.10, spacing="cosine")` at
+2 m chord the suction wall was 2.374 m long up to 401 points and 2.178 m at 481 and 641, and the
+0.2 m base had changed sides (#712). A layer that starts at the trailing edge was wider or
+narrower by the base's height in the bays beside such a station.
+**Effect.** The skin walls, their partitions and everything laid on them by arc length near the
+trailing edge: layer widths and windows, the shell mesh's skin regions, section properties by wall.
+A finely sampled aerofoil and a coarse one gave different walls at the same station. Where the
+base bulges aft, its furthest-aft point lies inside the face, and the split was there at every
+point count, so part of the base was on each wall.
+**Affected versions.** Every release to 0.9.19. Before 0.9.18 the split was a plain `argmax`, so
+round-off chose either corner (BG-144); from 0.9.18 the corners had to tie within 2e-9 m.
+**Root cause.** `split_closed_ring_ss_ps` splits the skin's mid ring at `_trailing_vertex`, the
+furthest-aft vertex, with ties within the coincidence tolerance going to the pressure side
+(BG-144). The mid ring is an offset of the outline, and its two corners of an upright base are
+tens of micrometres apart in `x` when the outline is finely sampled (21 um at 481 points above).
+That is more than the tie, so the suction corner won and the face went to the pressure side.
+**Why the tests missed it.** The BG-144 test moved a corner by 1e-13 m, inside the tie; no test
+read one aerofoil at several point counts.
+**Fix.** Where the outline's two sides end apart (an open trailing edge), the split is the mid ring's vertex nearest
+the pressure side's own trailing end (`_open_pressure_corner`, `_trailing_vertex`). On an inward offset of a convex
+corner that vertex is the corner's offset, so the whole base, the gap between the two sides' ends, is the suction
+side's however its corners lie or it bulges, and no coordinate is compared with another. It is also the base the
+windIO reader measures its arcs to. `AirfoilSDF.open_trailing_edge` now records whether the sides end apart, since the
+closing point of a closed outline is dropped from its vertices and its last vertex is then no corner. A closed outline
+keeps the furthest-aft split.
+
+Two rules were tried first, after decision 0059: the whole aft-facing arc (normals within 45 degrees of the chord) where
+half of it is flat, and the nearest vertex on each side where the outline turns 30 degrees. On a thick root flatback
+both run on down the steep, flat surfaces beside a short base, and the split went 0.46 m down the pressure side of a
+published blade, with its trailing-edge strips no longer the file's widths. 0059's face is a measure of the outline's
+type; the base layers are measured to is the file's.
+
+**Limit.** A closed outline that lists its base keeps the furthest-aft split, so an upright listed base can still
+change sides between point counts. An open outline read from coordinates that do not repeat a closed outline's first
+point is taken as open, and its split is then off by up to one of its segments.
+
+**Similar code.** `station_key_points` (`blade/topology/map.py`) and the trailing-edge point of
+`blade/topology/map_walk.py` take the furthest-aft outline point, so on an upright base their
+`TE` key point may be either corner; `te_ridge_point` already takes the midpoint for the shell
+walk. The offset branch in `section/assembly/clips.py` is seamed at the furthest-aft point, but a
+base is dropped from both branches as a plateau in `x`, so it cannot move a branch. The windIO
+reader's base pieces (`windio_arc._base_pieces`) are BG-298.
+**Check that now catches it.** Numerics: `test_base_corners_apart_in_x_still_split_at_the_pressure_corner`
+moves corners and the middle of a base by up to 20 mm, and
+`test_blunt_base_wall_does_not_depend_on_the_number_of_points` reads the issue's aerofoil at 161
+and 481 points. `test_a_ring_without_a_corner_keeps_its_furthest_aft_split` holds a closed outline, and
+`test_a_short_base_on_steep_surfaces_splits_at_its_own_corner` a thick flatback.
+**Test.** `tests/section/test_skin_ss_ps_taxonomy.py`, the tests that name BG-301, and the 481-point case of
+`tests/blade/test_windio_layers.py::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`, which compares
+every layer's width on a made-up blade read with 161, 241 and 481 points.
+**Status.** Fixed (#PRNUM, closes #712).
+
+## BG-306
+
+**Symptom.** Where a windIO layer's thickness table has a missing value (`null`), the wall the layer belongs to has its
+placeholder thickness (2.5 mm skin, 5 mm cap, 4 mm web) between the rows on either side, with no error and no warning
+(#721). With the value gone from one side's cap layer both caps are placeholders; with one gone from a cap's arcs, that
+side's is. The placed layers are right: they stop beside the gap (BG-227).
+
+**Evidence.** Made-up blade, mid-span: a skin of 5.0 mm in two layers is read as 2.5 mm with one value of the inner layer
+missing, and caps of 40 mm as 5 mm.
+
+**Root cause.** The layers of a wall are added row by row, so the sum is missing in both bays beside the gap, and
+`_gauge_law` takes the placeholder for a number that is not above zero.
+
+**Fix.** A table with a value or a span position that is missing (`null`) or not a finite number is refused, and the error
+names every such table and row (`_refuse_missing_values`, and `_refuse_missing_shape_values` for the outer shape). The check
+covers every table the reader takes, not only thickness: the reference axis, chord, twist, `section_offset_y`, `rthick`, the
+aerofoils' positions and coordinates, the thickness, arcs and widths of layers, webs, anchors and ribs, and the web planes'
+offsets. A function that reads part of a bare `structure` refuses the gap it meets, by its row. A layer no longer stops beside
+a missing value (BG-227), because no such file is read.
+
+**Test.** `tests/blade/test_windio_missing_values.py`.
+
+**Affected versions.** 0.9.19; earlier ones not checked.
+
+**Status.** Fixed (#PRNUM, closes #721).
+
+## BG-307
+
+**Symptom.** Between two aerofoil positions the outline of a windIO blade is not the one the file defines, with no error
+and no warning (#722).
+
+**Evidence.** Halfway from a circle to a NACA 0040, with `rthick` straight between them, windIO's rule gives an area 5.5 %
+smaller than the kernel's, a wall 2.3 % shorter, and a flapwise second moment of a uniform wall 8.0 % smaller. At the aerofoils
+the outlines are the same. The difference is small between two aerofoils of similar shape.
+
+**Root cause.** The loft pairs the points of two aerofoils at the same chord fraction (R3 Section 3.9). windIO's schema
+(`outer_shape.surface`) pairs them at the same share of the surface length and says the other way gives very different shapes for
+thick aerofoils. The reader does follow the schema in letting `rthick` place the blend. The schema does not name the curve
+over `rthick`, nor whether the share runs round the whole outline or along each side from the nose. It says "should", in
+prose, and nothing in windIO checks it (schema of 2.1.1; the documentation says the same). WISDEM 4.3.0 uses a PCHIP over
+`rthick` and pairs points by their number along the surface from the nose, but gathers them by each aerofoil's own nose
+curvature, so its shares differ from one aerofoil to the next and its section can be thicker than `rthick`.
+
+**Affected versions.** Every version that reads windIO.
+
+**Status.** Open (#722). Changing the reader's default moves results and needs the maintainer's decision.

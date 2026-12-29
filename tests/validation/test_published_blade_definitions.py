@@ -105,11 +105,14 @@ def _pchip(block):
     return PchipInterpolator(np.asarray(block["grid"], float), np.asarray(block["values"], float))
 
 
-def _arc(oml: np.ndarray, convention: str):
+def _arc(oml: np.ndarray, convention: str, open_base: bool):
     """The outer mould line as windIO's arc: from the suction side's trailing edge
     round the leading edge to the pressure side's, through the base's mid-point
-    with ``"with_base"``. Returns the path and its cumulative length."""
-    if convention == "surface":
+    with ``"with_base"``. ``oml`` is a ring; its last piece is the base where that is open and the end of
+    the pressure side where not (BG-300). Returns the path and its cumulative length."""
+    if not open_base:
+        path = oml
+    elif convention == "surface":
         path = oml[:-1]
     else:
         mid = 0.5 * (oml[0] + oml[-2])
@@ -180,7 +183,8 @@ def test_spar_caps_lie_on_the_files_arcs(path):
             continue
         if not END_MARGIN <= s <= 1.0 - END_MARGIN:
             continue
-        path_, cum = _arc(geo.oml_polyline(z)[:, :2], convention)
+        *_, (_x, upper, lower) = geo.interpolate(z)
+        path_, cum = _arc(geo.oml_polyline(z)[:, :2], convention, bool(upper[-1] - lower[-1] > 1e-9))
         for wall in cut.walls_of("cap"):
             anchor = caps[wall.side]
             g0 = np.asarray(anchor["start_nd_arc"]["grid"], float)
@@ -343,3 +347,36 @@ def test_outline_at_each_aerofoil_is_the_files_without_a_fold(path):
         assert _sharpest_turn_deg(outline) <= _sharpest_turn_deg(file_pts) + TURN_MARGIN_DEG, name
         checked += 1
     assert checked
+
+
+#: Layer widths read with two numbers of aerofoil points, as a share of the outline. The file writes its arcs to
+#: three decimals, so half a unit of the last one is as closely as it places an edge. The chord error of the coarser
+#: outline is well under that (1.6e-5 for a circle), so a larger change is a fault of the reader (BG-298, BG-300).
+ARC_DECIMALS_TOL = 5e-4
+
+
+def _layer_widths(path, points):
+    from implicit_geometry_kernel.blade import blade_from_windio, layer_extents_from_windio
+
+    geo = blade_from_windio(path, cap_id="between_webs", trailing_edge="pinch", n_airfoil_points=points)
+    extents, _ = layer_extents_from_windio(path, geo)
+    out = {}
+    for s in np.linspace(END_MARGIN, 1.0 - END_MARGIN, 2 * N_SPAN - 1):
+        z = float(s) * geo.stations[-1].z
+        length = {r.name: float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum())
+                  for r in geo.section_at(z).shell_graph().loop}
+        around = sum(length.values())
+        for e in extents:
+            if e.host in length and e.z_range[0] <= z <= e.z_range[1]:
+                key = (e.layer, round(float(s), 3))
+                out[key] = out.get(key, 0.0) + length[e.host] * float(np.ptp(e.t_window(z))) / around
+    return out
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("path", _cases("caps"), ids=_ids(_cases("caps")))
+def test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points(path):
+    coarse, fine = _layer_widths(path, 161), _layer_widths(path, 241)
+    assert coarse
+    worst = max(set(coarse) | set(fine), key=lambda k: abs(coarse.get(k, 0.0) - fine.get(k, 0.0)))
+    assert abs(coarse.get(worst, 0.0) - fine.get(worst, 0.0)) <= ARC_DECIMALS_TOL, worst

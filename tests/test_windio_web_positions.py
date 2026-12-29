@@ -136,3 +136,12 @@ def test_cap_window_table_varies_with_nd_arc():
     assert tip[0] == pytest.approx(0.24)
     assert tip[1] == pytest.approx(0.44)
 
+
+
+def test_a_webs_position_bends_at_the_rows_of_both_its_arc_tables():
+    """BG-286: the end arcs were read at the start arcs' rows alone."""
+    web = {"name": "web", "start_nd_arc": {"grid": [0.0, 1.0], "values": [0.4, 0.4]},
+           "end_nd_arc": {"grid": [0.0, 0.5, 1.0], "values": [0.6, 0.7, 0.6]}}
+    z, fracs = web_position_table_from_windio_structure({"webs": [web]}, [[0.0, 0.0], [1.0, 10.0]])
+    assert z.tolist() == [0.0, 5.0, 10.0]
+    assert np.allclose(fracs[:, 0], [0.2, 0.3, 0.2], rtol=0.0, atol=1e-12)

@@ -329,3 +329,22 @@ def test_a_layer_beside_a_part_way_web_gives_one_mesh_row_at_each_change():
     for change in (0.2 * SPAN, 0.6 * SPAN):
         assert np.count_nonzero(np.abs(rows - change) < 1e-3) == 1, change
     assert np.min(np.diff(np.sort(rows))) > 1e-3
+
+
+@pytest.mark.parametrize("start, end", [([0.0, 0.0], [0.5, 0.5]), ([0.0, 0.2], [1.0, 1.0]), ([1.0, 1.0], [0.5, 0.0])])
+def test_a_layer_on_part_of_a_web_is_refused_by_name(start, end):
+    """BG-290: it was placed on the whole web, and the web's wall counted it whole."""
+    from implicit_geometry_kernel.blade.windio_blade import windio_gauges
+
+    def structure(start, end):
+        table = [{"grid": [0.0, 1.0], "values": v} for v in (start, end)]
+        web = {"name": "web", "anchors": [{"name": "part", "start_nd_arc": table[0], "end_nd_arc": table[1]}]}
+        layer = {"name": "web_skin", "web": "web", "thickness": {"grid": [0.0, 1.0], "values": [0.004, 0.004]},
+                 **{h: {"anchor": {"name": "part", "handle": h}} for h in ("start_nd_arc", "end_nd_arc")}}
+        return {"webs": [web], "layers": [layer]}
+
+    span = np.array([[0.0, 0.0], [1.0, 10.0]])
+    with pytest.raises(ValueError, match="'web_skin' on 'web'"):
+        windio_gauges(structure(start, end), span)
+    for whole in (([0.0, 0.0], [1.0, 1.0]), ([1.0, 1.0], [0.0, 0.0])):
+        assert windio_gauges(structure(*whole), span)["shear_web_thickness"](5.0) == pytest.approx(0.004)

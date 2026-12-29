@@ -63,20 +63,21 @@ when an input moves a little. None emits a structured event yet (API review G4,
 
 ## 4. Open modelling gaps
 
-Logged as BG-082 to BG-089 on 7 December 2026. They are gaps in what the kernel
+Logged as BG-082 to BG-089 on 7 December 2026, and BG-307 on 29 December. They are gaps in what the kernel
 represents rather than errors in what it builds; each line says what a result
 misses. The entries' own text is the evidence.
 
 | Gap | What a result misses | Effect |
 |---|---|---|
 | [BG-082](../d/D7_bug_log/blade.md#bg-082) Trailing edge between the root cylinder and the aerofoil | A clean change of trailing-edge type through the root transition | Figures smeared at a few stations; partition topology can differ between neighbouring stations, so meshes and fields there carry events that the true blade does not. Decision 0030's treatments replace the threshold it describes |
-| [BG-083](../d/D7_bug_log/blade.md#bg-083) Cap thickness held per span | Variation of a layer's thickness across the cap, $h(t, z)$, from windIO 2D tables | The reader keeps the first arc position's values: cap mass and stiffness gradients across the cap are not represented |
+| [BG-083](../d/D7_bug_log/blade.md#bg-083) Cap thickness held per span | Variation of a layer's thickness across the cap, $h(t, z)$, from windIO 2D tables | A layer's thickness is one table along the span; a table of two dimensions is refused (NumPy's "object too deep"), so a cap thicker in its middle has to be given as several layers |
 | [BG-084](../d/D7_bug_log/blade.md#bg-084) Transition bands meshed with triangles | Structured quads through cap runouts, web ends and the root blend | Valid but less accurate shell elements there, and ambiguous station ownership of properties |
 | [BG-085](../d/D7_bug_log/blade.md#bg-085) No bond flange at web feet by default | Bond flanges, wedges and web-foot regions in the standard build | Web-skin joints are sharp kinks unless the caller adds `foot_sub_partitions`; adhesive regions have no label of their own |
 | [BG-086](../d/D7_bug_log/blade.md#bg-086) Structure rotation, reference against parametric blades | Explicit windIO anchor positions without a second twist rotation | Suspected misplacement of webs and caps on reference blades; not yet confirmed by a closed-form check |
 | [BG-087](../d/D7_bug_log/blade.md#bg-087) Cross-section frame | Consistent frames in cross-section figures | Seen in figures; likely the same cause as BG-086 |
 | [BG-088](../d/D7_bug_log/blade.md#bg-088) Web twist without the core | Cores that follow their webs' twist | Core regions out of line with the webs on some sections |
 | [BG-089](../d/D7_bug_log/blade.md#bg-089) Close-up span bounds | Figure axes only | None on results |
+| [BG-307](../d/D7_bug_log/blade.md#bg-307) Aerofoils blended at the same chord fraction | windIO's pairing of points at the same share of the surface length | The outline between two aerofoils of a windIO file is not quite the file's, mostly between the root cylinder and the first aerofoil: up to 6 % in area and 9 % in the wall's flapwise second moment from a circle to a NACA 0040 |
 
 The geometry gaps listed under BG-085 in the bug log (root blend laws, cap edge
 taper, core chamfers, staggered ply drops, trailing-edge adhesive) are of the same

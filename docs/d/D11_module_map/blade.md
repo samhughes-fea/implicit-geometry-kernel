@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,705 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 22,304 lines, 453 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -117,7 +117,7 @@ A cut section in the blade frame: wall midlines, cells and the merged mid-surfac
 
 ## `implicit_geometry_kernel.blade.cut_layers`
 
-Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 488 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
+Layer extents on a section cut: the layer keys and thicknesses of each wall segment (decision 0028). Module, 483 lines, [source](../../../src/implicit_geometry_kernel/blade/cut_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -223,7 +223,7 @@ Sub-partitions at web feet: bond flanges, web feet and wedges (decision 0016). M
 
 ## `implicit_geometry_kernel.blade.hosts`
 
-Host widths and metric band edges (decision 0031). Module, 202 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
+Host widths and metric band edges (decision 0031). Module, 230 lines, [source](../../../src/implicit_geometry_kernel/blade/hosts.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -233,6 +233,7 @@ Host widths and metric band edges (decision 0031). Module, 202 lines, [source](.
 | `piece_map` | function | `(a, b)` with `t_region = a + b * t_piece` for `piece` among `runs`, or `None` if it is not there. |
 | `extents_on` | function | The extents that reach partition `name`, each with `(a, b)`: its own `t` is `a + b * t` of the partition. |
 | `check_rule_on_piece` | function | Raise if `extent`, hosted on a region, has a fibre rule that cannot be read on the region's `piece`. |
+| `extents_at` | function | The `extents` whose span window holds `z`, before any inset is resolved (#288). |
 
 ## `implicit_geometry_kernel.blade.joints`
 
@@ -810,11 +811,12 @@ Cap windows and transverse members from windIO structure. Module, 274 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 876 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 919 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `section_arc_loop` | function | The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure). |
+| `widest_base` | function | `(z, base in metres, share of the arc)` of the open trailing edge that is the largest share of its section's arc, among the blade's own stations. |
 | `ArcConventionEvidence` | class | Which arc convention a windIO `structure` uses, and the evidence for it. |
 | `detect_arc_convention` | function | Which arc convention a windIO `structure` measures its arcs in (decision 0033). |
 | `resolve_arc_widths` | function | `structure` with each anchor arc that a width in metres defines, as an arc table. |
@@ -830,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 876 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 926 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,009 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -849,7 +851,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 429 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 664 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -857,7 +859,7 @@ windIO layers placed on the blade as layer extents (decision 0028). Module, 429 
 
 ## `implicit_geometry_kernel.blade.windio_nd`
 
-Read windIO `structure` anchors into kernel chord fractions. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
+Read windIO `structure` anchors into kernel chord fractions. Module, 466 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_nd.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -868,3 +870,14 @@ Read windIO `structure` anchors into kernel chord fractions. Module, 354 lines, 
 | `web_positions_from_windio_structure` | function | LE→TE span-median chord fractions for `structure.webs`, or `None` if unusable. |
 | `web_position_table_from_windio_structure` | function | Span table `(z, values)` with `values` shape `(n, n_webs)`, LE→TE columns. |
 | `web_positions_fn_from_windio_structure` | function | `f(z) →` increasing chord fractions of webs whose span window covers `z`. |
+
+## `implicit_geometry_kernel.blade.windio_planes`
+
+Whether a windIO file's web tables and web planes describe the same webs. Module, 103 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `WebPlaneEvidence` | class | How far a windIO file's web tables lean from its web planes, as read and read otherwise. |
+| `WebPlaneEvidence.best` | property | The reading with the smallest misfit. |
+| `WebPlaneEvidence.disagrees` | property | Whether another reading fits the planes better than the tables as read, beyond rows and blend. |
+| `web_plane_evidence` | function | Compare the web tables of `structure` with its web planes on each of `blades`, the blends to allow for. |

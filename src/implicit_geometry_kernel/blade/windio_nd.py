@@ -28,18 +28,101 @@ def nd_arc_to_chord_frac(s: float) -> float:
     return float(1.0 - 2.0 * min(u, 1.0 - u))
 
 
+#: Arc fraction: a web layer this close to both of its web's feet covers the web.
+_WHOLE_WEB = 1e-6
+
+#: Span fraction between the two rows of a span position given twice (:func:`_apart`): more than the
+#: coincidence tolerance on a blade of any length, so a section is never on both sides of the step.
+_STEP = 10.0 * _TOL.parameter
+
+
+def _apart(grid: np.ndarray) -> np.ndarray:
+    """``grid`` with the first of two equal neighbours moved inboard by ``_STEP``.
+
+    A span position given twice is a step: the first value holds up to it and the second from it on.
+    Interpolation at one position returns one of the two, and the other's side was lost (BG-273).
+    """
+    same = np.flatnonzero(np.diff(grid) == 0.0)
+    if not same.size:
+        return grid
+    out = np.array(grid, float)
+    out[same] -= _STEP
+    return out
+
+
+def _gaps(block: Any) -> list[str]:
+    """The rows of a ``grid``/``values`` table with no value or no position (``null`` or not a finite number)."""
+    if not isinstance(block, Mapping):
+        return []
+    try:
+        values, grid = (None if block.get(k) is None else np.asarray(block[k], float) for k in ("values", "grid"))
+    except (TypeError, ValueError):
+        return []  # not a table of numbers: refused where it is read
+    out = []
+    if values is not None and values.size and values.ndim:
+        for i in np.flatnonzero(~np.isfinite(values.reshape(len(values), -1)).all(axis=1)):
+            at = "" if grid is None or not i < grid.size else f" (grid {grid.reshape(-1)[i]:g})"
+            out.append(f"no value in row {i + 1}{at}")
+    if grid is not None and grid.ndim:
+        out += [f"no grid position in row {i + 1}" for i in np.flatnonzero(~np.isfinite(grid.reshape(-1)))]
+    return out
+
+
+def _raise_gaps(gaps: Sequence[str]) -> None:
+    """Refuse a file whose tables have the ``gaps`` listed, each naming its table and row (BG-306)."""
+    if gaps:
+        raise ValueError(
+            "a windIO table must have a value in every row, and these do not: " + "; ".join(gaps)
+            + ". windIO gives no rule for a missing value, so fill it in or take the row out (BG-306)")
+
+
+#: The tables the reader takes from a row of ``structure``.
+_ROW_TABLES = ("thickness", "thickness_table", "start_nd_arc", "end_nd_arc", "width")
+
+
+def _refuse_missing_values(structure: Mapping[str, Any]) -> None:
+    """Refuse a ``structure`` with a missing value in any table the reader takes (BG-306).
+
+    Those are the thickness, arcs and widths of the layers, webs, anchors (the webs' own too) and
+    ribs, and the offsets of the web planes.
+
+    Raises
+    ------
+    ValueError
+        Naming every such table and its rows.
+    """
+    gaps: list[str] = []
+
+    def look(rows: Any, kind: str) -> None:
+        for i, row in enumerate(rows if isinstance(rows, Sequence) else (rows,)):
+            if not isinstance(row, Mapping):
+                continue
+            who = f"{kind} {str(row.get('name', i + 1))!r}"
+            plane = row.get("plane_intersection")
+            tables = [(key, row.get(key)) for key in _ROW_TABLES]
+            tables.append(("plane_intersection offset", plane.get("offset") if isinstance(plane, Mapping) else None))
+            gaps.extend(f"{who}, {key}: {gap}" for key, block in tables for gap in _gaps(block))
+            look(row.get("anchors") or (), f"{who}, anchor")
+
+    for key, kind in (("layers", "layer"), ("webs", "web"), ("anchors", "anchor"),
+                      ("ribs", "rib"), ("bulkheads", "bulkhead"), ("transverse", "transverse member")):
+        look(structure.get(key) or (), kind)
+    _raise_gaps(gaps)
+
+
 def _nd_table(block: Any) -> tuple[np.ndarray, np.ndarray] | None:
     if not isinstance(block, Mapping):
         return None
     if "values" not in block:
         return None
+    _raise_gaps(_gaps(block))  # for a caller that did not check the whole structure
     values = np.asarray(block["values"], float).reshape(-1)
     if values.size == 0:
         return None
     grid = block.get("grid")
     if grid is None:
         grid = np.linspace(0.0, 1.0, values.size)
-    return np.asarray(grid, float).reshape(-1), values
+    return _apart(np.asarray(grid, float).reshape(-1)), values
 
 
 def resolve_nd_arc_table(block: Any, anchors: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray] | None:
@@ -61,13 +144,10 @@ def resolve_nd_arc_table(block: Any, anchors: Mapping[str, Any]) -> tuple[np.nda
 
 def _frac_along(start: tuple[np.ndarray, np.ndarray],
                 end: tuple[np.ndarray, np.ndarray] | None) -> tuple[np.ndarray, np.ndarray]:
-    g, v = start
-    fracs = np.empty(v.size, float)
-    for i, s in enumerate(v):
-        xs = [nd_arc_to_chord_frac(float(s))]
-        if end is not None:
-            xs.append(nd_arc_to_chord_frac(float(np.interp(float(g[i]), end[0], end[1]))))
-        fracs[i] = float(np.mean(xs))
+    """The chord fraction half way between two arc tables, at the rows of both (BG-286)."""
+    g = start[0] if end is None else np.unique(np.concatenate([start[0], end[0]]))
+    arcs = np.column_stack([np.interp(g, *table) for table in (start, end) if table is not None])
+    fracs = np.array([np.mean([nd_arc_to_chord_frac(float(s)) for s in row]) for row in arcs])
     return g, fracs
 
 
@@ -105,6 +185,38 @@ def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any]):
     if end is None:
         end = resolve_nd_arc_table(web.get("end_nd_arc"), anchors)
     return start, end
+
+
+def _refuse_part_web_layers(structure: Mapping[str, Any]) -> None:
+    """Refuse a layer that covers only part of its web (BG-290).
+
+    A layer on a web gives its ends on the web's own arc, 0 to 1 from foot to foot, through an
+    anchor in the web's ``anchors``. The reader places it on the whole web, so any other arcs
+    would give it material the file does not. Ends that name no anchor of the web are not read.
+
+    Raises
+    ------
+    ValueError
+        Naming the layers and the part of the web each covers.
+    """
+    webs = {str(web.get("name", "")): _anchors_by_name(web)
+            for web in structure.get("webs") or () if isinstance(web, Mapping)}
+    partial = []
+    for layer in structure.get("layers") or ():
+        anchors = webs.get(str(layer.get("web"))) if isinstance(layer, Mapping) and layer.get("web") else None
+        if not anchors:
+            continue
+        start, end = (resolve_nd_arc_table(layer.get(h), anchors) for h in ("start_nd_arc", "end_nd_arc"))
+        if start is None or end is None:
+            continue
+        a, b = (start[1], end[1]) if start[1].mean() <= end[1].mean() else (end[1], start[1])
+        if a.max() > _WHOLE_WEB or b.min() < 1.0 - _WHOLE_WEB:
+            partial.append(f"{layer.get('name', '')!r} on {layer['web']!r} (arc {a.max():g} to {b.min():g} at its narrowest)")
+    if partial:
+        raise ValueError(
+            "the reader places a web's layer on the whole web, and these cover only part of theirs: "
+            + ", ".join(partial) + "; give each the whole web, with the thickness that keeps its material, "
+            "or leave it out (BG-290)")
 
 
 def _span_extent(block: Mapping[str, Any]) -> tuple[float, float] | None:

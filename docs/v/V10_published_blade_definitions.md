@@ -32,6 +32,7 @@ check runs on the blades that give its quantity.
 | No cap where the file has none | At 49 span fractions from root to tip, a section outside the span of the file's cap layers has no cap wall | none | |
 | Outline at each aerofoil | At each aerofoil position, the section's outline in chord units against the file's points for that aerofoil, both ways: every file point from the outline, and every outline vertex from the file's polygon; and the sharpest turn of the outline at a vertex against the sharpest turn of the file's own points | $2.5\times10^{-3}$ of the chord; the file's turn plus 5 degrees | `OUTLINE_TOL`, `TURN_MARGIN_DEG` |
 | Thickness between aerofoils | At a quarter, half and three quarters of every bay between aerofoil positions, the section's peak $t/c$ against `rthick` carried onto the two aerofoils of the bay, (R3.21) | $10^{-3}$ | `RTHICK_TOL` |
+| Number of aerofoil points | The blade read with 161 and with 241 points a side: at 97 span fractions from 0.02 to 0.98, every layer's width on the walls' mid-line as a share of the loop. This is the kernel against itself (numerics), not against the file | $5\times10^{-4}$ of the loop, half a unit of the third decimal the files' arcs are written to | `ARC_DECIMALS_TOL` |
 
 The cap bound is not round-off. The kernel reads a cap window on the cap's
 mid-surface while the file gives it on the outer mould line, so the ends differ by

@@ -100,23 +100,53 @@ def _closed_mid_ring(airfoil_sdf, thickness: float, *, mid_depth: float | None =
     return mid
 
 
-def _trailing_vertex(pts: np.ndarray) -> int:
-    """Index of the ring's trailing-edge vertex, the farthest aft.
+def _trailing_vertex(pts: np.ndarray, pressure_corner: np.ndarray | None = None) -> int:
+    """Index of the ring's trailing-edge vertex: where the skin is split.
 
-    The two corners of a flat trailing edge square to the chord are equally far
-    aft, so round-off alone chose between them, one corner at one station and the
-    other at the next (BG-144). Of vertices that tie, this is the pressure-side one.
+    With ``pressure_corner``, the outline's own pressure-side trailing corner (the end of
+    an open outline's pressure side), it is the ring's vertex nearest that corner: on an
+    inward offset of a convex corner that is the corner's own offset, so the base between
+    the two corners is the suction side's whatever its shape and however finely it is
+    sampled (BG-301). The corners were once picked as the vertices equally far aft within
+    a round-off (BG-144); the mid ring's corners of an upright base can differ in ``x`` by
+    tens of micrometres on a finely sampled outline, and the base then went to the
+    pressure side, while a base that bulges aft was split inside it.
+
+    Without it (a closed outline) it is the furthest-aft vertex, the pressure-side one of
+    any that tie.
     """
+    if pressure_corner is not None:
+        c = np.asarray(pressure_corner, dtype=float).reshape(2)
+        return int(np.argmin(np.hypot(pts[:, 0] - c[0], pts[:, 1] - c[1])))
     x = pts[:, 0]
     aft = np.flatnonzero(x >= x.max() - DEFAULT_TOLERANCES.coincident_at(float(np.ptp(x))))
     return int(aft[np.argmin(pts[aft, 1])])
 
 
-def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _open_pressure_corner(airfoil_sdf) -> np.ndarray | None:
+    """The pressure side's trailing end of an outline whose two sides end apart, else ``None``.
+
+    An open outline's vertices run from the suction side's trailing end round the nose
+    to the pressure side's (``AirfoilSDF.trailing_edge`` is their mean): its base is the
+    gap between them, as the windIO reader reads it. A closed outline has no corner of
+    its own (``AirfoilSDF.open_trailing_edge`` is false).
+    """
+    verts = getattr(airfoil_sdf, "vertices", None)
+    if verts is None or not getattr(airfoil_sdf, "open_trailing_edge", False):
+        return None
+    v = np.asarray(verts, dtype=float)
+    if v.ndim != 2 or v.shape[0] < 3:
+        return None
+    return v[-1] if v[-1, 1] <= v[0, 1] else v[0]
+
+
+def split_closed_ring_ss_ps(ring: np.ndarray, pressure_corner: np.ndarray | None = None,
+                            ) -> tuple[np.ndarray, np.ndarray]:
     """Split a closed mid-ring into open SS (TE→LE) and PS (LE→TE) polylines.
 
-    On a flat trailing edge the split is at the pressure-side corner, so the
-    trailing face is on the suction side at every station.
+    On a blunt trailing edge the split is at the pressure-side corner, so the
+    trailing face is on the suction side at every station. ``pressure_corner`` is
+    the outline's own pressure-side trailing corner where it has one (BG-301).
     """
     pts = np.asarray(ring, dtype=float)
     if pts.shape[0] < 3:
@@ -125,7 +155,7 @@ def split_closed_ring_ss_ps(ring: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         pts = pts[:-1]
     n = int(pts.shape[0])
     i_le = int(np.argmin(pts[:, 0]))
-    i_te = _trailing_vertex(pts)
+    i_te = _trailing_vertex(pts, pressure_corner)
     if i_le == i_te:
         raise ValueError("Degenerate mid-ring: LE and TE indices coincide.")
 
@@ -257,7 +287,7 @@ class OuterSkin(SectionComponent):
         mid = _closed_mid_ring(self._af, self.thickness, mid_depth=self._mid_depth)
         if self.skin_side is None:
             return np.vstack([mid, mid[0:1]])
-        ss, ps = split_closed_ring_ss_ps(mid)
+        ss, ps = split_closed_ring_ss_ps(mid, _open_pressure_corner(self._af))
         return ss if self.skin_side == "suction_surface" else ps
 
     def __repr__(self):

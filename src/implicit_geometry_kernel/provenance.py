@@ -438,6 +438,11 @@ def emit_event(kind: str, where: str, message: str, **data: Any) -> None:
         sink.add(event)
 
 
+def events_captured() -> bool:
+    """Whether :func:`capture_events` is active: ask it before measuring something only an event needs."""
+    return bool(_SINKS.get())
+
+
 def blade_events(blade: Any) -> tuple[ProvenanceEvent, ...]:
     """The events met while a blade was read (for example a windIO pitch axis clipped)."""
     return tuple(getattr(blade, "_events", ()) or ())

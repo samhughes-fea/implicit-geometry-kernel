@@ -71,7 +71,10 @@ class AirfoilSDF:
             raise ValueError(
                 f"At least 3 vertices are required; got {len(verts)}."
             )
-        if np.allclose(verts[0], verts[-1]):
+        #: whether the two sides end apart (an open trailing edge, its base the gap between
+        #: the first and last vertex) rather than at one repeated closing point
+        self.open_trailing_edge = not np.allclose(verts[0], verts[-1])
+        if not self.open_trailing_edge:
             verts = verts[:-1]
         if len(verts) < 3:
             raise ValueError(
@@ -121,8 +124,6 @@ class AirfoilSDF:
         spacing = resolve_spacing(spacing, "AirfoilSDF.from_airfoil")
         c = 1.0 if chord is None else float(chord)
         verts = np.asarray(airfoil.contour_points(int(n), spacing=spacing), dtype=float) * c
-        if np.allclose(verts[0], verts[-1]):
-            verts = verts[:-1]
         return cls(verts, chord=c)
 
     @classmethod
@@ -147,8 +148,6 @@ class AirfoilSDF:
                 np.column_stack([xl[1:], yl[1:]]),
             ]
         ) * float(chord)
-        if np.allclose(verts[0], verts[-1]):
-            verts = verts[:-1]
         return cls(verts, chord=float(chord))
 
     @classmethod

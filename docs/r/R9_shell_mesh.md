@@ -1352,8 +1352,9 @@ t_{\text{region}} = \frac{\sum_{q < p} \ell_q + t\,\ell_p}{\sum_q \ell_q}
 of the region, and the extent's window and thickness are read there. What lies between
 two pieces (a cap between two skin panels) has no $t$ on the region. An extent's edge
 that falls inside a piece is no mesh line of the piece, so the elements it crosses take
-the layer at the covered share (R9.38). A layer given on a piece itself stands
-for that layer there: the region's extent of the same layer key is not added to it. A fibre
+the layer at the covered share (R9.38); with `mesh_lines="all"` a share within 1 % of none
+or all is none or all, as beside a line, and with `"span"` it is kept as it is.
+A layer given on a piece itself stands for that layer there: the region's extent of the same layer key is not added to it. A fibre
 rule that needs only the place's own frame (a direction) is read on a piece as anywhere; one
 that follows paths on its host (geodesic tows) is refused where the layer reaches a piece,
 because a path is not carried from one piece to the next. The

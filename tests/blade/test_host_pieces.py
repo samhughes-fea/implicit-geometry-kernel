@@ -74,6 +74,30 @@ def test_a_layer_on_part_of_the_cap_covers_that_part_of_the_pieces(split_cap, wi
     assert covered / whole == pytest.approx(window[1] - window[0], abs=0.03)  # R9.25
 
 
+def _shares(geo, mesh, item, windows, mesh_lines):
+    """The share element ``item`` takes of a layer on each of the cap's ``windows``."""
+    plies = [LayerExtent(f"ply {k}", CAP, w, 0.001, mesh_lines=mesh_lines) for k, w in enumerate(windows)]
+    got = assign_layer_extents(mesh, geo, plies)
+    found = dict(zip(got.layers[item], got.layer_shares[item]))
+    return np.array([found.get(e.name, 0.0) for e in plies])
+
+
+def test_a_layer_without_mesh_lines_keeps_its_exact_share_on_a_piece(split_cap):
+    """BG-257: a share within 1 % of none or all was rounded to it, which only a layer with mesh lines needs."""
+    geo, mesh, pieces = split_cap
+    edges = [float(t) for t in np.linspace(0.0005, 0.01, 20)]  # crossing the element at the cap's start
+    windows = [*((0.0, t) for t in edges), *((t, 1.0) for t in edges)]
+    span, lined = (_shares(geo, mesh, pieces[0], windows, how).reshape(2, -1) for how in ("span", "all"))
+    assert np.all(span > 0.0) and np.all(span < 1.0)
+    assert span.sum(axis=0) == pytest.approx(np.ones(len(edges)), abs=1e-12)
+    # The element's rows are straight, so equal steps of the edge change the share by equal amounts.
+    assert np.diff(span[0]) == pytest.approx(np.full(len(edges) - 1, span[0, 0]), abs=1e-9)
+    thin = span[0] <= 0.01
+    assert thin.any() and not thin.all()
+    assert np.all(lined[0, thin] == 0.0) and np.all(lined[1, thin] == 1.0)
+    assert lined[:, ~thin] == pytest.approx(span[:, ~thin], abs=1e-12)
+
+
 def test_a_direction_rule_on_the_cap_gives_its_pieces_the_angle_it_gives_them_hosted_on_the_piece(split_cap):
     geo, mesh, pieces = split_cap
     rule = AlongDirection((0.0, 0.0, 1.0), 0.3)

@@ -214,10 +214,11 @@ class LayerShareRate:
     the host, the other edge and the segments or the mesh held.
 
     The rates are those of the *covered* share, (R9.38) on the mesh, before any rounding.
-    ``assign_layer_extents`` rounds a share within 1 % of none or all where a layer's edge
-    stands on a mesh line near it and on the pieces of a region, and gives a whole layer or none for the other extents
-    with ``mesh_lines="all"``; :attr:`rounded` says where the reported share is not the
-    covered one.
+    For an extent with ``mesh_lines="all"``, ``assign_layer_extents`` rounds a share within
+    1 % of none or all where the edge stands on a mesh line near it and on the pieces of a
+    region, and gives a whole layer or none elsewhere; with ``mesh_lines="span"`` it never
+    rounds a share across the wall. :attr:`rounded` says where the reported share is not
+    the covered one.
 
     Attributes
     ----------

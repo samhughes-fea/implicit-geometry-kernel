@@ -239,6 +239,8 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-259](#bg-259) | A layer with `mesh_lines="span"` has its share rounded to none or all on the pieces of a split region | **Fixed** (#663) |
+| [BG-260](#bg-260) | The shell mesher stops where the trailing-edge bond's foot moves to just before the start of the skin loop | **Open** (#664) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5613,3 +5615,71 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-259
+
+**Symptom.** `mesh.assign_layer_extents` gives a layer with `mesh_lines="span"` the exact share of
+each element it covers (decision 0031), but not on the pieces of a region that a web's foot splits
+(R9.43). There a share of up to 1 % was reported as none and one of 99 % or more as all. On the
+gallery blade `2C-F-PA-0R` at `h=0.4`, a layer on the suction cap whose end moves in steps of 0.0005
+covers 0.0031, 0.0062, 0.0094 and 0.0125 of the first element, and the report gave 0, 0, 0 and
+0.0125 (#663).
+
+**Effect on results.** On such an element the layer's thickness is wrong by up to 1 % of the
+layer's own. The share also jumps by that much as the edge moves, so a difference of two results
+does not match `mesh.layer_share_rates`, which has the exact rate and marked the entry `rounded`.
+Layers that cover a whole region and layers with `mesh_lines="all"` are not affected, nor is a
+region that is not split.
+
+**Affected versions.** 0.9.19 (from #627, BG-239) and `main` after it, up to the fix. Before #627 a
+layer on a split region did not reach the pieces at all.
+
+**Reproduction.** The case in #663.
+
+**Root cause.** The 1 % rule is for a layer whose edge was to stand on a mesh line and is a hair
+off it (R9.36). The fix of BG-239 applied it to every layer on a piece, also to one that asks for
+no line.
+
+**Why the tests missed it.** The tests of BG-239 checked a layer over the whole region, and two
+part windows by their total area to 3 %, which a 1 % rounding of one element passes.
+
+**The same fault elsewhere.** The rule is used in three more places. Across the wall on an unsplit
+partition it is applied only to layers with mesh lines. Where a layer's or a wall's span window
+ends inside an element (R9.45, R9.46) it applies to every layer, as it should: a span end is a mesh
+row for both settings. The section cut (`layer_assignment`) does not round.
+
+**Fix.** A layer with `mesh_lines="span"` keeps its share across the wall on a piece as anywhere
+else. A layer with `"all"` is rounded there as before. No mesh and no stored reference value
+changes.
+
+**Test.** `tests/blade/test_host_pieces.py::test_a_layer_without_mesh_lines_keeps_its_exact_share_on_a_piece`
+(kind of check: equations): a
+layer and the rest of its region add up to the whole element, and equal steps of the edge change
+the share by equal amounts.
+
+**Status.** Fixed (closes #663).
+
+## BG-260
+
+**Symptom.** `shell_mesh` raises `PartitionMeshError: the skin loop's mesh lines change order or
+number` on a blade whose trailing edge goes from bonded to blunt along the span (#664).
+
+**Effect on results.** No mesh. It raises, so nothing wrong is returned.
+
+**Affected versions.** 0.9.19 and `main` after it (a4687e0c). Earlier versions not checked.
+
+**Reproduction.** The script in #664, a six-station blade of NACA sections with a round root, stops
+at z = 14 m with `h=1.0` and with `h=0.5`.
+
+**Evidence.** The first foot of the trailing-edge bond is on the start of the loop, $u = 0$, at every
+row up to z = 13.75 m, and just before it, $u = 0.99985$, at z = 14 m. The list of lines from the
+start of the loop then has it last in place of first. The other line the message names is only the
+next one in the list.
+
+**Root cause.** Not fully traced: the order of the lines is compared as a list that begins at
+$u = 0$, so a line that passes the start of the loop counts as out of order although the order
+round the ring is the same. BG-097 and BG-202 give the same message for other lines.
+
+**Fix.** None yet.
+
+**Status.** Open (#664).

@@ -866,7 +866,8 @@ def _covered_share(extent, nt: np.ndarray, nz: np.ndarray, zc: float) -> float:
 
 #: A share this close to none or all of an element's width is none or all of it,
 #: where a layer's edge stands on a mesh line near it: an edge drawn on a line and
-#: a hair off it makes no partial ply (R9.36).
+#: a hair off it makes no partial ply (R9.36). A layer with ``mesh_lines="span"``
+#: has no such line, and keeps its share across the wall as it is (BG-257).
 _WHOLE_SHARE = 1e-2
 
 
@@ -1165,7 +1166,7 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                 # A region's layer has no mesh line on a piece, so it is taken at its covered share.
                 if region or span or (e.name in moved and len(e_nt) >= 2):
                     share = _covered_share(e, e_nt, nz_ok, ze) if len(e_nt) >= 2 else float(e.contains(t_on, ze))
-                    if region or not span:
+                    if not span:
                         share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 else:
                     share = 1.0 if bool(e.contains(t_on, ze)) else 0.0
@@ -1188,10 +1189,12 @@ def assign_layer_extents(mesh, geo, extents: Sequence[Any]) -> LayerAssignment:
     is in or out), and the
     element carries the layer's thickness times that share: the element's
     areal mass and membrane stiffness then match a mesh with a line at the
-    edge, without the line (decision 0031). An extent with ``mesh_lines="all"``
+    edge, without the line (decision 0031). Its share across the wall is never
+    rounded, on the pieces of a region too. An extent with ``mesh_lines="all"``
     whose edge stands on another mesh line close to it
-    (``SkeletonLine.offset``) is shared out the same way, so its area is
-    kept to 1 % of an element's width at each edge. A span window's end that shares
+    (``SkeletonLine.offset``), or falls inside a piece of its region (R9.43),
+    is shared out the same way, but a share within 1 % of none or all is none
+    or all, so its area is kept to 1 % of an element's width at each edge. A span window's end that shares
     a mesh row near it lies inside the elements of one bay, which take the layer at
     the share of their span the window covers (R9.45). The covering extents are ordered
     by ``position`` (innermost first, ties in the order given). Rib and

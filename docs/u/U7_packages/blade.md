@@ -178,16 +178,27 @@ rule, or the reader departs from it, this is what they do.
 
 | Question | What windIO says | What the kernel does |
 |---|---|---|
-| Values between two rows of a table (chord, twist, thickness, arcs) | No rule. It names PCHIP for the aerofoil shapes only. | Straight lines. Other readers differ: WISDEM fits a PCHIP to every table, so the two agree at the rows and not between them. |
-| Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695), and the reader warns with the largest move, half a base. Pass `arc_convention="with_base"` for the schema's rule. |
+| Values between two rows of a table (chord, twist, pitch axis, reference axis, layer thickness, arcs) | No rule | Straight lines. Other readers differ: WISDEM fits a PCHIP to every table, so the two agree at the rows and not between them. `span_interp="pchip"` does that for the outer shape's tables; layers stay on straight lines. |
+| The aerofoil shape between two positions | PCHIP through the aerofoils | One bay at a time, between its two aerofoils, so that the thickness ratio follows `rthick` where the file has it. `rthick` itself is read through a PCHIP. `airfoil_morph="pchip", relative_thickness=None` puts one PCHIP through all the aerofoils, and is refused where they are too far apart for it unless `span_sampling="flag"` is given. |
+| Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695). The reader then warns with the largest move, half a base, unless the base is under a thousandth of the arc. Pass `arc_convention="with_base"` for the schema's rule. |
 | Where a width in metres starts on an open trailing edge | No rule | At the corner of its own side, whatever the convention (BG-226). |
-| Which counts where a web's arcs and its plane (`plane_intersection`) differ | The plane defines the arcs. | The arcs. `blade_from_windio` warns where the lean of the arcs' line differs from the plane's and another way of writing the arcs fits it three times better: from the pressure side's trailing edge, or with the twist's sign turned. It compares planes with `rotation` 0 over at least six rows, and leaves the reading alone. |
-| Whether a strip that starts at the trailing edge covers an open base too | Yes where its arc counts the base. Nothing for a width. | It does, on top of its width: the whole base on one side's strip with `trailing_edge="pinch"`, shared by the two with `"medial"`. A `clamp` event gives the area (BG-292, #702). |
-| A missing value in a thickness table | Not allowed | The layer stops beside it with its full thickness, and starts again after it. |
+| Which counts where a web's arcs and its plane (`plane_intersection`) differ | The plane defines the arcs. | The arcs. `blade_from_windio` warns where the lean of the arcs' line differs from the plane's and another way of writing the arcs fits it three times better: from the pressure side's trailing edge, or with the twist's sign turned. It compares planes with `rotation` 0 over at least six rows, says nothing where the choice of blend between aerofoils could explain the difference, and leaves the reading alone. |
+| Whether a strip that starts at the trailing edge covers an open base too | Yes where its arc counts the base. Nothing for a width. | It does, on top of its width: the whole base on one side's strip with `trailing_edge="pinch"`, shared by the two with `"medial"`. A `clamp` event gives the area (BG-292, #702); read it by placing the layers inside `capture_events()`. |
+| A layer on a web that covers only part of it | Allowed: the layer's arcs run from 0 to 1 along the web | Refused with a `ValueError` that names the layers and the part each covers (BG-290, #699), by `blade_from_windio` and `layer_extents_from_windio`. |
+| Where a web starts and stops along the span | Its arc tables | There too, but no further than its own layers have thickness (BG-142). |
+| How thick a wall is | Its layers say | The skin, cap and web layers added, cores left out; every web takes the thickest web's ([V8](../../v/V8_limitations.md)). The names decide which layers those are, unless `skin_id` and `cap_id` do. A wall with no such layer is a placeholder of 2.5 mm (skin), 5 mm (cap) or 4 mm (web); the reader warns only where a file with webs names no cap. |
+| A pitch axis within 5 % of the chord of either edge | Allowed | Moved to 5 %, with a `clamp` event. |
+| A missing value in a thickness table | Not allowed | The layer stops beside it with its full thickness, and starts again after it. The wall's own thickness falls to the placeholder between the rows on either side, with no warning (BG-306, #721). Fill the value in first. |
 | A span position given twice | Meant to be refused, but the schema's rule does not catch it | A step: both values are read, and the shell mesh has a row there (BG-273). |
 | Two rows closer together than the thickness, or the width in metres, that comes or goes between them | No rule | A step, not a taper (BG-273, BG-284). |
 
-Two of these are readings that another tool may make otherwise, so compare at the file's own rows when you
+A layer the reader cannot place (no thickness, no arcs, or a web the file does not have) is not an error:
+`layer_extents_from_windio` returns its name in `skipped`. A layer whose edge crosses from one panel of the
+section into the next between two span samples is a little narrow there; more samples (`zs`) shrink the loss
+(BG-289, #698). A windIO 1.x file, an aerofoil with no coordinates and a file with fewer than two aerofoil
+positions are refused.
+
+Most of these are readings that another tool may make otherwise, so compare at the file's own rows when you
 check the kernel against one. [V7](../../v/V7_manufactured_and_independent.md) does so with WISDEM on a
 made-up blade.
 

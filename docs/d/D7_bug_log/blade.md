@@ -250,6 +250,7 @@ entries are from a retired repo-root log.
 | [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
 | [BG-300](#bg-300) | Layer edges of a windIO file drift along a section whose trailing edge is closed | Fixed (#PRNUM) |
 | [BG-301](#bg-301) | A symmetric blunt base goes to the pressure side's wall when the aerofoil has many points | Open (#712) |
+| [BG-306](#bg-306) | A missing value in a windIO thickness table gives the wall a placeholder thickness | Open (#721) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5920,3 +5921,22 @@ change length by the base's height, and so does a layer that starts at the trail
 a strict expected failure.
 
 **Status.** Open (#712).
+
+## BG-306
+
+**Symptom.** Where a windIO layer's thickness table has a missing value (`null`), the wall the layer belongs to has its
+placeholder thickness (2.5 mm skin, 5 mm cap, 4 mm web) between the rows on either side, with no error and no warning
+(#721). With the value gone from one side's cap layer both caps are placeholders; with one gone from a cap's arcs, that
+side's is. The placed layers are right: they stop beside the gap (BG-227).
+
+**Evidence.** Made-up blade, mid-span: a skin of 5.0 mm in two layers is read as 2.5 mm with one value of the inner layer
+missing, and caps of 40 mm as 5 mm.
+
+**Root cause.** The layers of a wall are added row by row, so the sum is missing in both bays beside the gap, and
+`_gauge_law` takes the placeholder for a number that is not above zero.
+
+**Workaround.** Fill the value in. windIO does not allow a missing one.
+
+**Affected versions.** 0.9.19 and `main`; earlier ones not checked.
+
+**Status.** Open (#721). To be decided: refuse such a table by name, or read the wall as the layers are read.

@@ -6524,7 +6524,12 @@ over its own grid.
 **Fix.** `_web_start_end` reads a web's arc tables only on rows inside its span (its plane's, where
 it has one) and with layers (`end_webs_with_their_layers` writes the rows with layers under
 `ARC_ROWS_KEY`). Past the last good row the web holds that row's arcs, placed on each section.
-`web_span_extent` still reads the whole tables.
+`web_span_extent` still reads the whole tables. Holding the arcs keeps the feet at a constant share
+of the outline, not on a straight web: where the file's plane leans, the feet leave it steadily over
+that piece (on one published blade by up to about 0.2 m near a web's end, no more than the tables are
+off their plane on the part built before). Placing a web by its plane is the answer there; it is an
+option, not this fix. Checked against the files' planes at 1,601 span positions by the validation
+thread: no foot on the part built before moves.
 
 **Test.** `tests/blade/test_windio_web_placeholder_rows.py` (both cases: layers past the plane's last
 row, and layers fading over the last row), and the spar box case in `tests/blade/test_windio_spar_box.py`.

@@ -418,10 +418,10 @@ def windio_import_report(source: str | Path | Mapping[str, Any], *,
     return WindIOImportReport(shape.name, shape.version, arc, tuple(notes))
 
 
-def _oml_blade(shape: WindIOOuterShape):
+def _oml_blade(shape: WindIOOuterShape, **blend):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
 
-    return BladeGeometry(shape.stations, "0A-LC-0R", SKIN_FLOOR, **shape.span_tables(),
+    return BladeGeometry(shape.stations, "0A-LC-0R", SKIN_FLOOR, **{**shape.span_tables(), **blend},
                          twist_sense="nose_down", trailing_edge="pinch")
 
 
@@ -457,6 +457,29 @@ def _resolve_convention(arc_convention: str, structure, shape, oml) -> str:
         return found.convention
 
     return _check_convention(arc_convention)
+
+
+def _warn_where_webs_leave_their_planes(structure, shape, oml, arc_convention: str) -> None:
+    """Say where the file's web tables fit its web planes better in another reading; nothing is read differently."""
+    from implicit_geometry_kernel.blade.windio_planes import web_plane_evidence
+
+    if not any("plane_intersection" in a for a in structure.get("anchors") or ()):
+        return
+    smooth = _oml_blade(shape, airfoil_morph="pchip", relative_thickness=None, span_sampling="flag")
+    found = web_plane_evidence(structure, (oml, smooth), shape.z_of_s, arc_convention=arc_convention)
+    if found is None or not found.disagrees:
+        return
+    sign, side = found.best
+    how = [text for text, on in (("arc 0 is at the pressure side's trailing edge, not the suction side's", side == "pressure"),
+                                 ("the webs lean by the twist with its sign turned", sign < 0)) if on]
+    warnings.warn(
+        f"the web tables (nd_arc) and the web planes (plane_intersection) of {', '.join(map(repr, found.webs))} do not "
+        f"describe the same webs: the lean differs by {found.misfit[1, 'suction']:.2g} degrees rms over {found.rows} rows. "
+        f"These tables fit this file's planes better if {' and '.join(how)} ({found.misfit[found.best]:.2g} degrees). "
+        "That is inferred from the fit; the file does not say it, and its planes could be wrong instead. The webs are placed by the "
+        "tables, as windIO defines them",
+        UserWarning, stacklevel=4,
+    )
 
 
 # ----------------------------------------------------------------------------- gauges
@@ -786,6 +809,7 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     # and arcs the file gives as a width in metres (BG-139)
     oml = _oml_blade(shape)
     conv = _resolve_convention(arc_convention, structure, shape, oml)
+    _warn_where_webs_leave_their_planes(structure, shape, oml, conv)
     structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)
     if "materials" not in structure and doc.get("materials"):
         # cap_id="between_webs" tells a spar cap by its material (BG-208)

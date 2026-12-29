@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,918 lines, 449 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 22,045 lines, 453 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -832,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 917 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 898 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 922 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -870,3 +870,14 @@ Read windIO `structure` anchors into kernel chord fractions. Module, 405 lines, 
 | `web_positions_from_windio_structure` | function | LE→TE span-median chord fractions for `structure.webs`, or `None` if unusable. |
 | `web_position_table_from_windio_structure` | function | Span table `(z, values)` with `values` shape `(n, n_webs)`, LE→TE columns. |
 | `web_positions_fn_from_windio_structure` | function | `f(z) →` increasing chord fractions of webs whose span window covers `z`. |
+
+## `implicit_geometry_kernel.blade.windio_planes`
+
+Whether a windIO file's web tables and web planes describe the same webs. Module, 103 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `WebPlaneEvidence` | class | How far a windIO file's web tables lean from its web planes, as read and read otherwise. |
+| `WebPlaneEvidence.best` | property | The reading with the smallest misfit. |
+| `WebPlaneEvidence.disagrees` | property | Whether another reading fits the planes better than the tables as read, beyond rows and blend. |
+| `web_plane_evidence` | function | Compare the web tables of `structure` with its web planes on each of `blades`, the blends to allow for. |

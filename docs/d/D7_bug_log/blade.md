@@ -276,6 +276,17 @@ entries are from a retired repo-root log.
 | [BG-310](#bg-310) | An element of the trailing-edge closure keeps its wall whole where a cap starts inside it | **Open** (#726) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 | [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
+| [BG-293](#bg-293) | Layers thicker than the section's skin leave a hole and an overlap beside a cap end of the section solid, with no error | **Open** (#704) |
+| [BG-294](#bg-294) | A cap that ends on a web's face folds an element of the section solid | **Open** (#705) |
+| [BG-296](#bg-296) | A layered section solid moves a cap's end to a coordinate near 1e302 and is refused | **Open** (#706) |
+| [BG-297](#bg-297) | A layered section solid stops with an IndexError where every layer on a cap's run counts as the cap's | **Open** (#707) |
+| [BG-299](#bg-299) | A layered section solid cuts the inner skin at every step in core thickness, too soft in torsion, with no error | **Open** (#709) |
+| [BG-295](#bg-295) | A leaning web that crosses the end of a spar cap folds the section solid | **Open** (#715) |
+| [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
+| [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
+| [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
+| [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
+| [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6784,3 +6795,264 @@ sections of a blade whose caps start inside the first bay.
 wall out for its layers.
 
 **Status.** Open (#726).
+
+## BG-293
+
+**What.** `section_solid_mesh` with `extents` returned a mesh with a hole and an overlap beside each
+spar cap end, with no error, where the section's own skin is much thinner than the layers put on it.
+
+**Numbers.** A circle 4.6 m across, a skin of 0.5 mm, 80 mm layers. With an 80 mm cap: a hole of
+251 mm2 at each cap end and 1005 mm2 of overlap in all, with the layers' areas 0.05 % low. With a
+5 mm cap: 3773 mm2 of overlap, and the areas 0.3 % high. With a skin of 40 mm or more: none.
+
+**Cause.** Beside a cap the mesher takes the skin's depth from the section, not from the layers. The
+skin's last column stands square to the wall and the cap's end face is a slanted line placed for the
+thin skin. With thick layers on the skin the two lines cross.
+
+**Why the tests missed it.** Every element is the right way round, and the hole and the overlap
+nearly cancel in the areas. The region check leaves areas out when `extents` is given. The tests'
+layers were as thick as the section's walls or thinner.
+
+**The same fault elsewhere.** BG-296 and BG-297 come from the same rule and refuse the section.
+`layered_solid_mesh` takes no extents, so its cap ends and skins have one depth.
+
+**Affects.** Read back to 0.9.19 (run) and `main`; versions before 0.9.19 were not run. The wall is
+open for shear at the cap's ends, so torsion stiffness taken from such a mesh is far too low.
+
+**Check.** None yet: such a mesh is returned. A check that compares the elements' summed area with
+their union's is written and comes with the fix of BG-276.
+
+**Status.** Open (#704). The intended cure takes the skin's depth beside a cap from the layers.
+
+## BG-294
+
+**What.** A spar cap that ends exactly on a web's face folds an element of `section_solid_mesh`. Most
+such sections are refused. 0.9.19 returned one with no error.
+
+**Numbers.** NACA 2430, 3 m chord, `2D-F-LC-0R`, webs at 0.24 and 0.45, a 5 mm cap whose front end
+stands half a web thickness ahead of the web. With a 20 mm skin and a 20 mm web the folded mesh was
+returned. Five more pairs of skin and web between 20 and 40 mm were refused. With the end 0.45 of a
+web thickness ahead, all of them mesh.
+
+**Cause.** Not traced yet.
+
+**Why the tests missed it.** No test ends a cap on a web's face, and the element check asked at the
+Gauss points only (BG-249).
+
+**Affects.** 0.9.19, run. The corner check of BG-249 refuses the returned mesh.
+
+**Status.** Open (#705).
+
+## BG-296
+
+**What.** Some refusals of `section_solid_mesh` with `extents` name an element at a coordinate near
+1e302. The mesher had moved a cap's end there, so the section was refused for the mesher's fault.
+
+**Cause.** `_fit_faces` moves a cap's end face to the depth of the skin layers along the face's own
+line. Where those layers are thicker than the section's skin and cap together, the length left on the
+line is zero or negative, and the step is divided by the smallest number allowed.
+
+**Why the tests missed it.** No test puts layers thicker than the section's whole wall beside a cap.
+
+**Affects.** 0.9.19 and `main`, run. No mesh is returned. Same rule as BG-293.
+
+**Status.** Open (#706).
+
+## BG-297
+
+**What.** `section_solid_mesh` with `extents` stops with `IndexError: list index out of range` where
+every layer on a spar cap's run is taken for the cap's own.
+
+**Cause.** A layer more than half deeper than the section's skin counts as the cap's. Between the end
+of the cap's run and the cap's end face only the skin's layers are kept. With a thin section skin
+none is left, and the node records look for a layer that is not there.
+
+**Why the tests missed it.** As for BG-296.
+
+**Affects.** 0.9.19 and `main`, run. No mesh is returned. Same rule as BG-293.
+
+**Status.** Open (#707).
+
+## BG-299
+
+**What.** `section_solid_mesh` with `extents` ends the inner skin square at every step in the
+thickness of the layer under it, with no error. The skin is given as one unbroken layer.
+
+**Numbers.** NACA 0030, 3 m chord, a 2 mm inner skin on every run over 30 mm of foam, a 3 mm cap and
+30 mm of foam: the inner skin's elements are in 4 pieces that share no node. On a made-up box 4 m by
+1 m, a separate warping solution gives a torsion stiffness 0.975 to 0.926 of the closed form for thin
+walls with foam of G = 50 MPa, and 1.000 to 1.005 with the skin joined down the step. With no step it
+gives 1.004.
+
+**Cause.** The layers are stacked on each column's normal and a layer's end is a blunt face on that
+normal (decision 0050 rule 7). The layers above the end step with it, and nothing joins their two
+parts.
+
+**Why the tests missed it.** Every layer has its right area and the mesh conforms. No test asks
+whether a layer given as one piece is meshed as one piece.
+
+**The same fault elsewhere.** A web's layers are built by the same rule (R14 Section 3.7). The shell
+mesh has one mid-surface and is not affected.
+
+**Affects.** 0.9.19 and `main`, run. Torsion stiffness, and warping shear, from any layered section
+mesh with a step under an inner skin. Axial and bending stiffness do not need the skin joined.
+
+**Status.** Open (#709). R14 Limit 14 says that such a mesh is not a reference for torsion.
+
+## BG-295
+
+**What.** Where a leaning web meets the end of a spar cap, `section_solid_mesh` puts the two sides of
+the web's end in the wrong order. The section is refused; it should build.
+
+**Numbers.** NACA 2430, 3 m chord, `2D-F-LC-0R`, 2.5 mm skin, 5 mm cap, a 20 mm web that leans by 0.99
+of its thickness, the cap's end 0.055 of a web thickness past the web's middle: one element inside
+out. Without the check the web's area is 1.23 times the section's own.
+
+**Cause.** One side of the web lands on the cap and the other beside it, and the two feet come out
+crossed. The line of code is not traced yet.
+
+**Why the tests missed it.** The tests' webs stand upright or away from the cap's end.
+
+**Affects.** 0.9.19 and `main`, run. No mesh is returned.
+
+**Status.** Open (#715).
+
+## BG-302
+
+**What.** `section_solid_mesh` with `extents` returned a mesh in which one layer had taken the place of
+another over a whole wall, with no error.
+
+**Numbers.** NACA 4430, 3 m chord, a cap of 5 mm with a 50 mm layer on it that runs 2 mm onto the
+front skin, which carries 15 mm of another layer. On that skin the mesh held 52211 mm2 of the cap's
+layer where 100 was given, and none of the skin's own, where 16245 was given.
+
+**Cause.** `_fit_faces` starts a cap's end face at the depth of the layers beside it, along the face's
+own line. Its step is divided by the length left on that line, which is zero or negative where the
+section's cap is thinner than the layers. The face lands on the far side of the section and
+`_snap_edges` then moves every layer edge in between to it. BG-296 divides by the same number.
+
+**Why the tests missed it.** The elements tile the wall, so none is inside out or over another. The
+region check leaves areas out when `extents` is given. The tests' caps were as thick as their layers.
+
+**The same fault elsewhere.** `layered_solid_mesh` takes no extents and moves no cap face.
+
+**Affects.** 0.9.19 and `main`, run. Every stiffness, mass and stress from such a mesh is wrong.
+
+**Check.** None yet: such a mesh is returned. A check that compares each layer's area on each run with
+the area it was given is written and comes with the fix of BG-276.
+
+**Status.** Open (#716).
+
+## BG-303
+
+**What.** Where a spar cap runs on a little past a web, `section_solid_mesh` moves the web's side to the
+cap's end corner. The web comes out too large, with no error.
+
+**Numbers.** NACA 2430, 3 m chord, `2D-F-LC-0R`, 2.5 mm skin, 5 mm cap, a 20 mm web that leans by 0.78
+of its thickness: 0.8 % too large with the cap's end 1.3 mm past the web's middle, 2.0 % at 1.8 mm,
+right at 1.0 mm and at 2.3 mm. The size of the elements does not matter. An upright web does it too: between
+flat walls 0.9 m apart, with the same gauges, a cap that ends 0.1 mm past the web's rear face makes the web
+0.5 % too large, and at 0.3 and 0.5 mm the elements also overlap by about 1 mm². From 1 mm on it is right.
+
+**Cause.** The web's side meets the wall beside the cap end face's inner corner, on the face or on the
+cap's inner face. The mesh
+has a column at the corner only, and the web's side is put on it.
+
+**Why the tests missed it.** The region check allows 2 % of a region's area, and no test compares a
+web beside a cap's end with the section more closely.
+
+**In the 3D span mesh.** `layered_solid_mesh` puts the web's side on the same corner at every station, with no
+error. On the leaning web above, meshed over 0.5 m of a straight blade, the web's volume is up to 2.0 % too
+large, for a cap's end within about a millimetre of the place where the web's side meets it. It needs its own
+cure: a side that is on the end face at one station only has no partner at the next. This part stays open when
+the section mesh is cured.
+
+**Affects.** 0.9.19 and `main`, run. The area and shear stiffness of a web beside a cap's end.
+
+**Check.** None. The elements do not lie over each other and no layer moves, so the checks written for
+BG-293 and BG-302 do not see it either.
+
+**Status.** Open in `section_solid_mesh` and open in `layered_solid_mesh` (#717).
+
+## BG-305
+
+**What.** `section_solid_mesh` with `extents` turns a blunt trailing edge into a point past the blade, or
+ends the section short, with no error, where the skin gauge is deeper than the base is high and the
+layers are thinner than the gauge.
+
+**Numbers.** An 18 % section of 4 m chord with a 40 mm base and 17 mm of layers. With a gauge of 6.5 to
+30 mm the mesh is 4000 mm long. With 60 mm it is 4095 mm long and the layers have 1.2 % too much area.
+An 80 mm base with a gauge of 100 mm gives 4195 mm and 3.6 %. The largest gauge that was right was 0.75
+of a 40 mm base, and the smallest that was wrong 0.81 of an 80 mm base on a cambered section. Up to half
+the base's height the two walls stand side by side in it, and there is no such fault.
+
+**Cause.** The section's mid-line lies half a gauge inside the outline, and with such a gauge the two
+walls' mid-lines meet in a point, with no part for the base. The mesher looks for the base only where
+the layers close the edge, and thin layers do not. It then sets the edge's outer corner where the two
+walls' outer lines would meet, which is past the base.
+
+**Why it is not refused at the start.** The gauge is a sound one for the section itself, whose walls fill
+the edge, and without `extents` it meshes with the base in place. Nothing compares the gauge with what
+the layers add up to.
+
+**Why the tests missed it.** The tests' layers are the section's own thickness or close to it, and the
+region check leaves areas out when `extents` is given.
+
+**The same fault elsewhere.** `layered_solid_mesh` takes no extents and is not affected.
+
+**Affects.** 0.9.19 and `main`, run. Mass and stiffness, edgewise most of all.
+
+**Check.** None yet: such a mesh is returned. The layer area check of BG-302 refuses it.
+
+**Status.** Open (#718).
+
+## BG-276
+
+**What.** Where a web stands inside a spar cap's width, `section_solid_mesh` with `extents` gives the web
+some of the cap's ground, with no error. The cap's layers end on both faces of the web, or the web's
+elements and the cap's fill the same ground twice.
+
+**Numbers.** NACA 2418, 1 m chord, 8 mm caps from 0.18 to 0.48 of the chord, two webs of 18 mm: each cap
+has 2117 mm2 of the 2418 mm2 its thickness and length give, 12 % short.
+
+**Cause.** The section's cap stops at the faces of a web that passes through it, and the mesher ends a
+layer given on the cap there too. A layer given as an extent should cover its whole window.
+
+**Why the tests missed it.** Every layered test has webs 2 mm thick, or on the caps' ends, and the region
+check leaves areas out when `extents` is given.
+
+**The same fault elsewhere.** `layered_solid_mesh` takes one stack per wall from the section itself, and
+there the cap is parted by design.
+
+**Affects.** Meshes with extents in 0.9.18, 0.9.19 and `main`, run. Thin webs lose little.
+
+**Check.** None yet: such a mesh is returned.
+
+**Status.** Open (#682). The fix is written and is to follow.
+
+## BG-319
+
+**What.** With `trailing_edge="pinch"`, `section_solid_mesh` runs past the two corners of a wide blunt base
+where the two skins share the base, as where it bulges aft. No column of the mesh stands at the corners.
+
+**Numbers.** A section 30 % thick, 1 m chord at the blade's end, with a base of 10 % of the chord that bulges by 2 %: the
+trailing skins are 13 mm2 short of 4262 and 9 of 4121. Smaller elements do not remove it.
+
+**With layers.** Layers that add up to the section's own wall are as short, with no error (0.9.18 and 0.9.19). Layers
+three times as deep are refused at 20 mm elements, because an element at the missing corner turns inside out. At
+50 mm 0.9.18 refuses them and 0.9.19 returns the mesh.
+
+**Cause.** The mesher breaks a skin's curve at a base's corner only where the skin ends with the base's whole
+mid-line as one edge. A base in two parts is not found, and the curve rounds the corner off.
+
+**Why the tests missed it.** The bases of the made-up sections are straight, and there one skin has the whole
+base. The region check allows 2 % of a skin.
+
+**The same fault elsewhere.** The shell mesh has a column within 1 mm of each corner. The medial closing gives
+the base a wall of its own.
+
+**Affects.** 0.9.18, 0.9.19 and `main`, run, with one layer or several. 0.9.15 and 0.9.17 refuse the section.
+
+**Check.** None yet: such a mesh is returned.
+
+**Status.** Open (#734). The fix is written and is to follow.

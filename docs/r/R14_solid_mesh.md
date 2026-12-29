@@ -638,6 +638,20 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     than the wall's thickness, elements finer than the wall fold at the bend and the mesh is
     refused, because the normals the columns stand on cross before the inner face (BG-249). Elements as large as the
     wall is thick have no column in the bend and are right.
+13. **Layers that do not fit the section's own walls.** With layers (Section 3.7), four faults return a
+    wrong mesh with no error, and `section_solid_mesh` does not check for them yet. A web that stands
+    inside a cap's width can take the cap's ground, or fill it a second time (BG-276). Layers that are
+    thicker than the section's own skin leave a hole and an overlap beside a cap's end (BG-293), and
+    layers much thicker than its cap can put one layer in place of another over a whole wall (BG-302).
+    Layers thinner than a skin gauge that is deeper than a blunt trailing edge turn that edge into a
+    point past the blade (BG-305); a gauge of up to half the base's height, where the two walls stand
+    side by side in the base, is safe. Give the section the skin and cap thickness its layers add up to,
+    and compare each layer's area with its width times its thickness.
+14. **No reference for torsion where a core's thickness steps.** With layers (Section 3.7), an
+    inner skin that runs on over a step (foam to spar cap, foam to reinforcement) ends square on
+    both sides of it, and where the step is higher than the skin its two parts share no node. The
+    shear in it has to cross the core, so torsion stiffness taken from the mesh is too low: by 3
+    to 8 % on a made-up box with soft foam (BG-299). A blade's cloth runs down the step.
 
 ## 7. Verification
 

@@ -214,7 +214,7 @@ def test_a_base_two_pinched_skins_share_keeps_its_corners_bg319(h, layers):
     assert np.all(mesh.min_jacobians() > 0.0)
     areas, section = mesh.region_areas(), _walls(cut)
     for name in ("skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge"):
-        assert areas[name] == pytest.approx(section[name], abs=1.2 * AREA)      # chords of the curved sides, 1.1 mm2 at 50 mm
+        assert areas[name] == pytest.approx(section[name], abs=1.2 * AREA)      # R14.3: chords of the curved sides, 1.1 mm2 at 50 mm
 
 
 def test_base_face_finds_the_corners_and_the_last_disc():

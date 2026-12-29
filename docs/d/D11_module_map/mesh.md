@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-68 modules, 24,904 lines, 293 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 25,019 lines, 294 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -317,7 +317,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,572 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,573 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -424,7 +424,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.partition_shares`
 
-The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 480 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
+The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 585 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -498,7 +498,7 @@ How fast each element's layer shares change with the edges of the layers (R9.47)
 
 ## `implicit_geometry_kernel.mesh.shell.shell_mesh`
 
-The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 188 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
+The blade's conforming shell mesh: quads on the skin and webs, polygons on ribs and the tip. Module, 184 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/shell_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -539,11 +539,12 @@ A strip's columns faired along the span. Module, 153 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.mesh.shell.span_walls`
 
-The wall of an element that a span window's end lies inside (R9.46). Module, 111 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_walls.py).
+The wall of an element that a span window's end lies inside (R9.46). Module, 124 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/span_walls.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `with_span_shared_walls` | function | `mesh` with the wall of every element a window's end lies inside taken at the covered share (R9.46). |
+| `SpanEnds` | class | The ends of the bands' span windows that share a mesh row, and the wall of an element beside one (R9.46). |
+| `SpanEnds.wall` | method | `wall`, read on partition `name` at `z`, as `element` has it. |
 
 ## `implicit_geometry_kernel.mesh.shell.spanwise`
 

@@ -60,9 +60,9 @@ def resolve_workers(workers: int | None) -> int:
 
 
 def shell_graph_at(geo, z: float):
-    """The wall graph at ``z``, prefetched if a pool built it."""
+    """The wall graph at ``z``; inside a :class:`ParallelCuts` each is built once, by a pool or here."""
     cache = getattr(geo, "_shell_graph_prefetch", None)
-    if cache:
+    if cache is not None:
         key = geo._cut_key(z) if hasattr(geo, "_cut_key") else round(float(z), 9)
         hit = cache.get(key)
         if hit is not None:
@@ -76,16 +76,21 @@ def shell_graph_at(geo, z: float):
                     emit_event(e.kind, e.where, e.message, **dict(e.data))
                 cache[key] = (graph, ())
             return graph
+        graph = geo.section_at(z).shell_graph(include_solids=False)
+        cache[key] = (graph, ())
+        return graph
     return geo.section_at(z).shell_graph(include_solids=False)
 
 
 class ParallelCuts:
-    """A process pool that prefetches shell graphs onto ``geo`` for one meshing call.
+    """The shell graphs of one meshing call, kept on ``geo``, and a process pool that prefetches them.
 
-    Use as a context manager; on exit the pool is shut down and the prefetched
-    graphs are dropped, so nothing outlives the call. With one worker, or a
-    blade that does not pickle (a callable law defined in a script, say), it
-    does nothing and the mesher builds every cut itself.
+    Use as a context manager; on exit the pool is shut down and the graphs are
+    dropped, so nothing outlives the call. A mesh reads the same station many
+    times, more stations than the blade keeps cuts of, so each graph is kept
+    from its first use. With one worker, or a blade that does not pickle (a
+    callable law defined in a script, say), there is no pool and the mesher
+    builds every cut itself.
     """
 
     def __init__(self, geo, workers: int | None) -> None:
@@ -115,8 +120,9 @@ class ParallelCuts:
                     initializer=_init_worker,
                     initargs=(blob,),
                 )
-                self.geo.__dict__.setdefault("_shell_graph_prefetch", {})
-                self.geo.__dict__["_parallel_cuts"] = self
+        if hasattr(self.geo, "_cut_key"):
+            self.geo.__dict__.setdefault("_shell_graph_prefetch", {})
+            self.geo.__dict__["_parallel_cuts"] = self
         return self
 
     def __exit__(self, *exc) -> None:

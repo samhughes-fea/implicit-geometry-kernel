@@ -1288,10 +1288,14 @@ elements on a curved skin (Section 3.19): on a blade whose caps run 36 mm past a
 foot, at $h$ = 0.5 m, each cap's volume is within 0.03 % of the section's times the span,
 where 5.6 % of it was skin.
 
-**Bays where the layout changes.** Where the two rows of a bay do not have the same
-partitions, the layout changes inside the bay: a web has dropped out and the caps are
-laid anew. The partitions at the root row are then not the bay's, and (R9.42) on the
-two rows does not hold. Every skin element of such a bay is cut at levels of the span
+**Bays where the layout changes.** Where the partitions at the two rows of a bay
+and half-way between them are not all the same, the layout changes inside the bay: a web
+has dropped out and the caps are laid anew. The rows alone do not tell: a layout can change
+just before a row and be back on it (BG-281). Nor do the names: a partition can keep its
+name where its width jumps. So the layout also changes where a partition half-way is not as
+wide as the mean of its widths on the rows, by more than the fidelity tolerance times the
+loop. The partitions at the root row are then not the bay's,
+and (R9.42) on the two rows does not hold. Every skin element of such a bay is cut at levels of the span
 instead: eight equal steps from a solve tolerance past the root row to one short of the
 tip row (a row where a member ends still has it, Section 3.9), and the span positions
 of any nodes inside the bay. At a level $z_l$ the element covers the arc
@@ -1310,7 +1314,7 @@ read from the element's own first point at each level, so a loop whose start mov
 between two levels (a trailing-edge closure that ends) moves nothing. Between two
 levels that do not have the same partitions each level's partitions, and the element
 as it stands there, are held to halfway; the step where the layout changes is first
-halved ten times, so that halfway stands for 1/8192 of the bay. A share under the fidelity tolerance, $10^{-3}$, is the
+halved six times, so that halfway stands for 1/1024 of the bay. A share under the fidelity tolerance, $10^{-3}$, is the
 chord error of a straight mesh line beside a partition's edge and is none. A partition that is not in the section at the
 element's owning station gives its wall from the first level of the bay that has it.
 On the gallery layout whose third web drops out, at $h$ = 0.12 m, the bay where the
@@ -1323,12 +1327,17 @@ jumps inside the bay, so the edges on the element's rows do not say where the la
 At each level the layer holds $[a^q_0 + t_0 (a^q_1 - a^q_0),\; a^q_0 + t_1 (a^q_1 - a^q_0)]$ of partition
 $q$, with its window $[t_0, t_1]$ read at the level, through (R9.43) where its host is in pieces; its
 covered share of the element's part on $q$ is its area over $q$'s. A section whose list of caps
-itself flips within millimetres of span (BG-241) is still carried as cut. In a bay
-whose rows have the same partitions an element with a count change's inside node stays
-wholly its own partition's, as before.
+itself flips within millimetres of span (BG-241) is still carried as cut.
 
-An element with a node inside a bay, or in a bay where its own partition is not in both
-sections, is wholly its own partition's, as are web, rib and tip elements. An edge that
+**Elements of a count change.** In a bay with one layout an element with a node between the
+rows is measured in the same way, at the two rows and at the span positions of the bay's inside nodes
+(BG-281). In both kinds of bay a foot is looked for only on the part of the loop that runs the way the element does
+(BG-304):
+near a thin tip the skin nearest a point inside an edge can be the other side's. Which turn of the loop a
+partition's edge is read on is chosen by its place as a part of each level's own loop, because the loop
+of a tip can halve inside one bay.
+
+Web, rib and tip elements are wholly their own partition's. An edge that
 crosses the loop's start, or ends on it, is measured round the loop. `ShellMesh.partition_shares` records the shares, and is empty where no
 element covers a second partition; such a mesh is unchanged.
 
@@ -1338,9 +1347,11 @@ centroids samples such an element at its own centroid on its partition's patch; 
 corners stay on the partition, so the element integrates the partition's part of it.
 
 A wall whose layers are not one thickness each cannot be stacked with another: the trailing-edge
-closure's wall names both bonded skins and has one thickness. An element that covers such a wall,
-or is the closure's and covers another, keeps its own wall whole, and a `fallback` event gives
-their number and the largest share left out.
+closure's wall names both bonded skins and has one thickness. An element that covers part of such a
+wall takes its own partition's wall for that part and keeps its other shares (BG-282); the closure's own
+elements keep their wall whole. A `fallback` event gives the number of these elements and the largest
+share left out.
+
 ### 3.24 The two kinds of transition compared
 
 Every gallery layout at $h$ = 0.12 m on the 12 m blade, with the three-to-one quad
@@ -1472,7 +1483,11 @@ t = \sigma_z\,t^- + (1 - \sigma_z)\,t^+ ,
 
 applied as a change to the wall the element has: by $(1-\sigma_z)(t^+ - t^-)$ where its
 owning row is inboard of the end, and by $-\sigma_z(t^+ - t^-)$ where it is outboard. The
-eccentricity and the wall's own layer thicknesses move the same way. A wall with no step
+eccentricity and the wall's own layer thicknesses move the same way. The
+end is looked for in the element's bay: an element of a count change that lies on one side
+of it has $\sigma_z$ 0 or 1. Where a web's foot splits a cap at the end and not on the row,
+each piece has the step of the cap, and an element that covers several partitions
+(Section 3.23) takes each one's wall this way before they are mixed (BG-291). A wall with no step
 at the end is not changed, so a wall that only tapers keeps the value at its owning row.
 The wall and the layers of an element then agree, for an end just before the row and
 just past it (BG-242).
@@ -1613,7 +1628,7 @@ the mesh. The report keeps the step apart from the lean between the edges: `step
 | (R9.47) | `mesh.layer_share_rates` (`mesh.shell.share_rates._edge_rates`); `SectionJet.layer_share_rates` (`blade.cut_layers._cut_layer_share_rates`) |
 | (R9.38) | `mesh.shell.fields._covered_share`, `_clip` |
 | (R9.45) | `mesh.shell.fields._span_share`, `_row_reach` |
-| (R9.46) | `mesh.shell.span_walls.with_span_shared_walls` |
+| (R9.46) | `mesh.shell.span_walls.SpanEnds`, `mesh.shell.partition_shares.with_shared_walls` |
 | (R9.48) | `mesh.quality.classes.element_classes`, `class_quality`, `class_failures` |
 | (R9.49) | `mesh.quality.classes.lean_beyond_outline` |
 | (R9.50) | `mesh.quality.classes.outline_step` |

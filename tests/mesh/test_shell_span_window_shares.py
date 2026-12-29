@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from implicit_geometry_kernel.blade.hosts import region_of
 from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.shell.fields import assign_layer_extents
 from implicit_geometry_kernel.structure import LayerExtent
@@ -54,9 +55,10 @@ def test_a_window_end_beside_a_row_gives_the_bay_its_covered_share_and_no_stradd
         share = sum(got.layer_shares[i])
         if z0 >= lo - 1e-9 and z1 <= hi + 1e-9 and z1 - z0 > 1e-9:
             # An element of the bay the end lies in: the share of its own span the window covers.
-            own = (min(z1, window[1]) - max(z0, window[0])) / (z1 - z0)
+            # An element of a count change can lie wholly on one side of the end.
+            own = max(min(z1, window[1]) - max(z0, window[0]), 0.0) / (z1 - z0)
             assert share == pytest.approx(own, abs=1e-9)
-            assert got.layer_thicknesses[i] == pytest.approx((0.001 * own,), abs=1e-12)
+            assert got.layer_thicknesses[i] == pytest.approx((0.001 * own,) if own else (), abs=1e-12)
         elif z1 <= lo + 1e-9 or z0 >= hi - 1e-9:
             assert share == pytest.approx(1.0 if window[0] - 1e-9 <= 0.5 * (z0 + z1) <= window[1] + 1e-9 else 0.0, abs=1e-12)
 
@@ -82,17 +84,44 @@ def _stepped(end):
 
 
 @pytest.mark.parametrize("gap", [GAP, -GAP, 0.0, 3e-10])
-def test_the_wall_and_the_plies_agree_where_the_blades_own_thickness_steps_at_the_end(hosts, gap):
+@pytest.mark.parametrize("on_caps", [True, False])
+def test_the_wall_and_the_plies_agree_where_the_blades_own_thickness_steps_at_the_end(hosts, gap, on_caps):
     # BG-242 (R9.46): the wall follows the same covered share as the ply, for an end just
     # past the rib's row, just before it, on it, and past it by less than a section cut's step.
     end = RIB + gap
     stepped = _stepped(end)
-    skins = [host for host in hosts if host.startswith("skin")]
-    mesh, got, _hosts = _plies(stepped, skins, (0.0, end))
-    on = [i for i, p in enumerate(mesh.partition) if p in skins]
+    # The thicker skin runs on under the caps. A ply on every host is that skin, so it is the wall's step in
+    # every element. A ply on the skins alone is not under a cap, so an element that covers a little of a cap
+    # (R9.42) has the ply on the rest of it only.
+    under = [host for host in hosts if on_caps or host.startswith("skin")]
+    mesh, got, _hosts = _plies(stepped, under, (0.0, end))
+    on = [i for i, p in enumerate(mesh.partition) if p in under]
     plies = np.array([sum(got.layer_thicknesses[i]) for i in on])
     wall = np.asarray(mesh.thickness, float)[on]
-    assert np.max(np.abs(wall - 0.0024 - plies)) < 1e-12
-    partial = int(np.sum((plies > 1e-12) & (plies < 0.001 - 1e-12)))
-    assert (partial > 0) == (abs(gap) == GAP)
+    covered = np.array([sum(s for name, s in mesh.partition_shares[i] if {name, region_of(name)} & set(under))
+                        for i in on])
+    assert np.max(np.abs((wall - 0.0024) * covered - plies)) < 1e-12
+    assert np.min(covered) > 1.0 - 1e-12 if on_caps else np.min(covered) < 0.99
+    partial = (wall - 0.0024 > 1e-12) & (wall - 0.0024 < 0.001 - 1e-12)
+    assert partial.any() == (abs(gap) == GAP)
     assert not got.straddles.any()
+
+
+def test_every_element_of_the_bay_has_the_wall_of_its_own_side_of_the_end(hosts):
+    """The wall is that of the element's own span, not of the row that owns it (a numerics check).
+
+    Beside a rib the bay's columns can change count, so some elements start inside the bay past the end;
+    and past the last rib a web's foot splits a cap at the end and not on the row.
+    """
+    past = 0
+    for end in (3.0 + GAP, RIB + GAP, 9.0 + GAP):
+        mesh, got, _hosts = _plies(_stepped(end), hosts, (0.0, end), "span")
+        rows = list(mesh.stations)
+        z = np.asarray(mesh.nodes, float)[:, 2]
+        bay = [i for i, p in enumerate(mesh.partition) if p in hosts and mesh.surface[i] == "skin"
+               and rows[int(mesh.bay[i])] < end < rows[int(mesh.bay[i]) + 1]]
+        assert bay
+        past += sum(z[list(mesh.elements[i])].min() > end for i in bay)
+        for i in bay:
+            assert mesh.thickness[i] - 0.0024 == pytest.approx(sum(got.layer_thicknesses[i]), abs=1e-12)
+    assert past

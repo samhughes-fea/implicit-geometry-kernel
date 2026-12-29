@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,631 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 21,674 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -355,13 +355,13 @@ Span tables and airfoil morph helpers for BladeGeometry. Module, 700 lines, [sou
 
 ## `implicit_geometry_kernel.blade.loft.parallel_cuts`
 
-Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 157 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
+Station cuts built in worker processes for the shell mesher (plan P1e, issue #334). Module, 163 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/parallel_cuts.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `resolve_workers` | function | Worker count: `None` or `1` serial, `-1` every core, otherwise the number given. |
-| `shell_graph_at` | function | The wall graph at `z`, prefetched if a pool built it. |
-| `ParallelCuts` | class | A process pool that prefetches shell graphs onto `geo` for one meshing call. |
+| `shell_graph_at` | function | The wall graph at `z`; inside a `ParallelCuts` each is built once, by a pool or here. |
+| `ParallelCuts` | class | The shell graphs of one meshing call, kept on `geo`, and a process pool that prefetches them. |
 | `ParallelCuts.prefetch` | method | Build the graphs at `zs` that are not cached yet, spread over the pool. |
 | `prefetch_shell_graphs` | function | Prefetch the graphs at `zs` if a `ParallelCuts` pool is active on `geo`. |
 
@@ -782,7 +782,7 @@ Geodesic tows round the skin loop: a band of tows marched along the span (decisi
 
 ## `implicit_geometry_kernel.blade.trailing_edge`
 
-Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 789 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
+Trailing-edge measures of a section (decision 0030, plan TE1, R6 Section 3.9). Module, 826 lines, [source](../../../src/implicit_geometry_kernel/blade/trailing_edge.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -1145,6 +1145,7 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
     bays = _Bays(mesh, geo)
     in_bay = tuple(getattr(mesh, "bay", ()))
     on_loop = tuple(getattr(mesh, "node_host", ()))
+    arcs = np.asarray(getattr(mesh, "node_arc", ()), float)
     for i, part in enumerate(mesh.partition):
         # An element beside a strip too narrow for elements of its own covers the strip,
         # and takes the layers of the strip's partition at the strip's share of it (R9.42).
@@ -1155,7 +1156,7 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
         nz = nodes[conn, 2]
         bay = int(in_bay[i]) if len(in_bay) == len(mesh.elements) else -1
         # the element cut at the levels of its bay, where the bay's layout changes and it is on the skin loop
-        slabs = bays.slabs(bay, nodes[conn]) if (
+        slabs = bays.slabs(bay, nodes[conn], arcs[conn]) if (
             0 <= bay < bays.stations.size - 1 and mesh.surface[i] == "skin" and all(k < len(on_loop) and on_loop[k] == "loop" for k in conn)
             and bays.changes(bay)) else []
         reaches: list[_Reach] = []

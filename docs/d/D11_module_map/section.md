@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,571 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,580 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -40,11 +40,11 @@ per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 283 lines, [
 
 ## `implicit_geometry_kernel.section.assembly.cap_feasibility`
 
-Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 370 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
+Clamp spar-cap heights / chordwise extent so upper and lower caps never meet. Module, 379 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/cap_feasibility.py).
 
 | Name | Kind | Summary |
 |---|---|---|
-| `default_camber_clip_n_samples` | function | Sample count so cavity-midline chord error stays within the solid-clip budget. |
+| `default_camber_clip_n_samples` | function | Sample count so cavity-midline chord error stays within the solid-clip budget, or within about a billionth of the band. |
 | `cap_feasibility_clamp` | function | Fit the spar caps inside the cavity; see `_clamp` for the arguments. |
 
 ## `implicit_geometry_kernel.section.assembly.clip_algebra`

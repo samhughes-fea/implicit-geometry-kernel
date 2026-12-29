@@ -176,11 +176,7 @@ def column_shell_mesh(geo, *, h: float, zs: Sequence[float] | None = None,
                                     events=blade_events(geo) + _with_summary(events),
                                     details={"sub_partitions": bool(sub_partitions), "strict": bool(strict)})
         built = replace(built, node_host=host, node_arc=arc, node_face=faces, build=record)
-        built = with_shared_walls(built, geo)
-        if sub_partitions:
-            from implicit_geometry_kernel.mesh.shell.span_walls import with_span_shared_walls
-
-            built = with_span_shared_walls(built, geo, sub_partitions)
+        built = with_shared_walls(built, geo, sub_partitions)
         if strict:
             from implicit_geometry_kernel.mesh.shell.invariants import assert_shell_mesh
 

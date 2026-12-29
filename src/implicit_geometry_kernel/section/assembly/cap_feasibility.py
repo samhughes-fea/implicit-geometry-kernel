@@ -21,6 +21,9 @@ MIN_CAP_VOID_FRAC = 0.15
 # solid areas inherit the polygon contract rather than this knob.
 CAMBER_CLIP_DEV_BUDGET_M = 1e-6  # 1 µm
 _CAMBER_CLIP_N_MIN = 33
+# A section with a wall under the builder's minimum is built larger and scaled back (R8.3), so the band
+# here can be any number of metres. At this count the chord error is about 1e-9 of the band.
+_CAMBER_CLIP_N_MAX = 4096
 # Fitted to measured 18.56 µm deviation at n=33 on a 0.50 m band (x/c 0.15–0.65
 # at 1 m chord, NACA 2412, 6 mm skin): err ≈ C * band / n².
 _CAMBER_CLIP_C = 18.56e-6 * (33**2) / 0.50
@@ -29,10 +32,10 @@ ExtentAnchor = Literal["deepest", "band_center"]
 
 
 def default_camber_clip_n_samples(x_lo: float, x_hi: float) -> int:
-    """Sample count so cavity-midline chord error stays within the solid-clip budget."""
+    """Sample count so cavity-midline chord error stays within the solid-clip budget, or within about a billionth of the band."""
     band = max(abs(float(x_hi) - float(x_lo)), 1e-12)
     n = int(math.ceil(math.sqrt(_CAMBER_CLIP_C * band / CAMBER_CLIP_DEV_BUDGET_M)))
-    return max(_CAMBER_CLIP_N_MIN, n)
+    return min(max(_CAMBER_CLIP_N_MIN, n), _CAMBER_CLIP_N_MAX)
 
 
 def _scale_heights_to_central_half(
@@ -217,6 +220,12 @@ def _clamp(
         if n_samples is not None
         else default_camber_clip_n_samples(x_lo, x_hi)
     )
+    if n_samples is None and n == _CAMBER_CLIP_N_MAX:
+        from implicit_geometry_kernel.provenance import emit_event
+
+        emit_event("clamp", "section.assembly.cap_feasibility",
+                   f"the cavity mid-line of a cap is sampled at {n} points, the most taken",
+                   samples=n, chord_error=_CAMBER_CLIP_C * abs(float(x_hi) - float(x_lo)) / n**2)
     xs_q = np.linspace(float(x_lo), float(x_hi), n)
     depth = np.full(xs_q.shape, -np.inf)
     y_mid = np.full(xs_q.shape, np.nan)

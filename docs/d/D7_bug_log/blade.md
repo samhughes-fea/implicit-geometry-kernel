@@ -268,6 +268,12 @@ entries are from a retired repo-root log.
 | [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
 | [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
 | [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
+| [BG-281](#bg-281) | Shell elements carry the wrong cap area where the layout changes just beside a mesh row, or the column count changes | Fixed (#735) |
+| [BG-282](#bg-282) | An element that covers a panel, a cap and the trailing-edge closure at once takes one wall whole | Fixed (#735) |
+| [BG-283](#bg-283) | A section cut close to the place where a cap starts from zero thickness takes gigabytes of memory | Fixed (#735) |
+| [BG-291](#bg-291) | Elements past the end of a layer that shares a mesh row keep the wall from before it | Fixed (#735) |
+| [BG-304](#bg-304) | An element's share is read on the skin across a thin section, in a bay whose layout changes | Fixed (#735) |
+| [BG-310](#bg-310) | An element of the trailing-edge closure keeps its wall whole where a cap starts inside it | **Open** (#726) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 | [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
 
@@ -6529,21 +6535,21 @@ the cap's end. Nothing is raised (#727).
 
 **Effect.** Two. The panel between the foot and the next one is all cap or all skin, whichever covers more of it:
 on `2C-F-PA-0R` the cap in the 10 mm nose panel is all of it up to 9.063 m, none of it at 9.068 m and 3 mm at 9.075 m.
-And on some sections the skin between the cap's end and the foot, 6 mm to 29 mm long, comes out on the wrong side of
-the cap, so the skin loop doubles back by 0.04 m to 0.11 m. Whatever reads the section's runs follows it, the shell
-mesh included.
+And on some sections the runs of the skin loop are listed out of order, a piece of skin before the cap it follows, and
+the cap is named in two pieces at the web's foot where its neighbours have it whole. The runs still join end to end
+into the right loop, with the right lengths, so areas and second moments of those sections are right.
 
 **Affected versions.** 0.9.12 to 0.9.19 have the limit (0.9.12 and 0.9.19 read).
 
-**Reproduction.** `shell_graph_at(_09_geo("2C-F-PA-0R"), z)` at the places above, and at 8.0 m for the loop.
+**Reproduction.** `shell_graph_at(_09_geo("2C-F-PA-0R"), z)` at the places above, and at 8.0 m for the order.
 
 **Root cause.** `split_skin_at_cap_footprints` drops a cut closer than `0.01 L` to a panel's end, `L` the length of
 the whole side. On a short panel that is most of the panel.
 
 **Fix.** None yet.
 
-**To find it.** Compare the ends of neighbouring runs of `shell_graph_at(geo, z).loop`: they are on one point unless
-the loop doubles back.
+**To find it.** Compare the order of `shell_graph_at(geo, z).loop` with `closed_loop_chain()`, which joins the runs at
+their ends.
 
 **Why the tests missed it.** They compare areas and properties at a few stations, which hold to a few millimetres of
 cap, and no test read the order of the loop's runs.
@@ -6586,3 +6592,195 @@ polygons of their own.
 (numerics: the cap's end on the skin against the web's foot, to 20 nm, the round-off of placing the web).
 
 **Status.** Fixed (#733, closes #729).
+
+## BG-281
+
+**Symptom.** In some bays of the shell mesh the skin elements carry the wrong area of spar cap, and the panels
+beside the cap the difference. Nothing is raised. On gallery layout `2D-F-PA-0R` at `h=0.2` the bay from
+8.98 m to 9.18 m carries 44 % less cap than the section has, 1 % of the whole blade's caps.
+
+**Reproduce.** `shell_mesh(_09_geo("2D-F-PA-0R"), h=0.2)`, and compare the cap area by `partition_shares` in that
+bay with sections through it.
+
+**Root cause.** Four, all in `mesh.shell.partition_shares`.
+1. Whether a bay's layout changes was read from the partitions at its two rows (BG-240). On this blade the two
+   panels at the nose are gone from 2 mm before a row and back on it, so both rows have the same
+   partitions. The bay was measured as if it had one layout.
+2. An element of a column count change, with a node between two rows, was not measured in a bay with one
+   layout. It counted wholly as its own partition. Near the tip of `3D-CN-LE-0R` at `h=0.4` such elements
+   hold half of the caps of the bay from 9.95 m to 10.29 m, and the bay was 50 % short.
+3. Only the partitions' names were compared. Where a web of `2D-CN-LE-0R` ends on a row, a cap 0.38 m wide
+   becomes one of 0.045 m under the same name. At `h=0.2` the bay before that row was 16 % short.
+4. A bay was read at its rows only, and a cap can jump in width between them, or a little further before a
+   row than the reading just inside it. The caps of `4D-CN-LE-0R` jump from 0.22 m to 0.04 m each just before the tip.
+   At `h=0.4` the last bay was 42 % short.
+
+**Affected versions.** 0.9.18 and 0.9.19. Those are the versions that measure shares. In 0.9.17 the bay above is
+1.3 % off.
+
+**Fix.** The section half-way along a bay is read too. A bay has one layout only where that section has the partitions
+of both rows, each as wide as the mean of its widths on them. In a bay that changes, every jump in width is placed by
+halving, as every change of name is. An element of a count change is measured at the rows and at the bay's inside
+nodes (R9 Section 3.23). A loop that halves inside a bay near a tip is followed as a part of its own length.
+More bays and elements are now measured where the section is thin, so this needed the fix of BG-304 too.
+
+**Why the tests missed it.** BG-240's test takes the bays whose two rows differ, which is the same reading as the
+fault. The checks over all layouts ran at `h=0.4` only. The first check of this fix read only the bays the fix treats, and missed
+the third and fourth causes; the check now compares every bay of every layout with sections through it.
+
+A layout that comes and goes between a row and the middle of a bay is still not seen, nor is the part of a cap that an
+element of the trailing-edge closure covers (BG-282).
+
+**Similar code.** `assign_layer_extents` reads the same two methods, so layers follow the fix.
+
+**Tests.** `tests/mesh/test_shell_share_levels.py::test_the_caps_keep_their_area_where_the_layout_changes_just_beside_a_row`,
+`::test_the_caps_keep_their_area_where_their_width_jumps_on_a_row`,
+`::test_the_caps_keep_their_area_where_their_width_jumps_between_two_rows` and
+`::test_the_elements_of_a_count_change_have_their_share_of_a_cap` (numerics).
+
+**Status.** Fixed (#735, closes #688).
+
+## BG-282
+
+**Symptom.** Near the root of some layouts a narrow skin panel lies between the last cap and the trailing-edge
+closure. At a coarse size one element covers the panel, part of the cap and a little of the closure, and
+carried the cap's wall whole: the panel's skin was missing there and the cap too large, by up to 1.0 % of the
+bay's skin area (`5C-F-LC-0R` at `h=0.4`, the bay from 1.19 m to 1.58 m: 0.054 m2 of one cap piece against 0.041 m2).
+
+**Root cause.** The closure's bonded wall cannot be stacked with another wall, and `with_shared_walls` then dropped
+every share of the element, not only the closure's.
+
+**Affected versions.** 0.9.18 and 0.9.19, which drop the shares in the same way.
+
+**Fix.** Only the closure's share is left out. It goes to the element's own partition, and the other shares stay
+(R9 Section 3.23). On the bay above the cap is within 0.06 % of the bay's skin area.
+
+**Why the tests missed it.** No test compared a bay's cap with the section's where one element covers three partitions.
+
+**Similar code.** The closure's own elements still keep their wall whole, and the `fallback` event still counts
+every element with a share left out.
+
+**Tests.** `tests/mesh/test_shell_share_levels.py::test_a_share_of_the_closure_does_not_drop_the_other_shares` (equations).
+
+**Status.** Fixed (#735, closes #687).
+
+## BG-291
+
+**Symptom.** A layer's span window ends within a tenth of an edge of a mesh row, and the blade's own wall steps there. Some
+elements of the bay past the end keep the wall from before it, one ply too thick in `ShellMesh.thickness`. Their
+layers from `assign_layer_extents` are right. On gallery layout `2D-F-PA-3R` at `h=0.4`, with a skin of 3.4 mm inboard of
+the end and 2.4 mm outboard: two elements for an end 10 mm past the rib at 3 m, and every cap element of the bay
+for an end 10 mm past the rib at 9 m.
+
+**Reproduce.** The test below, on the merge commit of #637.
+
+**Root cause.** What the fix of [BG-242](#bg-242) (#637) left over.
+1. It looked for the end inside the element. An element of a column count change can start inside the bay, past the
+   end, and took the wall of the bay's root row.
+2. It took the step from the partition of the element's own name. Where a web foot splits a cap at the end and not
+   on the row, no partition of that name is past the end, and nothing moved.
+3. It ran after the walls of an element on several partitions were mixed, and could not take such a wall apart.
+
+**Affected versions.** 0.9.19, where all elements of such a bay have the row's wall (BG-242).
+
+**Fix.** The end is looked for in the element's bay, a piece of a cap has the step of its region, and each partition's
+wall is taken at the element's own side of the end before the walls are mixed (R9.46, `mesh.shell.span_walls.SpanEnds`).
+
+**Why the tests missed it.** BG-242's test has a rib whose bay has neither a count change nor a split cap.
+
+**Similar code.** The layers' share across the end (R9.45) is read from the element's own span, and was right.
+
+**Tests.** `tests/mesh/test_shell_span_window_shares.py::test_every_element_of_the_bay_has_the_wall_of_its_own_side_of_the_end` (numerics).
+
+**Status.** Fixed (#735, closes #701).
+
+## BG-283
+
+**Symptom.** A section cut close to the place where a cap's thickness grows from zero takes seconds to
+minutes and up to tens of gigabytes. The section that comes out is right.
+
+**Reproduce.** A blade with `spar_cap_thickness=lambda z: 0.005 * z`, and `section_at(1e-6)`.
+
+**Root cause.** A section with a wall under the builder's minimum is built $k$ times larger and scaled back
+(R8.3). `default_camber_clip_n_samples` takes the points along the cap's cavity mid-line from an absolute
+error of 1 micrometre at the size built, so the count grows as $\sqrt{k}$: 266 points at
+0.4 m from the root of this blade, 5,320 at 1 mm and 168,216 at 1 micrometre. Each is a column of depth samples.
+
+**Affected versions.** All that cut thin walls this way (BG-058), 0.9.19 included. It shows where a caller asks for
+such a section. The cut beside a row that the fix of BG-281 makes asks for one on a blade whose caps start at the root.
+
+**Fix.** At most 4,096 points, an error of about $10^{-9}$ of the cap's width. A `clamp` event gives the count and
+the error where the limit acts. That is where a wall is thinner than about a hundredth of the minimum.
+
+**Why the tests missed it.** No test cut a section where a wall is almost nothing.
+
+**Still open.** Coordinates grow with $k$ too. Below a thickness of about $10^{-11}$ m the web's foot no longer
+meets the skin within the builder's tolerance, and the cut raises a `ValueError`. The shell mesher stops with it
+on the blade above when its cap grows ten times more slowly, in 0.9.19 too.
+
+**Tests.** `tests/blade/test_cap_from_zero_thickness.py` (numerics).
+
+**Status.** Fixed (#735, closes #689).
+
+## BG-304
+
+**Symptom.** In a bay of the shell mesh whose layout changes along the span, an element of one skin can get a
+share of the partition across the section. Nothing is raised (#720).
+
+**Effect.** Wall and plies of such an element are mixed with the other side's at that share. On `main` it was
+small on the gallery: at most 0.2 % of the area of an element that shares its wall. One element of the
+trailing-edge closure of `4D-CN-LE-0R` at `h=0.4` was measured with 16 % of its area on the wrong side, and an
+element of the closure keeps its own wall (BG-282). The fix of BG-281 measures more bays near the tip; without
+this one it would have put elements wholly on the wrong skin there.
+
+**Affected versions.** `main` since #662. No release.
+
+**Reproduction.** `shell_mesh(_09_geo("4D-CN-LE-0R"), h=0.4)`, the bay from 2.79 m.
+
+**Root cause.** An element there is cut at levels of the span, and each corner of a cut took its place on the skin
+loop from the nearest point of the loop (`_Bays.arc`). A straight edge runs inside a curved skin, so where the
+section is thin the nearest point can be on the other skin.
+
+**Fix.** The two skins run opposite ways round the loop. The place is looked for only where the loop runs the way
+the element does, which its corners' own places on the loop tell (`_Bays.along`, R9 Section 3.23).
+
+**Why the tests missed it.** They compare the cap area of a bay. A share moved from one side's skin to the other's
+leaves it as it was. The check over all layouts now compares each side's skin too.
+
+**The same fault elsewhere.** `assign_layer_extents` reads the same cuts and follows the fix. The rows' own nodes
+have their place from the mesher, not from the nearest point.
+
+**Check.** `tests/mesh/test_shell_share_levels.py::test_an_element_of_a_changing_bay_stays_on_its_own_side_of_the_section`
+(equations and numerics).
+
+**Status.** Fixed (#735, closes #720).
+
+## BG-310
+
+**Symptom.** Near a round root an element of the trailing-edge closure can also cover the start of a spar cap. It
+carried the closure's wall for all of its area. No error; a `fallback` event gave the number of such elements and
+the largest share left out (#726).
+
+**Effect.** Too little cap and too much closure in that bay. In the root bay of `4D-CN-PA-0R` at `h=0.4` the caps
+had 0.467 m2 against 0.688 m2 in the sections, 32 % too little. Of the 80 gallery layouts without ribs, at
+`h` = 0.2 m and 0.4 m, 12 have bays with an area off by more than 0.6 % of the bay's skin area; all have
+webs placed from the pitch axis. A blade with no trailing-edge closure is not affected.
+
+**Affected versions.** 0.9.18 and 0.9.19, the versions that measure shares.
+
+**Reproduction.** `shell_mesh(_09_geo("4D-CN-PA-0R"), h=0.4)`, the bay from the root.
+
+**Root cause.** The closure's wall names the skins of both sides and has one thickness, which they share. Walls are
+mixed layer by layer, and `with_shared_walls` left out a wall with fewer thicknesses than layers. On this
+blade the closure is 0.85 m of the root section and gone 0.05 m further on, where the caps start, so its elements
+in the first bay lie mostly on the caps.
+
+**Fix.** None yet. Mixing the closure's one thickness as two layers of half of it gives every share a place.
+
+**Why the tests missed it.** The rule was stated by a test as intended, and no test compared the root bay's cap with the
+sections of a blade whose caps start inside the first bay.
+
+**The same fault elsewhere.** `assign_layer_extents` reads the shares, so layers follow the wall. Nothing else leaves a
+wall out for its layers.
+
+**Status.** Open (#726).

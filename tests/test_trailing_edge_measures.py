@@ -352,3 +352,18 @@ def test_the_bond_leaves_a_ring_with_a_face_on_the_mid_line(z):
     # the root is a point of the face: both neighbours are the face's corners, across the mid-line
     before, after = (_to_section(cut, p[None, :2])[0] for p in (suction.points[-2], pressure.points[1]))
     assert before[1] > root[1] > after[1] and abs(before[0] - after[0]) < 1e-3 * abs(before[1] - after[1])
+
+
+def test_the_one_point_interpolation_is_numpys_to_the_last_bit():
+    """Numerics: the root searches read a surface through their own interpolation, for its speed alone."""
+    from implicit_geometry_kernel.blade.trailing_edge import _piecewise_linear
+
+    rng = np.random.default_rng(3)
+    for n in (2, 3, 60, 200):
+        x, y = np.sort(rng.uniform(0.0, 1.0, n)), rng.normal(size=n)
+        if n > 3:
+            x[n // 2] = x[n // 2 - 1]  # a step: two heights at one place
+        for xs in (x, x[::-1].copy()):  # a surface that does not run forward goes to NumPy itself
+            at = _piecewise_linear(xs, y)
+            for v in (*rng.uniform(-0.1, 1.1, 200).tolist(), *xs.tolist()):
+                assert at(v) == float(np.interp(v, xs, y))

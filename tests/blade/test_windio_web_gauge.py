@@ -129,3 +129,17 @@ def _blade_with_concept(doc, concept):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         return blade_from_windio(doc, concept=concept)
+
+
+def test_a_cut_at_a_web_end_takes_its_last_row_not_the_floor():
+    """BG-275 follow-up: with a gauge for each web, a cut on the row where a web's layers
+    end, which z -> s puts a round-off past that row, gave the web the 4 mm floor in place
+    of its layers (the thickest web's gauge, used before, hid it while another web went on)."""
+    structure = _doc()["components"]["blade"]["structure"]
+    for layer in structure["layers"]:
+        if layer.get("web") == "aft":
+            layer["thickness"] = _table([0.0, 0.5], [layer["thickness"]["values"][0]] * 2)
+    gauge = windio_gauges(structure, np.array([[0.0, 0.0], [1.0, SPAN]]))["shear_web_thickness"]
+    end = 0.5 * SPAN + 1e-12  # a round-off past the row
+    assert float(np.interp(end, [0.0, SPAN], [0.0, 1.0])) > 0.5
+    assert gauge(end)[1] == pytest.approx(sum(STACKS["aft"].values()), abs=1e-12)

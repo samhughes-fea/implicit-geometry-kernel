@@ -1,6 +1,6 @@
 """Write the per-file test times that balance ``pytest --shard K/N`` (tests/shard_weights.json).
 
-    python scripts/shard_weights.py durations-shard1.txt durations-shard2.txt durations-shard3.txt
+    python scripts/shard_weights.py durations-shard1.txt durations-shard2.txt durations-shard3.txt durations-shard4.txt
 
 Take the files from a full-tier run of ``tests.yml``: each coverage shard job keeps its
 ``--durations=0`` table as the artifact ``durations-shard-K``. Times measured there,
@@ -12,7 +12,7 @@ from all of them counts as one second.
 The shards of the CI coverage run are whole test files, assigned longest first to the
 shard with the least time so far (tests/conftest.py). The times only balance the
 shards: a stale or missing entry makes one shard longer, never skips a test. A file
-not listed counts as one second. Refresh the file when the two shards' times drift
+not listed counts as one second. Refresh the file when the shards' times drift
 apart by more than a few minutes.
 """
 

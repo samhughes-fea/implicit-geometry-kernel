@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-127, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-214, BG-216 to BG-234, BG-236, BG-238 to BG-243, BG-245 to BG-258, BG-274, BG-277, BG-278, BG-280 | 43 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-127, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-274, BG-277, BG-278, BG-280 | 41 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -26,7 +26,6 @@ A shell mesh that looks wrong: start at
 - [BG-277](D7_bug_log/blade.md#bg-277): the default shell mesh has quads 30 to 50 degrees off square where a column count changes along the span; `counts="span"` has none (#615).
 - [BG-278](D7_bug_log/blade.md#bg-278): a skin that thins at one span position puts a step in the shell mesh's trailing edge, on the outer edge with a pinch and inside with a bond (#679).
 - [BG-274](D7_bug_log/blade.md#bg-274): `thickness_velocities` of the section solid mesh does not follow skins pressed into the trailing edge, so a reader's ply-thickness derivatives are wrong there (#675).
-- [BG-241](D7_bug_log/blade.md#bg-241): a section's cap runs flip between two and four within millimetres of span where a web has dropped out, on a gallery layout (#629).
 - [BG-205](D7_bug_log/blade.md#bg-205): a section's cavity cores are cut along plumb lines where its webs lean, at the root of a published blade.
 - [BG-183](D7_bug_log/blade.md#bg-183): a windIO blade with a spar cap on one side only gets a floor-thick cap on the other side; no published blade has one-sided caps (#582).
 - [BG-155](D7_bug_log/blade.md#bg-155): the section solid mesh has a slit between a web and the end face of a cap thicker than the element size; the filled section's torsion constant is 0.9 % low on a 20 mm cap with every default (#557).
@@ -47,7 +46,6 @@ A shell mesh that looks wrong: start at
 - [BG-206](D7_bug_log/blade.md#bg-206): the Gmsh wrapper stops on a region edge a fraction of a micrometre long.
 - [BG-221](D7_bug_log/blade.md#bg-221): `layered_solid_mesh` refuses three root chunks of the catalogue where a web's foot and a cap's end swap order along the span.
 - [BG-223](D7_bug_log/blade.md#bg-223): `layered_solid_mesh` can build hairline wall strips where a web passes a cap's edge; only in work that is not released (#611).
-- [BG-231](D7_bug_log/blade.md#bg-231): a cut of the skin's mid-line beside one of its vertices, at a spar cap's end, leaves a wall segment of a few nanometres (#649).
 - [BG-233](D7_bug_log/blade.md#bg-233): a narrow gap between a cap's end and a web's foot becomes a column of long thin quads in the shell mesh (#658).
 - [BG-238](D7_bug_log/blade.md#bg-238): `layered_solid_mesh` meshes a region with width at only one end of a chunk under its neighbour's name.
 - [BG-249](D7_bug_log/blade.md#bg-249): the section solid mesh refuses a rounded trailing-edge base at elements finer than the wall (#659).

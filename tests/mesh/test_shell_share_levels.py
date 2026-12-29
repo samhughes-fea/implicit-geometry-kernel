@@ -51,19 +51,23 @@ def _areas(mesh):
 def test_the_caps_keep_their_area_in_a_bay_where_the_layout_changes(blade, mesh):
     rows = np.asarray(sorted(set(mesh.stations)), float)
     names = [frozenset(r.name for r in shell_graph_at(blade, float(z)).loop) for z in rows]
-    # the bays about mid-span whose two rows do not have the same partitions: the third web drops out
-    changing = [b for b in range(len(rows) - 1) if 6.5 < rows[b] < 7.5 and names[b] != names[b + 1]]
+    # the bays whose two rows do not have the same partitions: the third web's caps end about 7 m, the
+    # second's about 9.6 m
+    changing = [b for b in range(len(rows) - 1)
+                if (6.5 < rows[b] < 7.5 or 9.5 < rows[b] < 9.7) and names[b] != names[b + 1]]
     assert changing
     area = _areas(mesh)
     narrowing = 0.0
     for b in changing:
         z0, z1 = rows[b], rows[b + 1]
         narrowing = max(narrowing, _cap_width(blade, z0 + 1e-6) - _cap_width(blade, z1 - 1e-6))
-        levels = z0 + (np.arange(8) + 0.5) / 8.0 * (z1 - z0)
+        # many more levels than the mesh uses: a cap that ends inside the bay is a jump in the width,
+        # which eight levels place only to within an eighth of the bay
+        levels = z0 + (np.arange(64) + 0.5) / 64.0 * (z1 - z0)
         true = float(np.mean([_cap_width(blade, z) for z in levels])) * (z1 - z0)
         carried = sum(area[i] * s for i, shares in enumerate(mesh.partition_shares) if mesh.surface[i] == "skin"
                       and mesh.bay[i] == b for name, s in shares if name.startswith("spar_cap"))
-        # the elements were wholly their root row's partition, 21 % too much cap in one of these bays;
+        # the elements were wholly their root row's partition, twice the cap in the bay at 9.6 m;
         # flat elements on the curved skin and eight levels to the bay leave under 2 % (R9 Section 3.23)
         assert carried == pytest.approx(true, rel=0.02), (z0, z1)  # R9.23
     assert narrowing > 0.05  # the caps do narrow across one of them

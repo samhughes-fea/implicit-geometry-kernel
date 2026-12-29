@@ -288,11 +288,12 @@ s_i = \tfrac{1}{2}\int_{E_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
 where $s_i$ is the bow of the edge from its chord less the bow of the outline from its
 own, and $\Delta A_0$ is zero if the edges go once round the region with every node on the
 outline: the $C_i$ then make up the whole outline and the chords $\mathbf{p}_i\mathbf{q}_i$
-and $\mathbf{a}_i\mathbf{b}_i$ are the same. The strip between the two chords of an edge
-whose node is off the outline stays in $\Delta A_0$: an edge that leaves a straight
-outline at one end is a misplaced node, which no element size explains (BG-303). The
-mesher takes two points closer than its merging length, a thousandth of the element size, as one,
-so where both ends are that near the outline the strip is counted in $s_i$.
+and $\mathbf{a}_i\mathbf{b}_i$ are the same. For a skin, a cap or a closure the strip between
+the two chords of an edge is counted in $s_i$ too: at a rounded corner or on a curve a node
+stands off the outline by an amount of the edge's length. A web's sides are straight, so a
+strip beside one is a foot in the wrong place, which no element size explains (BG-303). It
+stays in $\Delta A_0$ unless both ends are within the mesher's merging length, a thousandth
+of the element size, inside which two points are one.
 For a straight edge or a parabola the first integral is a closed form
 (a parabola and its chord enclose $\tfrac{4}{3}$ of the triangle of its three points),
 and the outline is a polygon, so nothing is fitted or approximated. A sliver counts

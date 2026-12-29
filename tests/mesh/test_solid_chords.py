@@ -75,7 +75,7 @@ def test_an_edge_that_leaves_a_straight_outline_at_one_end_is_not_explained_by_t
     """A web's side whose foot is off by 1 mm in 2 m: the triangle beside it is a fault, not a sliver."""
     region = Polygon(np.array([[0.0, 0.0], [2.0, 0.0], [2.0, 0.1], [0.0, 0.1]]))
     nodes = np.array([[0.0, 0.0], [2.0, 0.0], [2.0, 0.101], [0.0, 0.1]])
-    assert chord_area(nodes, [[0, 1, 2, 3]], [region], CORNER, GAP) == pytest.approx(0.0, abs=1e-12)
+    assert chord_area(nodes, [[0, 1, 2, 3]], [region], CORNER, GAP, 1e-4) == pytest.approx(0.0, abs=1e-12)
 
 
 def test_an_edge_within_the_merging_length_of_the_outline_is_on_it():

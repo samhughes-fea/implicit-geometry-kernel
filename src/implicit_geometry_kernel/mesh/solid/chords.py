@@ -55,7 +55,7 @@ class _Ring:
         y = self.x[k] + f[n, k][:, None] * self.e[k]
         return self.s[k] + f[n, k] * self.ds[k], y, self.i[k] + _cross(self.x[k], y), d[n, k]
 
-    def slivers(self, p: np.ndarray, q: np.ndarray, merge: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    def slivers(self, p: np.ndarray, q: np.ndarray, merge: float = np.inf) -> tuple[np.ndarray, np.ndarray]:
         """Twice the signed area between the outline and each chord ``p`` to ``q``; how far off both ends are.
 
         The outline's shorter way round is taken, against its own chord: what an end off
@@ -122,16 +122,16 @@ def _outlines(polygons: Sequence[Any], gap: float) -> list[np.ndarray]:
 
 
 def chord_area(nodes: np.ndarray, elements: Iterable[Sequence[int]], polygons: Sequence[Any], corner: float,
-               gap: float, merge: float = 0.0) -> float:
+               gap: float, merge: float = np.inf) -> float:
     """One region's area in its elements less the area under its outline, from the slivers [m²].
 
     ``elements`` are the region's own, corners first and counter-clockwise, then the
     mid-side nodes of a quadratic one, and ``polygons`` its parts in the section. The
     outline has a corner where it turns by more than ``corner`` [rad] at one point, and
-    pieces no more than ``gap`` apart are one. The mesher takes points closer than
-    ``merge`` as one, so an edge that near the outline is on it. An edge that is not (a wall
-    that ends in the wrong place) adds nothing: the sum holds the curvature the elements do
-    not follow, and no fault wider than ``merge``.
+    pieces no more than ``gap`` apart are one. An edge that is not on the outline (a wall that
+    ends in the wrong place) adds nothing. The strip between an edge and the outline's chord
+    is counted where both ends are within ``merge`` of the outline. A region with straight
+    sides gives the mesher's merging length, since no curvature puts a node off them.
     """
     count: Counter[tuple[int, int]] = Counter()
     edges: dict[tuple[int, int], tuple[int, int, int]] = {}

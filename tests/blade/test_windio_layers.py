@@ -267,12 +267,49 @@ def test_a_layer_reaches_the_row_where_its_thickness_is_zero(prism, few_probes, 
                    if e.z_range[0] - 1e-7 <= z <= e.z_range[1] + 1e-7) == pytest.approx(t)
 
 
+TWICE = ([0.0, 0.5, 0.5, 1.0], [0.004, 0.004, 0.002, 0.002])
+
+
 def test_a_thickness_step_at_a_position_given_twice_has_both_values(prism, few_probes):
     """BG-273: the first value of the two was not read, so the layer thinned all the way from the row before."""
-    extents, _ = windio_layer_extents(_patch([0.0, 0.4, 0.4, 1.0], [0.004, 0.004, 0.002, 0.002]), prism, Z_OF_S)
-    for e in extents:
-        assert e.z_range == (0.0, 5.0)
-        assert [float(e.thickness_at(0.5, z)) for z in (1.0, 1.99, 2.01, 4.0)] == pytest.approx([0.004, 0.004, 0.002, 0.002])
+    extents, _ = windio_layer_extents(_patch(*TWICE), prism, Z_OF_S)
+    for host in {e.host for e in extents}:
+        inboard, outboard = sorted((e for e in extents if e.host == host), key=lambda e: e.z_range)
+        assert np.allclose([inboard.z_range, outboard.z_range], [(0.0, 2.5), (2.5, 5.0)], rtol=0.0, atol=1e-7)
+        assert (inboard.thickness, outboard.thickness) == (0.004, 0.002)
+
+
+@pytest.mark.parametrize("zs", [None, [0.0, 1.0, 2.3, 2.8, 4.0, 5.0]])
+def test_a_blade_whose_skin_thickness_steps_at_a_position_given_twice(prism, few_probes, zs):
+    """The section, the mesh's wall and its layers all have the step the file gives, and the mesh a row on it (BG-273)."""
+    from implicit_geometry_kernel import write_windio
+    from implicit_geometry_kernel.blade import BladeField, blade_from_windio, layer_extents_from_windio, probe
+    from implicit_geometry_kernel.mesh import section_solid_mesh
+
+    doc = write_windio(prism, version="2.0")
+    skin = {"name": "shell", "thickness": _table(*TWICE), "start_nd_arc": _table([0, 1], [0.0, 0.0]),
+            "end_nd_arc": _table([0, 1], [1.0, 1.0])}
+    doc["components"]["blade"]["structure"] = {"webs": [], "layers": [skin]}
+    blade = blade_from_windio(doc)
+    for z, wall in ((1.0, 0.004), (2.49, 0.004), (2.5, 0.002), (4.0, 0.002)):
+        assert blade.section_at(z).shell_graph().loop[0].layer_thicknesses_m[0] == pytest.approx(wall)
+    extents, _ = layer_extents_from_windio(doc, blade)
+    mesh = shell_mesh(blade, h=0.5, sub_partitions=extents, **({} if zs is None else {"zs": zs}))
+    layered = apply_layer_extents(mesh, blade, extents)
+    for i, surface in enumerate(mesh.surface):
+        z = np.asarray(mesh.nodes)[list(mesh.elements[i]), 2]
+        assert z.max() < 2.5 + 1e-6 or z.min() > 2.5 - 1e-6
+        if surface == "skin":
+            wall = 0.004 if z.mean() < 2.5 else 0.002
+            assert np.allclose(mesh.thickness[i], wall, rtol=1e-6, atol=0.0)
+            assert layered.layers[i] == ("shell",) and layered.layer_thicknesses[i] == pytest.approx((wall,))
+    if zs is None:
+        # on the step itself a section has the layer once, with the wall of the bay that begins there
+        cut = probe(BladeField(blade), 2.5)
+        assert {k for k in cut.layer_assignment(extents).layers} == {("shell",)}
+        assert np.allclose(cut.layer_assignment(extents).layer_thicknesses, 0.002, rtol=1e-6, atol=0.0)
+        solid = section_solid_mesh(cut, element_size=0.05, extents=extents)
+        assert set(map(str, solid.layer)) - {k for k in map(str, solid.layer) if "core" in k} == {"shell"}
 
 
 def test_a_layer_whose_width_closes_with_its_thickness_reaches_the_zero_row(prism, few_probes):
@@ -460,3 +497,18 @@ def test_a_gauge_beside_the_row_where_it_fades_to_nothing_is_the_floor():
     gauge = _gauge_law(_sum_tables([_table([0.2, 0.4, 1.0], [0.0, 0.004, 0.004])]), Z_OF_S, 0.005)
     assert gauge(1.0) == gauge(1.0 + 1e-10) == 0.005
     assert gauge(1.5) == pytest.approx(0.002)
+
+
+def test_a_cut_where_two_extents_of_one_layer_meet_has_the_one_that_begins():
+    """The section cut and the section solid keep the same extents at a layer's step (BG-273)."""
+    from implicit_geometry_kernel.blade import hosts
+    from implicit_geometry_kernel.mesh import extent_checks
+
+    skin = [LayerExtent("in", "skin", (0.0, 1.0), 0.004, (0.0, 2.5), layer="shell"),
+            LayerExtent("out", "skin", (0.0, 1.0), 0.002, (2.5, 5.0), layer="shell"),
+            LayerExtent("ends", "skin", (0.0, 1.0), 0.001, (0.0, 2.5), layer="other"),
+            LayerExtent("whole", "skin", (0.0, 1.0), 0.001)]
+    for extents_at in (hosts.extents_at, extent_checks.extents_at):
+        assert [e.name for e in extents_at(skin, 2.5)] == ["out", "ends", "whole"]
+        assert [e.name for e in extents_at(skin, 1.0)] == ["in", "ends", "whole"]
+        assert [e.name for e in extents_at(skin, 5.0)] == ["out", "whole"]

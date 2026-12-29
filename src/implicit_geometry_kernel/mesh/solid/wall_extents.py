@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.blade import resolve_insets, run_t
-from implicit_geometry_kernel.mesh.extent_checks import extent_problems
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems, extents_at
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
 )
@@ -37,17 +37,13 @@ __all__ = ["extent_thickness"]
 _WHERE = "mesh.solid.wall_extents"
 
 
-def _reaches(e: Any, z: float) -> bool:
-    return e.z_range is None or e.z_range[0] - _COINCIDENT <= z <= e.z_range[1] + _COINCIDENT
-
-
 def extent_thickness(extents: Sequence[Any], geo: Any, z: float) -> Callable[[str, str, float, float], float]:
     """``thickness(host, layer key, t, default)`` of ``extents`` at ``z``.
 
     The extent of that key on that host whose window is nearest ``t``; ``default`` (the
     run's own layer) where the host has none of the key.
     """
-    here = resolve_insets([e for e in extents if _reaches(e, z)], geo, (z,))
+    here = resolve_insets(extents_at(extents, z), geo, (z,))
     by: dict[tuple[str, str], list[tuple[float, float, Any]]] = {}
     for e in here:
         w0, w1 = (float(v) for v in e.t_window(z))
@@ -92,7 +88,7 @@ class _WallExtents(_Mesher):
         self.extents = tuple(extents)
         problems = extent_problems(self.extents)
         z = float(cut.z)
-        resolved = resolve_insets([e for e in self.extents if _reaches(e, z)], _OneGraph(self.graph), (z,))
+        resolved = resolve_insets(extents_at(self.extents, z), _OneGraph(self.graph), (z,))
         problems = problems or extent_problems(resolved)
         if problems:
             raise ValueError("section_solid_mesh: " + "; ".join(problems))

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,346 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,369 lines, 291 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -66,11 +66,12 @@ Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../.
 
 ## `implicit_geometry_kernel.mesh.extent_checks`
 
-Whether a set of layer extents can be placed on a mesh. Module, 38 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
+Whether a set of layer extents can be placed on a mesh. Module, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `extent_problems` | function | Problems with resolved `extents`: a name used twice, or one layer key twice in one stack. |
+| `extents_at` | function | The `extents` whose span window holds `z`: the rule of the section cut (`blade.hosts.extents_at`). |
 
 ## `implicit_geometry_kernel.mesh.fill`
 
@@ -657,7 +658,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 632 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 628 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

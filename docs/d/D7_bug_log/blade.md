@@ -5625,7 +5625,8 @@ its first row with a positive thickness to its last one, with no error. With the
 
 **Effect.** Material is missing over each taper, unless another sample of the blade falls inside it.
 A step written as two rows at one span position was misread as well: interpolation at the position
-gives the second value, so the layer thinned all the way from the row before. The wall thicknesses
+gives the second value, so the layer thinned all the way from the row before (4, 4, 2, 2 mm at 0,
+0.5, 0.5 and 1 of the span gave 3 mm at a quarter). The wall thicknesses
 the reader gives the blade had the tapers, and misread the steps in the same way.
 
 **Affected versions.** 0.9.9 to 0.9.19. A model that takes its layers from a file with such tapers
@@ -5640,7 +5641,9 @@ also reach zero at the zero row.
 **Fix.** The table is read as pieces (`_live_pieces`), each with the zero row it grows from or fades
 to. Two rows closer together than the thickness that comes or goes between them are a step, not a
 taper, and so are a missing value, the table's own ends (BG-227) and a position given twice, whose
-first value `_nd_table` moves inboard by the parameter tolerance. A layer's arc window often closes
+first value `_nd_table` moves inboard by 1e-8 of the span. A layer with thickness on both sides of
+such a position is two extents that meet there, so the mesh has a row on the step, and a cut on it
+keeps the one that begins there (`blade.hosts.extents_at`). A layer's arc window often closes
 on the zero row, or leaves a partition there; the extent then has the narrowest window at that row.
 A layer thinner than the coincidence tolerance is not listed: not on a shell element
 (`assign_layer_extents`), in a section cut or at a point (`SectionJet.layer_assignment`,

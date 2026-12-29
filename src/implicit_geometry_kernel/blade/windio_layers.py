@@ -34,6 +34,7 @@ from implicit_geometry_kernel._numeric import segment_param
 from implicit_geometry_kernel.blade.topology import anchor_stations
 from implicit_geometry_kernel.blade.trailing_edge import CLOSURE_NAME
 from implicit_geometry_kernel.blade.windio_nd import (
+    _STEP,
     _anchors_by_name,
     _grid_to_z,
     _nd_table,
@@ -202,7 +203,7 @@ def _law(z: list[float], v: list[float]):
     return float(v[0]) if np.allclose(v, v[0], rtol=0.0, atol=1e-12) else TableLaw(z, v)
 
 
-def _live_pieces(zt: np.ndarray, t: np.ndarray) -> list[tuple[np.ndarray, np.ndarray]]:
+def _live_pieces(zt: np.ndarray, t: np.ndarray, step: np.ndarray | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
     """The layer's thickness table as the pieces ``(z, t)`` of the span where the layer is there.
 
     The table is linear between its rows, so a layer that grows from a row of zero
@@ -210,22 +211,28 @@ def _live_pieces(zt: np.ndarray, t: np.ndarray) -> list[tuple[np.ndarray, np.nda
     row (BG-273). Two rows closer together than the thickness that comes or goes
     between them are a step, not a ramp: the layer starts or ends at the row that has it,
     with its thickness there. So it does beside a missing value and at the table's own ends
-    (BG-227). A table of one value holds along the whole span.
+    (BG-227). A table of one value holds along the whole span. ``step`` is true between the two
+    rows of a span position given twice: the layer is there on both sides in two pieces, so the mesh
+    has a row at the step.
     """
     if len(zt) == 1:
         return [(np.array([-np.inf, np.inf]), np.array([t[0], t[0]]))] if t[0] > 0.0 else []
     pieces: list[tuple[np.ndarray, np.ndarray]] = []
     has = t > 0.0
-    for first in np.flatnonzero(has & ~np.concatenate([[False], has[:-1]])):
+    step = np.zeros(len(t) - 1, bool) if step is None else step
+    for first in np.flatnonzero(has & ~np.concatenate([[False], has[:-1] & ~step])):
         last = first
-        while last + 1 < len(t) and has[last + 1]:
+        while last + 1 < len(t) and has[last + 1] and not step[last]:
             last += 1
         lo, hi = first, last
         if first > 0 and t[first - 1] <= 0.0 and zt[first] - zt[first - 1] > t[first]:
             lo = first - 1
         if last + 1 < len(t) and t[last + 1] <= 0.0 and zt[last + 1] - zt[last] > t[last]:
             hi = last + 1
-        pieces.append((zt[lo:hi + 1], np.maximum(t[lo:hi + 1], 0.0)))
+        ends = zt[lo:hi + 1].copy()
+        if last + 1 < len(t) and step[last]:
+            ends[-1] = zt[last + 1]   # up to the position itself, where the other piece begins
+        pieces.append((ends, np.maximum(t[lo:hi + 1], 0.0)))
     return pieces
 
 
@@ -476,7 +483,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         zt = _grid_to_z(thick[0], z_of_s)
         samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
         pieces = [[(z, th) for z in samples if (th := _thickness_at(z, *piece)) is not None]
-                  for piece in _live_pieces(zt, thick[1])]
+                  for piece in _live_pieces(zt, thick[1], np.diff(thick[0]) <= 1.5 * _STEP)]
         arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
                     float(np.interp(z, _grid_to_z(end[0], z_of_s), end[1]))) for piece in pieces for z, _th in piece}
         # A window runs round the trailing edge (start past end) only for a layer

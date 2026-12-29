@@ -32,7 +32,7 @@ import numpy as np
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.blade.hosts import _run_length, check_rule_on_piece, extents_on, resolve_insets
+from implicit_geometry_kernel.blade.hosts import _run_length, check_rule_on_piece, extents_at, extents_on, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
 
 #: Share below which an extent is taken not to reach a segment.
@@ -158,15 +158,6 @@ def _segment_extents(cut: Any, geo: Any, extents: Sequence[Any]) -> list[tuple[s
         on = sorted(extents_on(by_host, (*loop, *webs), best), key=lambda item: item[0].position)
         out.append((best, length, [(e, at + by * best_t[0], at + by * best_t[1]) for e, at, by in on]))
     return out
-
-
-def _at(extents: Sequence[Any], z: float) -> list[Any]:
-    """The extents whose span window holds ``z``, before any inset is resolved (#288).
-
-    An extent whose window misses ``z`` is left out first: resolving its ``Inset``
-    ends at ``z`` would ask for a host length where the extent does not reach.
-    """
-    return [e for e in extents if e.z_range is None or e.z_range[0] - _TOL.coincident <= z <= e.z_range[1] + _TOL.coincident]
 
 
 class _Angles:
@@ -301,7 +292,7 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
     """
     z = float(cut.z)
     angles = _Angles(geo, field, z, extents)
-    extents = resolve_insets(_at(extents, z), geo, (z,))
+    extents = resolve_insets(extents_at(extents, z), geo, (z,))
     mid = cut.mid_surface()
     P = np.asarray(mid.points, float)[:, :2]
     hosts: list[str] = []
@@ -349,7 +340,7 @@ def _cut_layer_share_rates(cut: Any, geo: Any, extents: Sequence[Any]) -> tuple[
     ``extents`` as for :func:`_cut_layer_assignment`, whose segments and shares these are.
     """
     z = float(cut.z)
-    extents = resolve_insets(_at(extents, z), geo, (z,))
+    extents = resolve_insets(extents_at(extents, z), geo, (z,))
     tol = _TOL.parameter
     out = []
     for i, (_run, length, on_segment) in enumerate(_segment_extents(cut, geo, extents)):
@@ -447,7 +438,7 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
         raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
     is_web = host in {r.name for r in graph.webs}
     by_host: dict[str, list[Any]] = {}
-    for e in resolve_insets(_at(extents, z), geo, (z,)):
+    for e in resolve_insets(extents_at(extents, z), geo, (z,)):
         by_host.setdefault(e.host, []).append(e)
     reach = extents_on(by_host, (*graph.loop, *graph.webs), host)
     reach = [reach[k] for k in sorted(range(len(reach)), key=lambda k: (reach[k][0].position, k))]

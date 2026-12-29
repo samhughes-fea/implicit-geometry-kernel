@@ -28,8 +28,13 @@ def nd_arc_to_chord_frac(s: float) -> float:
     return float(1.0 - 2.0 * min(u, 1.0 - u))
 
 
+#: Span fraction between the two rows of a span position given twice (:func:`_apart`): more than the
+#: coincidence tolerance on a blade of any length, so a section is never on both sides of the step.
+_STEP = 10.0 * _TOL.parameter
+
+
 def _apart(grid: np.ndarray) -> np.ndarray:
-    """``grid`` with the first of two equal neighbours moved inboard by ``DEFAULT_TOLERANCES.parameter``.
+    """``grid`` with the first of two equal neighbours moved inboard by ``_STEP``.
 
     A span position given twice is a step: the first value holds up to it and the second from it on.
     Interpolation at one position returns one of the two, and the other's side was lost (BG-273).
@@ -38,7 +43,7 @@ def _apart(grid: np.ndarray) -> np.ndarray:
     if not same.size:
         return grid
     out = np.array(grid, float)
-    out[same] -= _TOL.parameter
+    out[same] -= _STEP
     return out
 
 

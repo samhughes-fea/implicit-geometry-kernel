@@ -239,6 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5613,3 +5614,42 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-280
+
+**Symptom.** Where a web nearer the leading edge is outside its span window and a web aft of it is
+live, `section_at` built no web, or the wrong one, with no error. Public reproduction: the two-web
+blade of `tests/blade/test_windio_web_span_windows.py` with the fore web from 40 % of the span to the tip
+and the aft web along the whole span. Inboard of 40 % the section had no web, the shell mesh no web
+element (none of 12 at 0.4 m elements) and the section's solid regions no web region; outboard both
+webs were right.
+
+**Effect on results.** A silent wrong section: a web missing over part of the span, with its area,
+stiffness share and mass, and the cells it closes. Blades whose webs start and end together, or
+whose leading web is the longest, are not affected.
+
+**Affected versions.** 0.9.9 to 0.9.19 by the code (the windIO web feet and the drop of a web by its
+span window are both in 0.9.9); reproduced on 0.9.19.
+
+**Root cause.** A `web_positions` callable gives the feet of the live webs only (the windIO reader's
+does), so the layout at that `z` holds one web, the aft web, at position 0. The section then drops
+the webs outside their window by their index in the region graph (BG-066): index 0, the fore web,
+which is the aft web's place in the shortened layout. Every index after an absent web was off by
+one in the same way, also in `feasibility_margins`.
+
+**Why the tests missed it.** The span-window tests (BG-066, BG-132, BG-142) end or start the aft
+web, the last in the list, so the shortened layout's indices still matched the graph's.
+
+**Similar code.** `feasibility._web_feet` and `mesh.shell.spanwise._web_fraction_pairs` read the
+same feet and now get the full list too. A layout given chord fractions by span table already
+holds every web.
+
+**Fix.** `_web_feet_at` gives a stand-in foot, at the web's own chord fraction, for each web outside
+its window where the live feet and the absent webs together make the graph's webs
+(`_feet_with_absent_webs`), so every index names its own web and the section drops the absent one.
+
+**Check that now catches it.** `test_a_live_web_aft_of_a_web_that_starts_later_is_built_bg280`.
+
+**Test.** `tests/blade/test_windio_web_span_windows.py`.
+
+**Status.** Fixed (#PRNUM, closes #683).

@@ -1,6 +1,7 @@
 """Tests for shared section evaluation cache plumbing."""
 
 import numpy as np
+import pytest
 
 from implicit_geometry_kernel.section.properties.eval_cache import SectionEvalCache
 from implicit_geometry_kernel.sdf.nodes import Circle
@@ -82,3 +83,26 @@ def test_eval_cache_uses_ir_by_default():
     phi_ref = grid.eval(_Owner.components["component"])
     np.testing.assert_allclose(phi_cached, phi_ref, atol=1e-12, rtol=0.0)
 
+
+
+def test_the_redistancing_option_is_refused_not_swallowed(monkeypatch):
+    # BG-322: the re-distancing IGK_REDISTANCE turned on diverged (area 4x on this circle);
+    # BG-321: under NumPy 1.x its np.asarray(copy=True) raised, was caught, and became an
+    # event. The option is now an error under every NumPy, and no event stands in for it.
+    from implicit_geometry_kernel.provenance import capture_events
+
+    monkeypatch.setenv("IGK_REDISTANCE", "1")
+    grid = SDFGrid.from_bbox(-1.0, 1.0, -1.0, 1.0, nx=64, ny=64)
+    with capture_events() as events, pytest.raises(ValueError, match=r"IGK_REDISTANCE.*BG-322"):
+        SectionEvalCache().get_or_eval("component", lambda x, y: np.hypot(x, y) - 0.5, grid)
+    assert not [e for e in events if e.where == "section.properties.eval_cache"]
+
+
+def test_the_redistancing_step_runs_on_every_supported_numpy():
+    # BG-321: the copy is made the NumPy 1.x way too, so the line is right when a stable
+    # scheme replaces this one
+    from implicit_geometry_kernel.section.properties.eval_cache import _eikonal_redistance_2d
+
+    phi = np.zeros((4, 4))
+    out = _eikonal_redistance_2d(phi, 0.1, 0.1, n_iter=0)
+    assert out is not phi and np.array_equal(out, phi)

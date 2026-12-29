@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel.blade.hosts import region_of
 from implicit_geometry_kernel.mesh import shell_mesh
@@ -117,7 +118,7 @@ def test_every_layer_keeps_its_area_in_a_bay_where_the_layout_changes(blade):
     inside = [i for i in range(len(area)) if mesh.surface[i] == "skin" and mesh.bay[i] == bay]
     for e in extents:
         on_host = [sum(w for name, w in row.items() if e.host in (name, region_of(name))) for row in widths]
-        true = (e.t_range[1] - e.t_range[0]) * float(np.trapezoid(on_host, cuts))
+        true = (e.t_range[1] - e.t_range[0]) * float(trapezoid(on_host, cuts))
         carried = sum(area[i] * got.layer_shares[i][got.layers[i].index(e.layer)] for i in inside if e.layer in got.layers[i])
         assert carried == pytest.approx(true, abs=float(area[inside].sum()) * 0.005), e.name
 

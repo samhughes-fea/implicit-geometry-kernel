@@ -12,8 +12,11 @@ from implicit_geometry_kernel.sdf import eval_expr_batch
 
 
 def _eikonal_redistance_2d(phi, dx, dy, *, n_iter=12, dt=0.15):
-    """Few iterations of first-order reinitialization to bring |∇φ| → 1."""
-    f = np.asarray(phi, dtype=np.float64, copy=True)
+    """Few iterations of first-order reinitialization to bring |∇φ| → 1.
+
+    Not used: ``dt`` is not scaled by the grid spacing and the gradient is not upwinded, so
+    the steps diverge (BG-322); ``IGK_REDISTANCE`` is refused until a stable scheme replaces it."""
+    f = np.array(phi, dtype=np.float64, copy=True)  # asarray(copy=) is NumPy 2 only (BG-321)
     s0 = np.sign(f)
     s0 = np.where(s0 == 0.0, 1.0, s0)
     for _ in range(int(n_iter)):
@@ -94,18 +97,11 @@ class SectionEvalCache:
         if phi is None:
             phi = np.asarray(grid.eval(sdf_callable), dtype=float)
 
-        reflag = env_flag("REDISTANCE")
-        if reflag and phi.ndim == 2 and hasattr(grid, "dx") and hasattr(grid, "dy"):
-            from implicit_geometry_kernel.provenance import emit_event
-
-            try:
-                phi = _eikonal_redistance_2d(phi, float(grid.dx), float(grid.dy))
-                emit_event("setting", "section.properties.eval_cache",
-                           "IGK_REDISTANCE re-distanced the grid SDF", variable="IGK_REDISTANCE")
-            except Exception as exc:  # noqa: BLE001 - keep the raw field, but say so
-                emit_event("fallback", "section.properties.eval_cache",
-                           f"re-distancing failed ({type(exc).__name__}); kept the raw grid SDF",
-                           variable="IGK_REDISTANCE")
+        if env_flag("REDISTANCE"):
+            # the explicit scheme below diverges on every grid the kernel samples (BG-322):
+            # refuse the option rather than integrate a field that has blown up
+            raise ValueError("IGK_REDISTANCE=1 is refused: the grid re-distancing it turns on diverges and "
+                             "gives wrong section properties (BG-322); unset IGK_REDISTANCE")
         self._phi_by_key[key] = phi
         return phi
 

@@ -287,6 +287,8 @@ entries are from a retired repo-root log.
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
+| [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
+| [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7056,3 +7058,69 @@ the base a wall of its own.
 **Check.** None yet: such a mesh is returned.
 
 **Status.** Open (#734). The fix is written and is to follow.
+## BG-321
+
+**Symptom.** With `IGK_REDISTANCE=1` under NumPy 1.x, the grid property backend never re-distanced its field: the
+copy `np.asarray(phi, dtype=np.float64, copy=True)` in `section/properties/eval_cache.py` raised a `TypeError`
+(`asarray` takes `copy=` from NumPy 2.0 only, the package allows `numpy>=1.22`), which the caller caught, recorded as
+a `fallback` event, and the raw field was kept (#736).
+
+**Effect.** Under NumPy 1.x the option did nothing beyond that event. Default results are not affected (the option is
+off by default). By chance it kept NumPy 1.x users from BG-322.
+
+**Affected versions.** Every release that has the option, under NumPy 1.x (the call is in 0.2.0 and every release
+since; the event since 0.9.15).
+
+**Reproduction.** Under NumPy 1.26 with `IGK_REDISTANCE=1`, `SectionEvalCache().get_or_eval("c", f, grid)` with
+`f(x, y) = hypot(x, y) - 0.5` on `SDFGrid.from_bbox(-1, 1, -1, 1, nx=64, ny=64)`: the captured events show `fallback`.
+
+**Reached from.** Only with `IGK_REDISTANCE=1` and the grid backend: `compute_section_properties(backend="grid")`,
+`SectionPropertiesReport`, `export_section_json` and the section plots, through `SectionEvalCache.get_or_eval_with_owner`.
+
+**Root cause.** A NumPy 2 keyword in a package that declares NumPy 1.22, and a broad `except` that turned the error
+into an event.
+
+**Fix.** `np.array(phi, dtype=np.float64, copy=True)`, which every supported NumPy takes; the `except` is gone with
+the option (BG-322).
+
+**Why the tests missed it.** CI runs NumPy 2 only, and no test set `IGK_REDISTANCE`.
+
+**The same fault elsewhere.** No other `copy=` on `np.asarray` in `src/`. `np.trapezoid` (NumPy 2 only) was in
+unmerged work and is replaced there by SciPy's `trapezoid`.
+
+**Check that now catches it.** `tests/section/test_eval_cache.py::test_the_redistancing_step_runs_on_every_supported_numpy`
+(fails under NumPy 1.26 before the fix) and `::test_the_redistancing_option_is_refused_not_swallowed`.
+
+**Status.** Fixed (#PRNUM, closes #736).
+
+## BG-322
+
+**Symptom.** With `IGK_REDISTANCE=1` under NumPy 2, the grid property backend's section properties were wrong, with no
+error (#737). On a circle of radius 0.5 on a 64 x 64 grid over [-1, 1]², the area was 3.17 for 0.794; on 400 x 400 it
+was 3.23 for 0.786.
+
+**Effect.** Wrong area, centroid and second moments from the grid backend whenever the option was set. Default
+results are not affected (the option is off by default, and the default backend is `hybrid`).
+
+**Affected versions.** Every release that has the option, under NumPy 2 (under NumPy 1.x BG-321 skipped it).
+
+**Reproduction.** As above under NumPy 2: `SDFGrid.section_properties` of the returned field.
+
+**Root cause.** `_eikonal_redistance_2d` takes 12 explicit steps of `dt = 0.15` in the field's own units. A stable
+step is below the grid spacing (0.005 to 0.03 here), and the central-difference gradient is not upwinded, so the
+steps diverge: the field reaches 8e3 on 64 x 64 and 1e13 on 400 x 400.
+
+**Fix.** `IGK_REDISTANCE=1` is refused with a `ValueError` that names the option and this bug, outside any `except`.
+A stable re-distancing (step from the grid spacing, Godunov upwind gradient, stop at |grad| near 1, checked against
+an exact distance field) is a later item.
+
+**Why the tests missed it.** No test set `IGK_REDISTANCE`; the only test of the option read the flag, not the field.
+
+**The same fault elsewhere.** No other explicit time-stepping in `src/`. The solid mesher's `_relax_cores`
+(`mesh/solid/layered.py`) iterates Laplace's equation by neighbour means, a convex average with no step size, so it
+cannot diverge.
+
+**Check that now catches it.** `tests/section/test_eval_cache.py::test_the_redistancing_option_is_refused_not_swallowed`
+(the refusal reaches the caller, and no event stands in for it, under NumPy 1.26 and 2).
+
+**Status.** Fixed by refusal (#PRNUM, closes #737); stable scheme not built.

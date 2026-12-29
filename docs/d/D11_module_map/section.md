@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,580 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,576 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -584,7 +584,7 @@ Section property backend wiring for SectionPropertiesReport. Module, 240 lines, 
 
 ## `implicit_geometry_kernel.section.properties.eval_cache`
 
-Station-local cache for grid-evaluated component SDF fields. Module, 114 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
+Station-local cache for grid-evaluated component SDF fields. Module, 110 lines, [source](../../../src/implicit_geometry_kernel/section/properties/eval_cache.py).
 
 | Name | Kind | Summary |
 |---|---|---|

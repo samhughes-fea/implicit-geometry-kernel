@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, cast
 
@@ -1515,6 +1515,7 @@ class _Mesher:
         # and goes between two stations changes the section's topology along the span,
         # which the layered solid refuses by name
         self.merge = _MERGE * self.h
+        self._keep_web_lines(x.thickness for r in self.graph.webs for x in _Mesher._web_stack(self, r))
         own_regions = getattr(cut, "jet_regions", None)
         self.regions = own_regions() if own_regions is not None else solid_regions(cut)
         kinds = {r.kind for r in self.regions}
@@ -1599,13 +1600,13 @@ class _Mesher:
             a_lo = float(self.loop.a0[k])
             a_hi = float(self.loop.a0[k + 1]) if k + 1 < len(self.loop.runs) else L
             for key, ranges in self.ghost_ranges.items():
-                if key in keys or not any(_overlap(a_lo, a_hi, lo, hi, L) > _MERGE * self.h for lo, hi in ranges):
+                if key in keys or not any(_overlap(a_lo, a_hi, lo, hi, L) > self.merge for lo, hi in ranges):
                     continue
                 donor = next(j for j, r in enumerate(self.loop.runs) if key in tuple(r.layers))
                 more = [dataclasses.replace(lay, position=0) for lay in self.stack(donor) if lay.key == key]
                 stack = more + [dataclasses.replace(lay, position=lay.position + 1) for lay in stack]
             for key, parts in self.ghost_zero.items():
-                if not any(_overlap(a_lo, a_hi, *self.partial[key][j], L) > _MERGE * self.h for j in parts):
+                if not any(_overlap(a_lo, a_hi, *self.partial[key][j], L) > self.merge for j in parts):
                     continue
                 if key in keys:
                     continue   # the run has the layer's rows, with no thickness in the part's range (`present`)
@@ -1712,12 +1713,12 @@ class _Mesher:
                 cap_t = float(an[:, 1].max() - an[:, 1].min())
                 cuts = sorted({float(a_ref + (f[0] - a_ref + 0.5 * L) % L - 0.5 * L) for f in faces
                                if f[4] >= 0.5 * cap_t})
-                bounds = [lo] + [c for c in cuts if lo + _MERGE * self.h < c < hi - _MERGE * self.h] + [hi]
+                bounds = [lo] + [c for c in cuts if lo + self.merge < c < hi - self.merge] + [hi]
                 ranges: list[list[float]] = []
 
                 def middle(b: float, faces: list = faces) -> float:
                     """The arc coordinate of the end face at ``b`` at its middle depth (``b`` where there is none)."""
-                    face = min((f for f in faces if abs((f[0] - b + 0.5 * L) % L - 0.5 * L) <= _MERGE * self.h),
+                    face = min((f for f in faces if abs((f[0] - b + 0.5 * L) % L - 0.5 * L) <= self.merge),
                                default=None, key=lambda f: -f[4])
                     return b if face is None else b + ((face[5] - b + 0.5 * L) % L - 0.5 * L)
 
@@ -1742,12 +1743,12 @@ class _Mesher:
                             ends.append(float(end) % L)
                             ends_at.append(None)
                             continue
-                        a_o, outer, inner, n_o, *_ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // (_MERGE * self.h), f[4]))
+                        a_o, outer, inner, n_o, *_ = max(near, key=lambda f: (-abs((f[0] - end + 0.5 * L) % L - 0.5 * L) // self.merge, f[4]))
                         a_o = float(a_o) % L
                         # a face on a run end is that run end's column: the polygons are chord
                         # polylines, so a cap ending on a partition boundary lands a fraction of
                         # the wall thickness from it
-                        snap = max(_MERGE * self.h, _FACE_SNAP * float(loop.gauge_at(a_o)))
+                        snap = max(self.merge, _FACE_SNAP * float(loop.gauge_at(a_o)))
                         for k, b in enumerate(loop.a0):
                             moved = abs((b - a_o + 0.5 * L) % L - 0.5 * L)
                             if 0.0 < moved <= snap and not self._on_web_face(junctions.get(k), outer, inner):
@@ -1759,7 +1760,7 @@ class _Mesher:
                         for k, b in enumerate(loop.a0):
                             off = (a_o - b + 0.5 * L) % L - 0.5 * L
                             outside = loop.runs[k - 1 if off < 0.0 else k]
-                            if (_MERGE * self.h < abs(off) < loop.gauge_at(a_o) and self._on_web_face(junctions.get(k), outer, inner)
+                            if (self.merge < abs(off) < loop.gauge_at(a_o) and self._on_web_face(junctions.get(k), outer, inner)
                                     and (off < 0.0) == (end == r_lo) and label not in outside.layers):
                                 # the face stands under the web outside the cap's own run, whose layers
                                 # start on the run end: the face's column is the run end's (BG-252)
@@ -1826,7 +1827,7 @@ class _Mesher:
             for j, (other, ends_j, theirs) in enumerate(out):
                 if j == i or j in drop or other != label or None in theirs:
                     continue
-                snap = max(_MERGE * self.h, _FACE_SNAP * float(loop.gauge_at(sliver.a)))
+                snap = max(self.merge, _FACE_SNAP * float(loop.gauge_at(sliver.a)))
                 # the outer part of the same face: it ends where the triangle's face starts
                 e = next((e for e, f in enumerate(theirs) if f is not None
                           and float(np.linalg.norm(f.inner - sliver.outer)) <= snap), None)
@@ -2038,12 +2039,12 @@ class _Mesher:
 
             def in_foot(a: float) -> bool:
                 # anywhere inside a web's foot, near an inner row line too: the web's band ends there
-                return any(_MERGE * self.h < (a - x) % L < (y - x) % L - _MERGE * self.h for x, y in spans)
+                return any(self.merge < (a - x) % L < (y - x) % L - self.merge for x, y in spans)
             # a prescribed column on one of the mesher's own (a run end, a cap end face, a
             # web row line's foot) is that column, which takes its name: kept as a second
             # column it would be a strip of no width under one name
             own = np.asarray(fixed, float) % L
-            near = _MERGE * self.h
+            near = self.merge
 
             def on_own(a: float) -> bool:
                 return bool(own.size) and float(np.min(np.abs((own - a + 0.5 * L) % L - 0.5 * L))) <= near
@@ -2081,7 +2082,7 @@ class _Mesher:
             else:
                 am = (a + span / 2.0) % L
                 k = loop.run_index(am)
-                if self._base is not None and any(_MERGE * self.h < (e - a) % L < span - _MERGE * self.h for e in loop.a0):
+                if self._base is not None and any(self.merge < (e - a) % L < span - self.merge for e in loop.a0):
                     # a wedge on a base has no column at a short closure's end: the element is the
                     # region's that holds its middle (BG-251)
                     corners = [p for q, x in ((i, a), (j, b)) for p in self.tail.get(q) or (
@@ -2328,7 +2329,7 @@ class _Mesher:
         Where several sources share a column, the first in this order names it.
         """
         L = self.loop.length
-        tol = _MERGE * self.h
+        tol = self.merge
         sources = [(a, name) for a, name, _ in self._sources(webs)]
         names: list[Any] = [None] * len(stations)
         own = 0
@@ -2797,7 +2798,7 @@ class _Mesher:
         if self.columns is not None:
             # prescribed columns: the suction side keeps them, the pressure side pairs
             inside = sorted({a % L for a in self.columns
-                             if _MERGE * self.h < (a - a_s) % L < s_span - _MERGE * self.h},
+                             if self.merge < (a - a_s) % L < s_span - self.merge},
                             key=lambda a: (a - a_s) % L)
             s_st = [a_s % L, *inside]
         s_st, partner = self._wedge_columns(s_st, a_s, tip, a_p, step, across)
@@ -3184,6 +3185,11 @@ class _Mesher:
         d = float(sum(x.thickness for x in lay))
         return self.column_point(a, d)
 
+    def _keep_web_lines(self, layers: Iterable[float]) -> None:
+        """Hold the merge distance under half the thinnest row of the webs, so a layer's two faces stay two lines."""
+        rows = [t / self.rows for t in layers if t > _COINCIDENT]
+        self.merge = min([self.merge, *(0.5 * t for t in rows)])
+
     def _web_runs(self) -> tuple[Any, ...]:
         """The webs meshed as one band of one stack each (:meth:`_webs`, :meth:`_mesh_webs`)."""
         return tuple(self.graph.webs)
@@ -3555,7 +3561,7 @@ class _Mesher:
         st = np.asarray(self.stations)
         away = np.abs((st - a + 0.5 * L) % L - 0.5 * L)
         i = int(np.argmin(away))
-        if away[i] > _MERGE * self.h:
+        if away[i] > self.merge:
             raise ValueError("internal: a web foot is not a loop station")
         face = self.face_at(st[i])
         share = share_of(a)
@@ -3605,7 +3611,7 @@ class _Mesher:
             length = float(np.linalg.norm(nt[0] - nb[0]))
             # a cap's end face against the web is the web's face, to the polygons' chord
             # error: a fraction of the web's thickness, whatever the element size
-            tol_line = max(_MERGE * self.h, _FACE_SNAP * float(sum(x.thickness for x in w["stack"])))
+            tol_line = max(self.merge, _FACE_SNAP * float(sum(x.thickness for x in w["stack"])))
             tol_u = tol_line / max(length, _TINY)
             hits: list[tuple[float, int, int]] = []
             mids = set(self.mid.values())
@@ -3946,9 +3952,9 @@ class _Mesher:
                 # (``_outline_records``)
                 q = nodes[i] - bP[0]
                 u = float(q @ be / max(blen, _TINY))
-                if u > _MERGE * self.h / max(blen, _TINY) and \
+                if u > self.merge / max(blen, _TINY) and \
                         abs(where[i][1]) > 0.5 * float(loop.gauge[loop.run_index(where[i][0])]) * (1.0 - _MERGE):
-                    if not any(abs(float((nodes[i] - P_) @ T_)) <= _MERGE * self.h for P_, T_ in corner):
+                    if not any(abs(float((nodes[i] - P_) @ T_)) <= self.merge for P_, T_ in corner):
                         past_corner.add(i)
                         continue
                     # on the corner's own column: the end of a skin, recorded as the skin is
@@ -3967,7 +3973,7 @@ class _Mesher:
                 # mitre carries the station of its column, not its foot)
                 a, n_off = where[i]
                 k = loop.run_index(a)
-                near = _MERGE * self.h
+                near = self.merge
                 d0 = abs((a - loop.a0[k] + 0.5 * loop.length) % loop.length - 0.5 * loop.length)
                 d1 = abs((a - loop.a1[k] + 0.5 * loop.length) % loop.length - 0.5 * loop.length)
                 if min(d0, d1) <= near:
@@ -3996,7 +4002,7 @@ class _Mesher:
                 if float(sum(lay.thickness for lay in layers)) < d * (1.0 - _MERGE):
                     # a node on a cap's end face: the stack just inside the face
                     # (or of the next partition, where the face leans past the run end)
-                    for da in (_MERGE * self.h, -_MERGE * self.h, self.h, -self.h):
+                    for da in (self.merge, -self.merge, self.h, -self.h):
                         k2 = loop.run_index((a + da) % loop.length)
                         alt = self.present(k2, (a + da) % loop.length)[::-1]
                         if float(sum(lay.thickness for lay in alt)) >= d * (1.0 - _MERGE):
@@ -4022,7 +4028,7 @@ class _Mesher:
         # loop columns at a web's foot: the row line they stand on
         feet: list[tuple[int, str, float, int, int, float]] = []
         if webs:
-            on = _MERGE * self.h
+            on = self.merge
             for i in range(N):
                 if self.host[i] != "loop" or not run[i]:
                     continue

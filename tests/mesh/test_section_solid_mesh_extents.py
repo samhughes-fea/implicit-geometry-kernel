@@ -645,3 +645,22 @@ def test_the_area_given_to_a_layer_of_a_ring_is_its_closed_form_bg302():
     want = {"out": np.pi * (1.0 - (1.0 - outer) ** 2), "in": np.pi * ((1.0 - outer) ** 2 - (1.0 - gauge) ** 2)}
     for key, area in want.items():
         assert got[key] == pytest.approx(area, rel=1e-4)  # R14.3, on a polygon of 720 sides: 1 - pi^2 / (6 * 720^2)
+
+
+@pytest.mark.parametrize("web,ply,h", [(0.21e-3, 0.0175e-3, 0.03), (0.02, 0.0175e-3, 0.05)])
+def test_a_web_ply_thinner_than_the_merge_distance_keeps_its_two_faces_bg288(web, ply, h):
+    # the merge distance is 0.001 h: 0.03 and 0.05 mm here, more than the ply
+    geo = BladeGeometry([Station(z, 1.0, Airfoil.naca4("2418"), twist=7.0) for z in (0.0, 2.0)], "2D-F-LC-0R", 3e-3, 6e-3, web,
+                        pitch_axis=0.3)
+    cut = geo.section_at(1.0)
+    ext = []
+    for r in (*cut.shell_graph().loop, *cut.shell_graph().webs):
+        plies = [ply, web - 2.0 * ply, ply] if r in cut.shell_graph().webs else [float(r.thickness)]
+        ext += [LayerExtent(f"{p}@{r.name}", r.name, (0.0, 1.0), t, position=p, layer=f"{len(plies)}-{p}") for p, t in enumerate(plies)]
+    mesh = section_solid_mesh(cut, element_size=h, extents=ext)
+    assert np.all(mesh.min_jacobians() > 0.0)
+    for r in cut.shell_graph().webs:
+        core = _held(mesh, "3-1", r.name)
+        for p in (0, 2):
+            # equal lengths of web but for the slant of the feet: half the web's thickness times it, at each end
+            assert _held(mesh, f"3-{p}", r.name) == pytest.approx(core * ply / (web - 2.0 * ply), abs=ply * web)

@@ -145,6 +145,7 @@ class _WallExtents(_Mesher):
                 x = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
                 self._web_x[run.name] = (source[run.name], x)
                 self._web_placed[run.name] = self._place(here(run.name), source[run.name], x, index)
+        self._keep_web_lines(p.thickness(x) for ps in self._web_placed.values() for p in ps for x in (p.x0, p.x1))
         placed = {p.index for ps in (*self._placed, *self._web_placed.values()) for p in ps}
         for e in resolved:
             w0, w1 = (float(v) for v in e.t_window(z))

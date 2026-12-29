@@ -803,7 +803,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 13. **No two elements cover the same material.** `section_solid_mesh` sums the elements' areas and
     compares them with the area of their union. A sound mesh tiles the material and the two agree to
     round-off, bounded by the coordinates' spacing times the length of all element sides times
-    $1 + \log_2$ of the number of elements. To that comes the square of the merge distance (0.001 of the element size):
+    $1 + \log_2$ of the number of elements. To that comes the square of the merge distance (0.001 of the element size, and at most half the thinnest row of a web):
     points closer than that are one to the mesher, and two columns of a closing trailing edge can
     cross within it. An overlap let through this way is a `clamp` event with its area. More is refused. A hole and an overlap can cancel in every layer's area, and
     each element can still be the right way round (BG-293), so no other check sees them.

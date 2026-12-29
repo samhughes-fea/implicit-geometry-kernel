@@ -441,7 +441,7 @@ class _ExtentMesher(_WallExtents):
         mesh = super().build()
         windows = [(p.extent.layer, run.name, float(a0) + p.x0, float(a0) + p.x1)
                    for run, a0, placed in zip(self.loop.runs, self.loop.a0, self._placed) for p in placed]
-        found = holes(mesh, windows, self.loop.length, _MERGE * self.h)
+        found = holes(mesh, windows, self.loop.length, self.merge)
         if found:
             layer, run, u, v = max(found, key=lambda one: one[3] - one[2])
             raise ValueError(f"section_solid_mesh: layer {layer!r} on {run!r} has no elements over {(v - u) * 1e3:.4g} mm of "

@@ -240,6 +240,7 @@ entries are from a retired repo-root log.
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#PRNUM) |
+| [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5646,10 +5647,23 @@ A layer thinner than the coincidence tolerance is not listed: not on a shell ele
 `point_layers`), or in `section_solid_mesh`. A wall thinner than that takes the reader's floor,
 since a section with a wall of a few picometres cannot be built.
 
-**Limit.** A web begins and ends at the first and last rows where its layers have thickness (BG-142),
-so a taper of all of a web's layers is still left out: with it the web would start with a wall of no
-thickness.
+**Limit.** A web still begins and ends at the first and last rows where its layers have thickness
+(BG-279).
 
 **Test.** `tests/blade/test_windio_layers.py`, the tests that name BG-273.
 
 **Status.** Fixed (#PRNUM, closes #678).
+
+## BG-279
+
+**Symptom.** `blade_from_windio` starts a web at the first grid row where one of its layers has
+thickness and ends it at the last. Where the layers grow from zero or fade to zero between two rows,
+the web and its layers are missing over the taper, with no error. With the rows 0, 0, 4, 4, 0, 0 mm
+at 0, 0.2, 0.4, 0.6, 0.8 and 1.0 of the span the web runs from 0.4 to 0.6 (#680).
+
+**Root cause.** `end_webs_with_their_layers` narrows a web to the rows where its layers' tables are
+positive (BG-142), as the layer extents did before BG-273. A web cannot simply run to the zero row:
+its wall would have no thickness there, and the reader's floor for a missing gauge would put a full
+wall at that row.
+
+**Status.** Open (#680).

@@ -686,7 +686,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
             if not holders:
                 continue
             owner = max(holders, key=lambda r: held[r.name][k])
-            # a web that passes through the cap parts it itself. Where the web leans, the column
+            # a web the cap ends at can leave a corner of it on its far side. Where the web leans, the column
             # through its foot crosses it: what the column leaves on the far side of the web is
             # not joined to the run's own part of the cap, and goes to the run there (BG-272)
             for r in holders:
@@ -695,9 +695,16 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
             for r in loop_runs:
                 if keys[r.name] is None and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
                     pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)
-            others = [OPS.intersection(pieces[r.name], part) for r in holders if r is not owner]
-            mine = OPS.difference(part, unary_union(others)) if any(_area(o) for o in others) else part
-            pieces[owner.name] = ensure_polygon(unary_union([pieces[owner.name], mine]), allow_empty=True)
+            # what no holder's band reaches (a square end of the cap leans past the column through
+            # its run's end) goes, bit by bit, to the holder it is joined to: that is not always
+            # the holder with most of the cap, which can be on the other side of a web's foot
+            has = {r.name: OPS.intersection(pieces[r.name], part) for r in holders}
+            some = [h for h in has.values() if _area(h)]
+            left = ensure_polygon(OPS.difference(part, unary_union(some)) if some else part, allow_empty=True)
+            for bit in _parts(left):
+                near = OPS.buffer(bit, seam) if some else bit
+                to = max(holders, key=lambda r: (_area(OPS.intersection(near, has[r.name])), r is owner)) if some else owner
+                pieces[to.name] = ensure_polygon(unary_union([pieces[to.name], bit]), allow_empty=True)
             for r in holders:
                 share = ensure_polygon(OPS.intersection(pieces[r.name], part), allow_empty=True)
                 if _area(share) > floor:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from implicit_geometry_kernel.section.boundary import MultiPolygon, Polygon
@@ -58,6 +59,7 @@ def _union_discrete_caps(
     airfoil_poly: Polygon | MultiPolygon | None = None,
     inner_cavity: Polygon | MultiPolygon | None = None,
     deeper_cavity: Polygon | MultiPolygon | None = None,
+    webs: Mapping[str, Any] | None = None,
 ) -> Polygon | MultiPolygon | None:
     parts = []
     # One deeper offset for all discrete bands on this surface (same skin+cap_h).
@@ -75,16 +77,15 @@ def _union_discrete_caps(
         if shared_deeper is None and airfoil_poly is not None:
             depth = float(comp.skin_thickness) + float(comp.cap_height)
             shared_deeper = offset_polygon_inward(airfoil_poly, depth)
-        parts.append(
-            _cap_poly_via_recipe(
-                section,
-                lk,
-                comp,
-                airfoil_poly=airfoil_poly,
-                inner_cavity=inner_cavity,
-                deeper_cavity=shared_deeper,
-            )
+        pad = _cap_poly_via_recipe(
+            section,
+            lk,
+            comp,
+            airfoil_poly=airfoil_poly,
+            inner_cavity=inner_cavity,
+            deeper_cavity=shared_deeper,
         )
+        parts.append(_cut_back(pad, _recipe_for(section, lk, kind="cap"), webs or {}))
     if not parts:
         return None
     return ensure_polygon(unary_union(parts), allow_empty=True)
@@ -99,8 +100,9 @@ def _cap_from_recipes(
     airfoil_poly: Polygon | MultiPolygon | None = None,
     inner_cavity: Polygon | MultiPolygon | None = None,
     deeper_cavity: Polygon | MultiPolygon | None = None,
+    webs: Mapping[str, Any] | None = None,
 ) -> Polygon | MultiPolygon | None:
-    """Emit a surface spar-cap polygon from assemble-time CapWall recipes."""
+    """Emit a surface spar-cap polygon from assemble-time CapWall recipes, cut back to the ``webs`` that end it."""
     key = CapBuilder.canonical_surface_label(surface)
     merged = _union_discrete_caps(
         section,
@@ -109,6 +111,7 @@ def _cap_from_recipes(
         airfoil_poly=airfoil_poly,
         inner_cavity=inner_cavity,
         deeper_cavity=deeper_cavity,
+        webs=webs,
     )
     if merged is not None:
         return merged
@@ -125,12 +128,12 @@ def _cap_from_recipes(
                             break
                     if af is not None:
                         break
-            return wall.to_boundary_polygon(
+            return _cut_back(wall.to_boundary_polygon(
                 af,
                 airfoil_poly=airfoil_poly,
                 inner_cavity=inner_cavity,
                 deeper_cavity=deeper_cavity,
-            )
+            ), wall, webs or {})
     return None
 
 
@@ -171,6 +174,23 @@ def _shared_deeper_by_surface(
             cache[pair] = offset_polygon_inward(airfoil_poly, skin_t + cap_h)
         out[surface] = cache[pair]
     return out
+
+
+def _cut_back(cap: Polygon | MultiPolygon, wall: Any, webs: Mapping[str, Any]) -> Polygon | MultiPolygon:
+    """``cap`` without the webs it ends at (R5.7), as its recipe names them."""
+    cut = _web_union([webs[label] for label in getattr(wall, "cut_by", ()) if label in webs])
+    return cap if cut is None else OPS.difference(cap, cut)
+
+
+def _end_webs_on_caps(section: Any, out: dict[str, Any], caps: Mapping[str, Any]) -> None:
+    """Cut the webs of ``out`` back to the inner face of the ``caps`` (by surface label) that go on past them."""
+    recipes = {**_host_recipes(section), **_host_cap_recipes(section)}
+    for label, cap in caps.items():
+        surface = "upper" if CapBuilder.matches_surface(label, "upper") else "lower"
+        ends = {web for key, wall in recipes.items() if CapBuilder.matches_surface(_label_key(key), surface)
+                for web in getattr(wall, "over", ())}
+        for web in sorted(ends & set(out)):
+            out[web] = ensure_polygon(OPS.difference(out[web], cap), allow_empty=True)
 
 
 def _web_union(web_polys: list[Polygon | MultiPolygon]) -> Polygon | MultiPolygon | None:
@@ -284,7 +304,6 @@ def emit_wall_solid_polygons(section: Any) -> dict[str, Polygon | MultiPolygon]:
     discrete = dict(host.spar_cap_components_unrotated)
 
     out: dict[str, Polygon | MultiPolygon] = {}
-    web_polys: list[Polygon | MultiPolygon] = []
 
     af_ref = None
     skin_t_ref: float | None = None
@@ -325,7 +344,6 @@ def emit_wall_solid_polygons(section: Any) -> dict[str, Polygon | MultiPolygon]:
         elif _is_web_key(key):
             wp = _web_poly_via_recipe(section, key, comp, cavity=cavity)
             out[key] = wp
-            web_polys.append(wp)
         elif is_insert_label(key):
             out[key] = _insert_poly_via_recipe(
                 section, key, comp, airfoil_poly=af_poly, inner_cavity=cavity
@@ -339,7 +357,8 @@ def emit_wall_solid_polygons(section: Any) -> dict[str, Polygon | MultiPolygon]:
             if wall is not None and hasattr(wall, "to_boundary_polygon"):
                 out[key] = wall.to_boundary_polygon(af_ref, cavity=cavity)
 
-    webs_u = _web_union(web_polys)
+    webs = {k: v for k, v in out.items() if _is_web_key(k)}
+    caps: dict[str, Any] = {}
     deeper_by_surface = _shared_deeper_by_surface(
         section, comps, discrete, airfoil_poly=af_poly
     )
@@ -358,14 +377,14 @@ def emit_wall_solid_polygons(section: Any) -> dict[str, Polygon | MultiPolygon]:
             airfoil_poly=af_poly,
             inner_cavity=cavity,
             deeper_cavity=deeper_by_surface.get(surface),
+            webs=webs,
         )
         if cap is None:
             continue
-        if webs_u is not None:
-            cap = OPS.difference(cap, webs_u)
         if cap.is_empty or float(cap.area) <= 0.0:
             continue
-        out[key] = ensure_polygon(cap, allow_empty=False)
+        caps[key] = out[key] = ensure_polygon(cap, allow_empty=False)
+    _end_webs_on_caps(section, out, caps)
 
     if abs(twist) > 1e-10:
         out = {k: rotate_geom(v, twist, cx=0.0, cy=0.0) for k, v in out.items()}

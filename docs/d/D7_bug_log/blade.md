@@ -5919,10 +5919,13 @@ of the cap on one side of the web to the cap's partition on the other. On a NACA
 square to the wall, and a leaning web is not, so inside the cap the column crosses the web. The part of
 the cap between the column and the far face of the web stayed with the near partition.
 
-**Fix.** A web that passes through a cap parts it itself. Each partition keeps the part of the cap that
-holds most of its share; what it has in another part goes to the partition that holds that one.
+**Fix.** Decision 0060: a web that stands inside a cap's width ends on the cap, so it no longer parts
+it. A web that ends a cap can still leave a corner of it on its far side: each partition keeps the part
+of the cap that holds most of its share, and what it has in another part goes to the partition that
+holds that one. The corners of a cap's square end that no partition's band reaches go to the partition
+they are joined to, not to the one with most of the cap.
 
-**Test.** `tests/canonical/test_section_regions.py::test_a_leaning_web_parts_the_cap_it_passes_through_bg272`.
+**Test.** `tests/canonical/test_section_regions.py::test_a_leaning_web_ends_on_the_cap_and_leaves_it_whole_bg272`.
 
 **Why the tests missed it.** The regions were checked to tile the section, and a triangle that changes
 hands keeps the total. The mesh's area check allowed 2 % of a region or three wall elements, which is
@@ -5931,8 +5934,8 @@ more than the triangle.
 **The same fault elsewhere.** A cap's slanted end face is not affected: material past the column goes to
 the cap's holder there. A cap the web only stands on is one part and is still parted by the column.
 
-**Caught now by** the test above: each part a web leaves of a cap is in one partition, whole
-(equations), and by the area check of R14 Section 3.4, which refuses this section without the fix (code
+**Caught now by** the test above: the cap is one part, no partition of it is in pieces, and each web
+stands on a cap (equations), and by the area check of R14 Section 3.4, which refuses this section without the fix (code
 to code, the mesh against the regions).
 
 **Affects.** 0.9.15 to 0.9.19, run on each tag. The areas and

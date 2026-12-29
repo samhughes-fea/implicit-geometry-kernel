@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,597 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+82 modules, 14,758 lines, 374 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -22,7 +22,7 @@ Section builders — assemble host only (G-ASSEMBLE). Package, 44 lines, [source
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps`
 
-Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 411 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
+Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 405 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -30,7 +30,7 @@ Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 4
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps_pads`
 
-per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 309 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
+per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 318 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -92,7 +92,7 @@ Build `MultiCellSection` from parametric `SectionLayout`. Module, 275 lines, [so
 
 ## `implicit_geometry_kernel.section.assembly.members`
 
-Section member builders: skin, shear webs, spar caps, sandwich cores, edge inserts. Module, 404 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/members.py).
+Section member builders: skin, shear webs, spar caps, sandwich cores, edge inserts. Module, 431 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/members.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -108,6 +108,7 @@ Section member builders: skin, shear webs, spar caps, sandwich cores, edge inser
 | `CapBuilder.canonical_surface_label` | method |  |
 | `CapBuilder.matches_surface` | method |  |
 | `CapBuilder.build` | method |  |
+| `end_webs_on_caps` | function | `contributions` with each web ended on the inner face of the caps that go on past it (R5.7). |
 | `CoreBuilder` | class | One sandwich core per bay between webs, excluding the webs and caps. |
 | `CoreBuilder.build` | method |  |
 | `InsertBuilder` | class | Trailing-edge and leading-edge inserts, when requested. |
@@ -178,6 +179,15 @@ Web anchor geometry helpers for MultiCellSection. Module, 401 lines, [source](..
 | `resolve_web_anchors` | function | Resolve `(x, y_top, y_bot)` for each web; drop those that do not fit. |
 | `flapwise_web_sframe_inputs` | function | Compute S-frame capsule endpoints for a flapwise web at twist. |
 
+## `implicit_geometry_kernel.section.assembly.web_on_cap`
+
+Which member has the ground where a web meets a spar cap (R5.7, decision 0060). Module, 113 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_on_cap.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `web_meets_cap` | function | How `web` meets `cap`, both in the chord frame. |
+| `cap_with_its_webs` | function | `cap` with the webs that end it and the webs that end on it. |
+
 ## `implicit_geometry_kernel.section.boundary`
 
 The section's one gateway to kernel polygons and GEOS (see `.polygons`). Package, 8 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/__init__.py).
@@ -196,7 +206,7 @@ Clip polygons and capsules used by constructive emitters. Module, 157 lines, [so
 
 ## `implicit_geometry_kernel.section.boundary.cores`
 
-Exact core and insert polygons, and the combined constructive polygon set. Module, 203 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
+Exact core and insert polygons, and the combined constructive polygon set. Module, 198 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/cores.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -283,7 +293,7 @@ Constructive polygon helpers; GEOS algorithms go through `implicit_geometry_kern
 
 ## `implicit_geometry_kernel.section.boundary.walls`
 
-Exact wall-solid polygons (skin, webs, caps) for a section. Module, 372 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/walls.py).
+Exact wall-solid polygons (skin, webs, caps) for a section. Module, 391 lines, [source](../../../src/implicit_geometry_kernel/section/boundary/walls.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -866,7 +876,7 @@ Stamp `FeatureTable` ids onto section wall solids (recipes and IR). Module, 26 l
 
 ## `implicit_geometry_kernel.section.walls.walls`
 
-Frozen wall recipes that delegate polygon emission to constructive emitters. Module, 373 lines, [source](../../../src/implicit_geometry_kernel/section/walls/walls.py).
+Frozen wall recipes that delegate polygon emission to constructive emitters. Module, 377 lines, [source](../../../src/implicit_geometry_kernel/section/walls/walls.py).
 
 | Name | Kind | Summary |
 |---|---|---|

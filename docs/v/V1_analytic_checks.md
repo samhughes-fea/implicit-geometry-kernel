@@ -124,6 +124,7 @@ measured error of an exact field is the sampling spacing.
 | (R5.3) | Step-down ladders from 5A, 5B, 5C, 5D; cap run-out keeps webs, anchoring and ribs | exact | equality | section 04, check 2 |
 | (R5.4) | Default web stations for one to five webs | exact | $10^{-8}$ | section 04, check 3 |
 | (R5.5), (R5.7), (R5.9) | Skin, cap and web fields along exact normals against their slab and strip formulas; web feet on $\phi_I = 0$ | $6.2\times10^{-17}$; $3.5\times10^{-18}$ | $10^{-12}$; $10^{-6}$ | section 04, check 4 |
+| (R5.7), (R5.9), web on a cap | A web inside a band, at its edge and as wide as it: polygons, fields on a quadtree and the blade section's regions give one cap and one web area; a cap that goes on keeps its area when the web is thinner | $4.3\times10^{-3}$ (quadtree) | $5\times10^{-3}$; $2\times10^{-3}$ (regions); $10^{-12}$ (whole cap) | `tests/section/test_web_on_cap.py` |
 | (R5.11) | Flapwise axis at the twist from the chord normal, $-10°$ to $30°$ | $3.1\times10^{-16}$ rad | $10^{-9}$ rad | section 04, check 5 |
 | (R5.13)–(R5.15) | Bands of families D, C and B equal the rule | exact | $10^{-9}$ m | section 04, check 6 |
 | (R5.16)–(R5.18) | LC, LE and PA web stations on a tapered planform; PA lattice | $2.2\times10^{-16}$ | $10^{-12}$ | section 04, check 7 |

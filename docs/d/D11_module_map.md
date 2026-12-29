@@ -8,7 +8,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | Package | Modules | Lines | Public names | Does |
 |---|---|---|---|---|
 | [`archive`](D11_module_map/archive.md) | 2 | 410 | 10 | Save kernel results to one versioned archive and load them back (decision 0047, U8). |
-| [`blade`](D11_module_map/blade.md) | 62 | 22,304 | 453 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
+| [`blade`](D11_module_map/blade.md) | 62 | 22,311 | 453 | Blades and wings: airfoils, spanwise stations, lofting and cut sections. |
 | [`catalogue`](D11_module_map/catalogue.md) | 3 | 501 | 7 | WX-Y-Z-NR catalogue: tokens, `SystemLayoutSpec`, and the web-count cascade. |
 | [`contract`](D11_module_map/contract.md) | 5 | 312 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 206 | 3 | In-plane geometry extractors: polylines and feature curves, not meshes. |
@@ -18,10 +18,10 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`mesh`](D11_module_map/mesh.md) | 69 | 24,783 | 297 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,294 | 50 | Matplotlib helpers behind extra `[plots]`. |
 | [`sdf`](D11_module_map/sdf.md) | 28 | 6,215 | 222 | Generic 2-D signed distance field (SDF) and constructive solid geometry (CSG) toolbox. |
-| [`section`](D11_module_map/section.md) | 81 | 14,597 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
+| [`section`](D11_module_map/section.md) | 82 | 14,758 | 374 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,989 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 7 | 1,483 | 58 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **322** | **84,279** | **1774** | |
+| **Total** | **323** | **84,447** | **1777** | |
 
 ## Package dependencies
 

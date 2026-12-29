@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -14,6 +15,7 @@ from implicit_geometry_kernel.section.assembly.clip_algebra import (
     flapwise_strip_params,
     web_station_projection,
 )
+from implicit_geometry_kernel.section.assembly.web_on_cap import cap_with_its_webs
 from implicit_geometry_kernel.section.inputs import ComponentLabel
 from implicit_geometry_kernel.section.walls.spar_cap import SparCap
 from implicit_geometry_kernel.section.walls.walls import CapWall
@@ -126,11 +128,12 @@ def _register_cap_side(
     airfoil_expr_node,
     camber_xy,
     strip_clip,
-    web_union,
+    webs,
 ) -> SparCap | None:
     """Project and register one cap side; skip geometric run-out (``wall is None``)."""
     if wall is None:
         return None
+    wall = cap_with_its_webs(airfoil_sdf, wall, webs)
     recipes[_label_str(label)] = wall
     cap = _project_cap(
         wall,
@@ -139,11 +142,19 @@ def _register_cap_side(
         camber_xy=camber_xy,
         strip_clip=strip_clip,
     )
-    if web_union is not None:
-        cap = _wrap_expr_cap(cap, Subtract(cap.expr, web_union))
-        cap.footprint_expr = Subtract(cap.footprint_expr, web_union)
+    cap = _cut_back(cap, wall, webs)
     unrotated[label] = cap
     return cap
+
+
+def _cut_back(cap: SparCap, wall: CapWall, webs: Mapping[str, Any]) -> SparCap:
+    """``cap`` without the webs it ends at (R5.7)."""
+    if not wall.cut_by:
+        return cap
+    cut = union_expr([webs[label].expr for label in wall.cut_by])
+    out = _wrap_expr_cap(cap, Subtract(cap.expr, cut))
+    out.footprint_expr = Subtract(cap.footprint_expr, cut)
+    return out
 
 
 def fill_per_web_pads(
@@ -166,7 +177,7 @@ def fill_per_web_pads(
     recipes: dict,
     unrotated: dict,
     airfoil_expr_node,
-    web_union,
+    webs,
     _cap_wall,
     _project_cap,
     _wrap_expr_cap,
@@ -260,6 +271,7 @@ def fill_per_web_pads(
         su_key = f"spar_cap_suction_surface_{i}"
         ps_key = f"spar_cap_pressure_surface_{i}"
         if wall_u is not None:
+            wall_u = cap_with_its_webs(airfoil_sdf, wall_u, webs)
             recipes[su_key] = wall_u
             cu = _project_cap(
                 wall_u,
@@ -268,9 +280,11 @@ def fill_per_web_pads(
                 camber_xy=_camber_c,
                 strip_clip=strip_c,
             )
+            cu = _cut_back(cu, wall_u, webs)
             caps_u.append(cu)
             unrotated[su_key] = cu
         if wall_l is not None:
+            wall_l = cap_with_its_webs(airfoil_sdf, wall_l, webs)
             recipes[ps_key] = wall_l
             cl = _project_cap(
                 wall_l,
@@ -279,6 +293,7 @@ def fill_per_web_pads(
                 camber_xy=_camber_c,
                 strip_clip=strip_c,
             )
+            cl = _cut_back(cl, wall_l, webs)
             caps_l.append(cl)
             unrotated[ps_key] = cl
     for side, cont in (
@@ -293,17 +308,11 @@ def fill_per_web_pads(
     if caps_u:
         cap_upper_expr = union_expr([c.expr for c in caps_u])
         footprint = union_expr([c.footprint_expr for c in caps_u])
-        if web_union is not None:
-            cap_upper_expr = Subtract(cap_upper_expr, web_union)
-            footprint = Subtract(footprint, web_union)
         cap_upper = _wrap_expr_cap(caps_u[0], cap_upper_expr)
         cap_upper.footprint_expr = footprint
     if caps_l:
         cap_lower_expr = union_expr([c.expr for c in caps_l])
         footprint = union_expr([c.footprint_expr for c in caps_l])
-        if web_union is not None:
-            cap_lower_expr = Subtract(cap_lower_expr, web_union)
-            footprint = Subtract(footprint, web_union)
         cap_lower = _wrap_expr_cap(caps_l[0], cap_lower_expr)
         cap_lower.footprint_expr = footprint
     return cap_upper, cap_lower

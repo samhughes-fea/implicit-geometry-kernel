@@ -1,8 +1,8 @@
 """Build spar-cap wall recipes and SDF projections from CapPlacementRule.
 
 Assemble authors frozen :class:`CapWall` recipes (G-RECIPE SoT), then projects
-to SDF IR. Web-subtract remains an SDF-only post-step and is not encoded on
-the recipe parameters.
+to SDF IR. Each recipe records the webs that end the cap and the webs that end
+on it (:mod:`.web_on_cap`, decision 0060); the fields and the polygons follow it.
 """
 
 from __future__ import annotations
@@ -13,10 +13,6 @@ from typing import Any
 from implicit_geometry_kernel.contract import (
     InfeasibleSectionGeometry,
 )
-from implicit_geometry_kernel.sdf import (
-    union_expr,
-)
-
 from implicit_geometry_kernel.section.layout.cap_placement import (
     CapPlacementKind,
     CapPlacementRule,
@@ -48,7 +44,7 @@ def build_spar_caps(
     anchors,
     cap_h_upper,
     cap_h_lower,
-    web_components,
+    webs,
     *,
     cap_placement: CapPlacementRule,
     airfoil_expr_node,
@@ -81,8 +77,6 @@ def build_spar_caps(
     if rule.kind == "none":
         return None, None, {}, {}
 
-    web_exprs = [w.expr for w in web_components]
-    web_union = union_expr(web_exprs) if web_exprs else None
     unrotated: dict[str, Any] = {}
     recipes: dict[str, CapWall] = {}
     cap_upper, cap_lower = build(
@@ -107,7 +101,7 @@ def build_spar_caps(
         recipes=recipes,
         unrotated=unrotated,
         airfoil_expr_node=airfoil_expr_node,
-        web_union=web_union,
+        webs=webs,
     )
     return cap_upper, cap_lower, unrotated, recipes
 
@@ -134,7 +128,7 @@ def _caps_continuous_box(
     recipes,
     unrotated,
     airfoil_expr_node,
-    web_union,
+    webs,
     **_: Any,
 ) -> tuple[Any, Any]:
     if N < 2:
@@ -193,7 +187,7 @@ def _caps_continuous_box(
         airfoil_expr_node=airfoil_expr_node,
         camber_xy=_camber,
         strip_clip=cap_strip,
-        web_union=web_union,
+        webs=webs,
     )
     cap_lower = _register_cap_side(
         wall=wall_l,
@@ -204,7 +198,7 @@ def _caps_continuous_box(
         airfoil_expr_node=airfoil_expr_node,
         camber_xy=_camber,
         strip_clip=cap_strip,
-        web_union=web_union,
+        webs=webs,
     )
     return cap_upper, cap_lower
 
@@ -228,7 +222,7 @@ def _caps_fixed_band(
     recipes,
     unrotated,
     airfoil_expr_node,
-    web_union,
+    webs,
     **_: Any,
 ) -> tuple[Any, Any]:
     window = rule.chord_window
@@ -332,7 +326,7 @@ def _caps_fixed_band(
             airfoil_expr_node=airfoil_expr_node,
             camber_xy=camber,
             strip_clip=strip,
-            web_union=web_union,
+            webs=webs,
         ))
     return out[0], out[1]
 
@@ -368,7 +362,7 @@ def _caps_per_web_pads(
     recipes,
     unrotated,
     airfoil_expr_node,
-    web_union,
+    webs,
     **_: Any,
 ) -> tuple[Any, Any]:
     from implicit_geometry_kernel.section.assembly.build_spar_caps_pads import fill_per_web_pads
@@ -392,7 +386,7 @@ def _caps_per_web_pads(
         recipes=recipes,
         unrotated=unrotated,
         airfoil_expr_node=airfoil_expr_node,
-        web_union=web_union,
+        webs=webs,
         _cap_wall=_cap_wall,
         _project_cap=_project_cap,
         _wrap_expr_cap=_wrap_expr_cap,

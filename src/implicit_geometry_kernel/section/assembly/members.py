@@ -17,6 +17,7 @@ How each member maps onto ``structure``:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -25,7 +26,9 @@ from implicit_geometry_kernel.contract import InfeasibleSectionGeometry
 from implicit_geometry_kernel.profiling import timed_stage
 from implicit_geometry_kernel.sdf import HalfPlane
 from implicit_geometry_kernel.sdf import NO_FEATURE
+from implicit_geometry_kernel.sdf import Subtract
 from implicit_geometry_kernel.sdf import TagNode
+from implicit_geometry_kernel.sdf import union_expr
 from implicit_geometry_kernel.section.assembly.build_spar_caps import build_spar_caps
 from implicit_geometry_kernel.section.assembly.clips import (
     _parallel_web_half_gt,
@@ -202,7 +205,7 @@ class CapBuilder(WallTypeMixin, MemberBuilder):
     def build(self, ctx: SectionPlan, prior):  # type: ignore
         if ctx.cap_rule.kind == "none":
             return []
-        webs = [m.component for m in members_of(prior, "web")]
+        webs = {_label_str(m.key): m.component for m in members_of(prior, "web")}
         nx, ny, c_station = ctx.flapwise_stations()
         with timed_stage("assemble_caps", ctx.stage_sink):
             upper, lower, pads, recipes = build_spar_caps(
@@ -239,6 +242,29 @@ class CapBuilder(WallTypeMixin, MemberBuilder):
                 source=SectionMember(label, comp, dict(recipes) if first else {}, dict(pads) if first else {}),
             ))
         return out
+
+
+def end_webs_on_caps(contributions: Sequence[Contribution]) -> list[Contribution]:
+    """``contributions`` with each web ended on the inner face of the caps that go on past it (R5.7).
+
+    The caps read the webs, so the webs are cut when the caps are there: their recipes say
+    which webs end on them (:mod:`.web_on_cap`).
+    """
+    recipes: dict[str, Any] = {}
+    pads: dict[Any, Any] = {}
+    for m in members_of(contributions, "cap"):
+        recipes.update(m.recipes)
+        pads.update(m.extra)
+    out: list[Contribution] = []
+    for c in contributions:
+        m = c.source
+        if isinstance(c, BranchContribution) and c.spec.kind == "web" and isinstance(m, SectionMember):
+            caps = [pad.expr for key, pad in pads.items() if _label_str(m.key) in recipes[_label_str(key)].over]
+            if caps:
+                web = m.component.with_expr(Subtract(m.component.expr, union_expr(caps)))
+                c = replace(c, region=TagNode(web.expr, NO_FEATURE), source=replace(m, component=web))
+        out.append(c)
+    return out
 
 
 class CoreBuilder(WallTypeMixin, MemberBuilder):
@@ -397,6 +423,7 @@ __all__ = [
     "WallType",
     "WallTypeMixin",
     "WebBuilder",
+    "end_webs_on_caps",
     "members_of",
     "wall_cell_face",
     "wall_type_for_label",

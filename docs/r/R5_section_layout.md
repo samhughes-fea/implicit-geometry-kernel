@@ -151,20 +151,20 @@ of (R5.6) is $\sqrt{1 + \bar y'^2}$-Lipschitz rather than 1-Lipschitz (1.005 for
 mid-line slope of 0.1).
 
 **Caps.** The inner mould line is the erosion of the aerofoil by $t_s$, (R4.16),
-and a cap is the slab of depth $h$ inside it, on its own side, within its band, with
-the webs cut out:
+and a cap is the slab of depth $h$ inside it, on its own side, within its band, cut
+back to the webs $E$ that end it:
 
 \begin{equation*}
 \begin{gathered}
 \phi_I = \phi_A + t_s,
 \\
-\phi_{\mathrm{cap}} = \max\Big(\phi_I,\ -\phi_I - h,\ \sigma_{\mathrm{side}},\ \beta(x, y),\ -\min_k \phi_{\mathrm{web},k}\Big) .
+\phi_{\mathrm{cap}} = \max\Big(\phi_I,\ -\phi_I - h,\ \sigma_{\mathrm{side}},\ \beta(x, y),\ -\min_{k \in E} \phi_{\mathrm{web},k}\Big) .
 \end{gathered}
 \tag{R5.7}
 \end{equation*}
 
 By (R4.12) and (R4.13) the cap field is exact inside the cap away from its band
-edges and the webs. The band field $\beta$ is a pair of half-planes, either chordwise
+edges and the webs that end it. The band field $\beta$ is a pair of half-planes, either chordwise
 or, when every web is flapwise, normal to the webs:
 
 \begin{equation*}
@@ -182,7 +182,7 @@ axes. Both are exact distances inside the band (R4.12). The cap's mid-surface is
 inward offset of $\partial\Omega_A$ by $t_s + h/2$ within the band.
 
 **Webs.** A web is a strip of width $t_w$ about its axis from $\mathbf{a}$ (suction
-foot) to $\mathbf{b}$ (pressure foot), clipped to the cavity. The kernel builds the
+foot) to $\mathbf{b}$ (pressure foot), clipped to the cavity and to the caps it stands on. The kernel builds the
 strip as a capsule (R4.7) whose axis is extended by $e$ beyond both feet, so that its
 round ends fall outside the cavity:
 
@@ -192,7 +192,7 @@ round ends fall outside the cavity:
 \qquad
 e = 2t_w + t_s,
 \\
-\phi_{\mathrm{web}} = \max\Big(u\big(\mathbf{p};\ \mathbf{a} + e\mathbf{u},\ \mathbf{b} - e\mathbf{u}\big) - \tfrac{t_w}{2},\ \phi_I\Big) .
+\phi_{\mathrm{web}} = \max\Big(u\big(\mathbf{p};\ \mathbf{a} + e\mathbf{u},\ \mathbf{b} - e\mathbf{u}\big) - \tfrac{t_w}{2},\ \phi_I,\ -\min_{j \in S} \phi_{\mathrm{cap},j}\Big) .
 \end{gathered}
 \tag{R5.9}
 \end{equation*}
@@ -203,6 +203,26 @@ inner skin crosses the strip within $e$ of the foot; for an inner surface at ang
 $\gamma$ to the web's normal that needs $\tfrac{t_w}{2}\tan\gamma \le e$, that is
 $\tan\gamma \le 4 + 2t_s/t_w$ ($\gamma \lesssim 76°$), which holds everywhere except
 very close to the nose.
+
+**Where a web meets a cap.** Both would fill the web's width between the depths $t_s$ and
+$t_s + h$. The web's two faces are followed through that slab. Let $c_-(d) \le c_+(d)$ be
+where they are at depth $d$, in the coordinate the band is given in, and $c_0 < c_1$ the
+band's edges. Three cases follow (decision
+[0060](../decisions/0060-a-web-ends-on-the-cap-it-stands-under.md)):
+
+1. *The cap goes on past the web*, $c_0 < c_-(d)$ and $c_+(d) < c_1$ at every depth. The cap
+   is whole and the web ends on the cap's inner face: the cap is in the web's set $S$ of
+   (R5.9). A web that leans is cut at the angle it leans.
+2. *The cap ends at the web*: one edge is between $c_-(d)$ and $c_+(d)$ at some depth. The
+   web runs to the skin and the cap ends on the web's face: the web is in the cap's set $E$
+   of (R5.7).
+3. *The web covers the cap*: both edges are. No cap would be left, and the section is
+   refused.
+
+The sets are found from the web's strip and the band alone, before any field is cut, so
+(R5.7) and (R5.9) do not depend on each other in a circle: a web in $E$ of a cap does not
+have that cap in its $S$. In each case the web and the cap share a face and no area, and the
+two fill the same ground between them.
 
 ### 3.5 Web axes
 
@@ -352,9 +372,10 @@ From a key to the walls at one station (`multicell_from_layout`, `MultiCellSecti
 3. Find the feet (R5.10), or (R5.11) for flapwise webs; refuse (R5.12). If not every
    web can anchor, step the core down by (R5.3) (`resolve_station_layout`).
 4. Build the skin (R5.5), split it by (R5.6).
-5. Build the webs (R5.9).
-6. Build the cap bands (R5.13)–(R5.15), clamp them to the cavity, and build the caps
-   (R5.7) with the webs cut out.
+5. Build the strips of the webs, (R5.9) without its last term.
+6. Build the cap bands (R5.13)–(R5.15) and clamp them to the cavity. Find which webs end
+   each cap and which end on it, refuse a web that covers a cap, and build the caps (R5.7).
+   End the webs on the caps they stand on (R5.9).
 7. Turn every wall by $\theta$ (R4.22).
 
 ## 5. Implementation
@@ -365,8 +386,8 @@ From a key to the walls at one station (`multicell_from_layout`, `MultiCellSecti
 | (R5.3) | `catalogue.system_layout.effective_layout_for_web_count`, `step_down_cascade`, `family_min_webs`, `layout_without_spar_caps` |
 | (R5.4) | `catalogue.system_layout._default_web_fracs` |
 | (R5.5), (R5.6) | `section.walls.outer_skin.OuterSkin`; `section.assembly.clip_algebra.camber_side_field` |
-| (R5.7), (R5.8) | `section.walls.spar_cap.SparCap`; `section.assembly.clips.chordwise_clip_expr`, `_parallel_web_strip_clip`; `section.assembly.build_spar_caps` (web cut) |
-| (R5.9) | `section.walls.shear_web.ShearWebComponent` |
+| (R5.7), (R5.8) | `section.walls.spar_cap.SparCap`; `section.assembly.clips.chordwise_clip_expr`, `_parallel_web_strip_clip`; `section.assembly.web_on_cap` (which webs end the cap) |
+| (R5.9) | `section.walls.shear_web.ShearWebComponent`; `section.assembly.members.end_webs_on_caps` |
 | (R5.10) | `section.assembly.web_layout.inner_y_at_x`, `inner_y_at_xs`, `resolve_web_anchors` |
 | (R5.11), (R5.12) | `section.assembly.clips.flapwise_web_normal`; `section.assembly.web_layout.flapwise_web_sframe_inputs`; `section.assembly.plan._check_flapwise_webs_cross_chord` |
 | (R5.13)–(R5.15) | `section.layout.cap_placement.CapPlacementRule`; `section.assembly.build_spar_caps._caps_fixed_band`, `_caps_continuous_box`, `build_spar_caps_pads.fill_per_web_pads`; `section.layout.section_axes.pitch_axis_x_from_le`, `max_thickness_chord_x` |

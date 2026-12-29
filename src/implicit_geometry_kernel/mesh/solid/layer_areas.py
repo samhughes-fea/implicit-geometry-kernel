@@ -100,7 +100,7 @@ class GivenAreas:
             q = (k, key)
             given[q] = given.get(q, 0.0) + area
             if linear:
-                allow[q] = allow.get(q, 0.0) + area * bend * bend / 8.0
+                allow[q] = allow.get(q, 0.0) + max(area, 0.0) * bend * bend / 8.0
             if any((a - lo) % L <= (hi - lo) % L for lo, hi in closing):
                 pressed[q] = pressed.get(q, 0.0) + area
         for k, key, area in past:

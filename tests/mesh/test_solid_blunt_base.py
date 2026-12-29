@@ -8,6 +8,8 @@ skins by the medial axis of the outline there.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -15,6 +17,8 @@ from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
 from implicit_geometry_kernel.mesh import section_solid_mesh
 from implicit_geometry_kernel.mesh.solid.blunt import base_corners, base_face
+from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
+from implicit_geometry_kernel.mesh.solid.section import _Loop
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: A mesh's area of a region may differ from the section's by this, m2: the round-off of the
@@ -335,3 +339,18 @@ def test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249(r, depth
     corner = np.linalg.solve(lines, [normal @ P[k] - (depth - 2e-3), 0.7 - depth])
     # the straight line beside the bend stands for a skin that curves: over the 40 mm to it, a sagitta of 0.5 mm
     assert np.linalg.norm(np.asarray(mesh.nodes)[:, :2] - corner, axis=1).min() < 5e-4
+
+
+def test_a_corner_of_the_outline_takes_nothing_off_the_area_check_bg302():
+    """Equations: by (R14.14) an inner layer has less than no area at a corner. Straight-sided elements lose nothing
+    there, so that share takes nothing off what the check allows them."""
+    foil = _foil(0.3, 0.1, bulge=0.02)
+    cut = BladeGeometry([Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 6.0)], "2D-F-LC-0R", 16e-3, 8e-3, 2e-3,
+                        web_positions=(0.18, 0.48), pitch_axis=0.3, trailing_edge="pinch").section_at(3.0)
+    loop = _Loop(cut.shell_graph())
+    given = GivenAreas(loop, 0.01, [[] for _ in loop.runs], lambda k, a: [("in", 0.008), ("out", 0.008)])
+    empty = SimpleNamespace(region=[], layer=[], element_areas=lambda: [])
+    curved, straight = ({q[:2]: q[4] for q in given.misfits(empty, linear=on)} for on in (False, True))
+    trailing = [q for q in curved if "trailing" in q[0]]
+    assert len(trailing) == 4
+    assert all(straight[q] >= curved[q] for q in trailing)

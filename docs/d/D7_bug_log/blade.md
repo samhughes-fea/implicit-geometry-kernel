@@ -243,7 +243,7 @@ entries are from a retired repo-root log.
 | [BG-206](#bg-206) | The Gmsh wrapper stops on a region edge a fraction of a micrometre long | **Open** |
 | [BG-221](#bg-221) | The layered solid mesh refuses three root chunks where a web's foot and a cap's end swap order | **Open** |
 | [BG-223](#bg-223) | The layered solid mesh builds hairline wall strips where a web passes a cap's edge | **Open** (#611) |
-| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#PRNUM31) |
+| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#719) |
 | [BG-233](#bg-233) | The shell mesh gives a narrow gap between a cap's end and a web's foot a column of its own | **Open** (#658) |
 | [BG-235](#bg-235) | A section's regions lose a trailing-edge skin where a second pair of touching polygons has an empty overlay | **Fixed** (#617) |
 | [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
@@ -5797,7 +5797,7 @@ are the offset's own geometry, not a duplicate of a cut, and they stay.
 **Why the tests missed it.** No test looked for a wall segment far shorter than its neighbours. The
 two tests above do, at a web's foot and at a cap's end (numerics checks).
 
-**Status.** Fixed (#PRNUM31, closes #649).
+**Status.** Fixed (#719, closes #649).
 
 ## BG-233
 

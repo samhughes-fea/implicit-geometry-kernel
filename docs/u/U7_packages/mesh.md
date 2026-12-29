@@ -49,7 +49,7 @@ Three layers, from a hard gate to engineer judgement:
 | Layer | Call | Use |
 |---|---|---|
 | Invariants | `mesh.shell.invariants.check_shell_mesh(mesh)` (messages, empty when every invariant holds), `assert_shell_mesh`, `check_skeleton`, `check_junctions(mesh, geo)`, `check_quadratic_shell_mesh` | pass/fail: coincident nodes, zero-area and folded elements, the skeleton, web-skin junctions. A failure is a kernel bug |
-| Quality | `mesh_quality(nodes, elements, partition)` → `MeshRunQuality` per partition; `mesh_check(mesh)` → `MeshCheck`; `mesh.quality.element_quality` (aspect, skew and Jacobian per element) and `linear_jacobian_quality` / `curved_jacobian_quality` for the scaled Jacobian (R9.21) | numbers a study reports |
+| Quality | `mesh_quality(nodes, elements, partition)` → `MeshRunQuality` per partition; `mesh_check(mesh)` → `MeshCheck`; `mesh.quality.element_quality` (aspect, skew and Jacobian per element) and `linear_jacobian_quality` / `curved_jacobian_quality` for the scaled Jacobian (R9.21) | numbers a study reports; for a badly shaped mesh start at [this guide](../U3_how_to/bad_shell_mesh.md) |
 | Health | `run_mesh_health(mesh, HealthThresholds(...))` → `HealthHit`s, classified by `HEALTH_CLASSES` / `HEALTH_CODES` | flags for a person to look at; thresholds classify, they do not judge |
 
 The failure queries `mesh_failures`, `trailing_face_failures`,

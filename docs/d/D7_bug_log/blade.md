@@ -283,7 +283,7 @@ entries are from a retired repo-root log.
 | [BG-299](#bg-299) | A layered section solid cuts the inner skin at every step in core thickness, too soft in torsion, with no error | **Open** (#709) |
 | [BG-295](#bg-295) | A leaning web that crosses the end of a spar cap folds the section solid | **Open** (#715) |
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
-| [BG-303](#bg-303) | A leaning web that ends just inside a spar cap's end is up to 2 % too large in the section solid, with no error | **Open** (#717) |
+| [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, with no error | **Open** (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 
@@ -6944,22 +6944,25 @@ the area it was given is written and comes with the fix of BG-276.
 
 ## BG-303
 
-**What.** Where a spar cap runs on a little past a leaning web, `section_solid_mesh` moves the web's
-side to the cap's end corner. The web comes out too large, with no error.
+**What.** Where a spar cap runs on a little past a web, `section_solid_mesh` moves the web's side to the
+cap's end corner. The web comes out too large, with no error.
 
 **Numbers.** NACA 2430, 3 m chord, `2D-F-LC-0R`, 2.5 mm skin, 5 mm cap, a 20 mm web that leans by 0.78
 of its thickness: 0.8 % too large with the cap's end 1.3 mm past the web's middle, 2.0 % at 1.8 mm,
-right at 1.0 mm and at 2.3 mm. The size of the elements does not matter.
+right at 1.0 mm and at 2.3 mm. The size of the elements does not matter. An upright web does it too: between
+flat walls 0.9 m apart, with the same gauges, a cap that ends 0.1 mm past the web's rear face makes the web
+0.5 % too large, and at 0.3 and 0.5 mm the elements also overlap by about 1 mm². From 1 mm on it is right.
 
-**Cause.** The web's side meets the wall between the cap end face's outer and inner corners. The mesh
+**Cause.** The web's side meets the wall beside the cap end face's inner corner, on the face or on the
+cap's inner face. The mesh
 has a column at the corner only, and the web's side is put on it.
 
 **Why the tests missed it.** The region check allows 2 % of a region's area, and no test compares a
-leaning web beside a cap's end with the section more closely.
+web beside a cap's end with the section more closely.
 
 **The same fault elsewhere.** The rule is the section mesher's, so `layered_solid_mesh` has it too.
 
-**Affects.** 0.9.19 and `main`, run. The area and shear stiffness of a leaning web beside a cap's end.
+**Affects.** 0.9.19 and `main`, run. The area and shear stiffness of a web beside a cap's end.
 
 **Check.** None. The elements do not lie over each other and no layer moves, so the checks written for
 BG-293 and BG-302 do not see it either.

@@ -64,7 +64,7 @@ A shell mesh that looks wrong: start at
 - [BG-299](D7_bug_log/blade.md#bg-299): a layered section solid cuts the inner skin at every step in core thickness, so it is too soft in torsion (#709).
 - [BG-295](D7_bug_log/blade.md#bg-295): a leaning web that crosses the end of a spar cap folds the section solid (#715).
 - [BG-302](D7_bug_log/blade.md#bg-302): one layer in place of another over a whole wall of a layered section solid, with no error (#716).
-- [BG-303](D7_bug_log/blade.md#bg-303): a leaning web that ends just inside a cap's end is up to 2 % too large (#717).
+- [BG-303](D7_bug_log/blade.md#bg-303): a web that ends just inside a cap's end is up to 2 % too large (#717).
 - [BG-305](D7_bug_log/blade.md#bg-305): a skin gauge deeper than a blunt base turns the trailing edge of a layered section solid into a point past the blade, with no error (#718).
 - [BG-276](D7_bug_log/blade.md#bg-276): a web inside a cap's width cuts or overlaps the cap's layers in the layered section solid, with no error (#682).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).

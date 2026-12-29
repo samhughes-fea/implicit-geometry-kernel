@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,545 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 21,571 lines, 447 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -313,7 +313,7 @@ SDF oracles, query and size fields for BladeGeometry. Module, 432 lines, [source
 
 ## `implicit_geometry_kernel.blade.loft.loft_layout`
 
-Web-anchor and station-layout helpers for BladeGeometry. Module, 299 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
+Web-anchor and station-layout helpers for BladeGeometry. Module, 325 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft_layout.py).
 
 | Name | Kind | Summary |
 |---|---|---|

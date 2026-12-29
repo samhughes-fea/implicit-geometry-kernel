@@ -6,8 +6,9 @@ from dataclasses import replace
 
 import numpy as np
 
-from implicit_geometry_kernel.contract import ShellMidlineStrip
+from implicit_geometry_kernel.contract import ShellMidlineStrip, StripBond
 from implicit_geometry_kernel.section.curves import open_polyline_prefix_lengths
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 
 def split_skin_at_cap_footprints(
@@ -31,6 +32,7 @@ def split_skin_at_cap_footprints(
         _MERGE_S_TOL_FRAC,
         _PRESSURE,
         _SUCTION,
+        _VERTEX_AT_CUT_FRAC,
         _classify_side_arcs,
         _label_key,
         _mean_dist_to_polyline,
@@ -54,6 +56,7 @@ def split_skin_at_cap_footprints(
 
     webs = [s for s in strips if wall_cell_face(s.label) == "web"]
     new_skins: list[ShellMidlineStrip] = []
+    side_length: dict[str, float] = {}
     for side in (_SUCTION, _PRESSURE):
         hosts = side_hosts[side]
         if not hosts:
@@ -68,6 +71,7 @@ def split_skin_at_cap_footprints(
         chunks = [np.asarray(arc.oriented, dtype=float) for arc in chain]
         pts = np.vstack([chunks[0]] + [p[1:] for p in chunks[1:]])
         L = float(open_polyline_prefix_lengths(pts)[-1]) if pts.shape[0] > 1 else 0.0
+        side_length[side] = L
         tol = (
             float(merge_s_tol_m)
             if merge_s_tol_m is not None
@@ -146,9 +150,29 @@ def split_skin_at_cap_footprints(
                     hp, np.asarray(sk.midline_twisted_pitch_axis_blade_frame, float)
                 ),
             )
-            new_bonds.append(replace(bond, host_label=best.label))
+            window = _VERTEX_AT_CUT_FRAC * side_length.get(_normalise_side(best.skin_side, label=_label_key(best.label)) or "", 0.0)
+            new_bonds.append(replace(_ending_at_the_cuts(bond, best, window), host_label=best.label))
         remapped.append(replace(st, bonds=tuple(new_bonds)))
     return tuple(new_skins + remapped)
+
+
+def _ending_at_the_cuts(bond: StripBond, host: ShellMidlineStrip, window: float) -> StripBond:
+    """``bond`` with an end whose vertex gave way to a cut of the skin moved onto that cut.
+
+    A skin vertex within ``window`` of a cut is left out (BG-231). A cap that ends a hair short
+    of a web's foot is bonded to just such a vertex, and its bond pointed at nothing (BG-313).
+    An end whose vertex is still there stays.
+    """
+    on_host = np.array(bond.host_points, dtype=float)
+    skin = np.asarray(host.midline_twisted_pitch_axis_blade_frame, dtype=float)
+    cuts = skin[[0, -1]]
+    for row in (0, -1):
+        if np.linalg.norm(skin - on_host[row], axis=1).min() <= _TOL.coincident:
+            continue
+        gaps = np.linalg.norm(cuts - on_host[row], axis=1)
+        if gaps.min() <= window:
+            on_host[row] = cuts[int(gaps.argmin())]
+    return replace(bond, host_points=on_host)
 
 
 def _half_web_near(webs: list[ShellMidlineStrip], piece: np.ndarray) -> float:

@@ -45,7 +45,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.stations import Station
-from implicit_geometry_kernel.blade.windio_nd import _apart
+from implicit_geometry_kernel.blade.windio_nd import _apart, _refuse_part_web_layers
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: The windIO major versions this reader takes.
@@ -624,8 +624,10 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     name. Each side's cap gauge is that side's cap layers added, and the gauge is
     the pair ``(suction, pressure)`` at every ``z``, the floor standing in for a side
     with no cap layer (BG-181). Every layer counts only
-    over its own grid.
+    over its own grid. A layer that covers only part of its web is refused with a
+    ``ValueError`` (BG-290).
     """
+    _refuse_part_web_layers(structure)
     layers = list(structure.get("layers") or [])
     cap_names = frozenset(cap_sides or ())
     return {

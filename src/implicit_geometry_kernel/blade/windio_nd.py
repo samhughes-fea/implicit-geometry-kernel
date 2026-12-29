@@ -28,6 +28,9 @@ def nd_arc_to_chord_frac(s: float) -> float:
     return float(1.0 - 2.0 * min(u, 1.0 - u))
 
 
+#: Arc fraction: a web layer this close to both of its web's feet covers the web.
+_WHOLE_WEB = 1e-6
+
 #: Span fraction between the two rows of a span position given twice (:func:`_apart`): more than the
 #: coincidence tolerance on a blade of any length, so a section is never on both sides of the step.
 _STEP = 10.0 * _TOL.parameter
@@ -121,6 +124,38 @@ def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any]):
     if end is None:
         end = resolve_nd_arc_table(web.get("end_nd_arc"), anchors)
     return start, end
+
+
+def _refuse_part_web_layers(structure: Mapping[str, Any]) -> None:
+    """Refuse a layer that covers only part of its web (BG-290).
+
+    A layer on a web gives its ends on the web's own arc, 0 to 1 from foot to foot, through an
+    anchor in the web's ``anchors``. The reader places it on the whole web, so any other arcs
+    would give it material the file does not. Ends that name no anchor of the web are not read.
+
+    Raises
+    ------
+    ValueError
+        Naming the layers and the part of the web each covers.
+    """
+    webs = {str(web.get("name", "")): _anchors_by_name(web)
+            for web in structure.get("webs") or () if isinstance(web, Mapping)}
+    partial = []
+    for layer in structure.get("layers") or ():
+        anchors = webs.get(str(layer.get("web"))) if isinstance(layer, Mapping) and layer.get("web") else None
+        if not anchors:
+            continue
+        start, end = (resolve_nd_arc_table(layer.get(h), anchors) for h in ("start_nd_arc", "end_nd_arc"))
+        if start is None or end is None:
+            continue
+        a, b = (start[1], end[1]) if start[1].mean() <= end[1].mean() else (end[1], start[1])
+        if a.max() > _WHOLE_WEB or b.min() < 1.0 - _WHOLE_WEB:
+            partial.append(f"{layer.get('name', '')!r} on {layer['web']!r} (arc {a.max():g} to {b.min():g} at its narrowest)")
+    if partial:
+        raise ValueError(
+            "the reader places a web's layer on the whole web, and these cover only part of theirs: "
+            + ", ".join(partial) + "; give each the whole web, with the thickness that keeps its material, "
+            "or leave it out (BG-290)")
 
 
 def _span_extent(block: Mapping[str, Any]) -> tuple[float, float] | None:

@@ -245,7 +245,7 @@ entries are from a retired repo-root log.
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | Fixed (#PRNUM) |
 | [BG-287](#bg-287) | The default arc convention leaves an open trailing edge's base out of the windIO arc, against the schema | Open (#695) |
 | [BG-289](#bg-289) | Part of a windIO layer is lost where its edge crosses from one partition to the next between two samples | Open (#698) |
-| [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Open (#699) |
+| [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Fixed (#PRNUM): refused |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5783,4 +5783,12 @@ web's wall thickness counts it whole, with no error (#699).
 **Root cause.** The reader takes a web layer's window as the whole web and never reads the arcs that the
 layer gives on the web.
 
-**Status.** Open (#699).
+**Fix.** `blade_from_windio` and `layer_extents_from_windio` raise a `ValueError` that names each such layer
+and the part of the web it covers. A layer whose ends name no anchor of its web is read as before.
+Placing it on its part of the web would need web partitions that end between the feet.
+
+**Affected versions.** 0.9.10 to 0.9.19; 0.9.9 left web layers out.
+
+**Test.** `tests/blade/test_windio_web_layers.py::test_a_layer_on_part_of_a_web_is_refused_by_name`.
+
+**Status.** Fixed (#PRNUM, closes #699).

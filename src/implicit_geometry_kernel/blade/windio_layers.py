@@ -38,6 +38,7 @@ from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
     _nd_table,
+    _refuse_part_web_layers,
     _web_start_end,
     resolve_nd_arc_table,
 )
@@ -496,7 +497,13 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         (along the two surfaces only, the default) or ``"with_base"`` (windIO 2:
         the base is part of the arc). See
         :func:`~implicit_geometry_kernel.blade.detect_arc_convention`.
+
+    Raises
+    ------
+    ValueError
+        For a layer that covers only part of its web (BG-290).
     """
+    _refuse_part_web_layers(structure)
     layers = list(structure.get("layers") or [])
     anchors = _anchors_by_name(structure)
     webs = {str(w.get("name")): w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)}

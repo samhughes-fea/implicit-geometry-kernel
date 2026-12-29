@@ -647,7 +647,15 @@ def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: f
         if table is None:
             return floor
         s = float(np.interp(z, z_of_s[:, 1], z_of_s[:, 0]))
-        value = float(np.interp(s, table["grid"], table["values"], left=0.0, right=0.0))
+        # a cut at a table's end, which z -> s can put a round-off past it, takes the end's
+        # value: a web's own gauge there is its last row's layers, not the floor
+        eps = DEFAULT_TOLERANCES.parameter
+        grid = table["grid"]
+        if grid[0] - eps <= s < grid[0]:
+            s = float(grid[0])
+        elif grid[-1] < s <= grid[-1] + eps:
+            s = float(grid[-1])
+        value = float(np.interp(s, grid, table["values"], left=0.0, right=0.0))
         # the floor stands in for a wall the file gives no layer for, not for a thin one
         # nor for the round-off beside the row where a layer fades to nothing (BG-273)
         return value if value > DEFAULT_TOLERANCES.coincident else floor

@@ -32,7 +32,7 @@ import pytest
 yaml = pytest.importorskip("yaml")
 
 from implicit_geometry_kernel import BladeGeometry  # noqa: E402
-from implicit_geometry_kernel.blade.windio_blade import windio_import_report  # noqa: E402
+from implicit_geometry_kernel.blade.windio_blade import _webs_le_to_te, windio_import_report  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -245,7 +245,8 @@ def _is_core(name: str) -> bool:
 
 def _file_gauges(blade, s: float) -> dict:
     """The file's own wall gauges at ``s``: its skin layers (named shell, skin or
-    triax), each side's spar-cap layers and each web's layers added, cores left out."""
+    triax) and each side's spar-cap layers added, cores left out, and each web's
+    layers added with its core, by web name (a web's core is in its wall, BG-275)."""
     layers = [x for x in blade["structure"].get("layers") or () if not _is_core(str(x.get("name", "")))]
     skin = sum(
         _live(x["thickness"], s)
@@ -262,10 +263,10 @@ def _file_gauges(blade, s: float) -> dict:
         side = "suction" if ("_ss" in name or "suction" in name) else "pressure"
         caps[side] = caps.get(side, 0.0) + _live(x["thickness"], s)
     webs = {}
-    for x in layers:
+    for x in blade["structure"].get("layers") or ():
         if x.get("web"):
             webs[x["web"]] = webs.get(x["web"], 0.0) + _live(x["thickness"], s)
-    return {"skin": skin, "cap": caps, "web": max(webs.values(), default=0.0)}
+    return {"skin": skin, "cap": caps, "web": webs}
 
 
 @pytest.mark.slow
@@ -279,14 +280,19 @@ def test_wall_gauges_are_the_files_layers(path):
     # between the sample points of the other checks, so no sample sits on the end of a
     # layer's grid, where a layer steps to nothing
     edges = np.linspace(END_MARGIN, 1.0 - END_MARGIN, N_SPAN + 1)
+    # the section's webs are named shear_web_<i> in the layout's order of the file's webs
+    order = _webs_le_to_te(blade["structure"]) or ()
     for s in 0.5 * (edges[:-1] + edges[1:]):
         want = _file_gauges(blade, float(s))
         cut = geo.section_at(float(z_of(s)))
         for wall in cut.walls:
             if wall.kind == "cap":
                 target = want["cap"].get(wall.side, 0.0)
-            elif wall.kind in ("skin", "web"):
-                target = want[wall.kind]
+            elif wall.kind == "web":
+                i = int(str(wall.region).rsplit("_", 1)[-1])
+                target = want["web"].get(order[i], 0.0) if i < len(order) else 0.0
+            elif wall.kind == "skin":
+                target = want["skin"]
             else:
                 continue
             if target <= 0.0:

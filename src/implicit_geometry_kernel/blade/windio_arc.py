@@ -267,10 +267,11 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
     table for that arc is then only a placeholder (a trailing-edge band from arc 0 with
     an end of 1, say). Where ``defines`` names one arc, it becomes the other arc plus the
     width (an end) or minus it (a start), as a fraction of the arc length at each span
-    sample of the width and the other arc and at each of the blade's stations
-    (BG-139). The width is metres of the two surfaces. Under ``"with_base"`` arc 0 and
-    arc 1 are the middle of a blunt trailing edge, so a width from there starts at the
-    corner, half a base further on (BG-226). Where ``defines`` names both arcs, the
+    sample of the width and the other arc, at each of the blade's stations (BG-139) and
+    at the rows of its chord and relative thickness (BG-286). The width is metres of the
+    two surfaces. Under ``"with_base"`` arc 0 and arc 1 are the middle of a blunt
+    trailing edge, so a width from there starts at the corner, half a base further on
+    (BG-226). Where ``defines`` names both arcs, the
     file's two tables stand. The anchors are copied; ``structure`` is unchanged.
 
     Parameters
@@ -290,6 +291,11 @@ def resolve_arc_widths(structure: Mapping[str, Any], geo, z_of_s: np.ndarray | N
     # The width is in metres and the arc length changes along the span, so the arc is
     # also given at the blade's stations, where its shape is known.
     zs = np.asarray([float(st.z) for st in geo.stations], float)
+    # and at the rows of the laws that shape it between the stations (BG-286)
+    for law in (geo.inputs.get("chord"), geo.inputs.get("relative_thickness")):
+        if isinstance(law, tuple):
+            zs = np.concatenate([zs, np.asarray(law[0], float)])
+    zs = np.unique(np.clip(zs, float(geo.stations[0].z), float(geo.stations[-1].z)))
     stations = zs if z_table is None else np.interp(zs, z_table[:, 1], z_table[:, 0])
     out_anchors = []
     for row in structure.get("anchors") or ():

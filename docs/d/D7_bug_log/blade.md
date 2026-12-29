@@ -5722,15 +5722,17 @@ width of its ends all along (#694).
 **Affected versions.** 0.9.9 to 0.9.19.
 
 **Root cause.** Each windIO table has its own span grid, and one table was read at the rows of another.
-`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in two more
-readers: `web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs,
-and the skin gauge asked at the thickness rows alone whether a layer goes all round.
+`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in three more
+readers: `resolve_arc_widths` turned a width in metres into an arc at the aerofoil positions and not at the
+chord's own rows, so a band of constant width was too wide where the chord bulges between them;
+`web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs; and the
+skin gauge asked at the thickness rows alone whether a layer goes all round.
 
-**Fix.** Each reads the rows of all the tables it combines.
+**Fix.** Each reads the rows of all the tables it combines. A width in metres is exact at those rows; between
+them the arc is linear and the chord too, so their product is off by a part of the bay's change squared.
 
-**Similar code.** The cap windows, the web feet, the widths given in metres and the chord with the
-pitch axis already use the rows of both tables. A web layer covers its web whole, so its web's arcs
-only choose the web.
+**Similar code.** The cap windows, the web feet and the chord with the pitch axis already use
+the rows of both tables. A web layer covers its web whole, so its web's arcs only choose the web.
 
 **Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
 name BG-286.

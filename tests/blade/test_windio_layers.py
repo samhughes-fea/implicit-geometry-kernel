@@ -211,6 +211,22 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
     assert hosts and not any("leading_edge" in h or "pressure" in h for h in hosts)
 
 
+def test_a_width_in_metres_holds_at_the_rows_of_the_chord():
+    """BG-286: the arc a width gives was worked out at the aerofoil positions, not where the chord bends between them."""
+    from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
+    from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, resolve_arc_widths
+
+    foil = Airfoil.naca4("2418")
+    blade = BladeGeometry([Station(0.0, 2.0, foil), Station(5.0, 1.0, foil)], "2D-F-LC-0R", 0.004,
+                          chord=([0.0, 2.0, 5.0], [2.0, 3.0, 1.0]), pitch_axis=0.3)
+    (band,) = resolve_arc_widths(_te_band_structure(0.25), blade, Z_OF_S)["anchors"]
+    for z in (0.0, 2.0, 5.0):
+        chord, _tw, _pa, _off, surfaces = blade.interpolate(z)
+        x, upper, xl, lower = side_curves(surfaces)
+        around = chord * _arc_lengths(np.asarray(x), np.asarray(upper), np.asarray(lower), xl)[0]
+        assert float(np.interp(z / 5.0, *(band["end_nd_arc"][k] for k in ("grid", "values")))) * around == pytest.approx(0.25, rel=1e-9)
+
+
 def test_a_layer_is_not_there_past_the_ends_of_its_thickness_table():
     """BG-227: a cap whose table runs from 20 to 80 % span was held to the root and the tip."""
     from implicit_geometry_kernel.blade.windio_layers import _live_pieces, _thickness_at

@@ -247,6 +247,7 @@ entries are from a retired repo-root log.
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 | [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
+| [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5919,3 +5920,35 @@ trailing skin out (396 mm2), and the trailing-edge bond took part of it.
 same code. The section was refused; no result was wrong.
 
 **Status.** Fixed (#PRNUM2, closes #665).
+
+## BG-252
+
+**Symptom.** On a section 50 % thick with 9 mm skins and 8 mm caps each spar cap of
+`section_solid_mesh` was 22 mm2 short of 5147 mm2, at every element size and with no error; at 40 %
+9 mm2. The section's own regions are right.
+
+**Root cause.** The skin loop is cut into runs at the web's mid-line, and only the cap's run has the
+cap's layers. On a thick section the web meets the skin at an angle, and the cap's end face, which
+stands on the web's face, met the skin's mid-line up to a wall's thickness outside that run. The
+mesher made the face's column where it met the mid-line, among columns with no cap layer, so the
+strip of cap between the run's end and the face had no element.
+
+**Fix.** `_Mesher._partials` puts such a face's column on the run's end: a face that stands on a web's
+face, less than a wall's thickness outside its own run, beside a run without the layer. The move is
+a `clamp` event. The caps are then within 2 mm2.
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_cap_that_ends_under_a_web_outside_its_own_run_has_its_area_bg252`.
+
+**Why the tests missed it.** The area check allowed a cap 2 % of its area, and the tests on thick
+sections compared the trailing edge's regions only (BG-251).
+
+**The same fault elsewhere.** `layered_solid_mesh` builds its sections with the same routine and had
+the same caps short, by the same 22 and 9 mm2; the fix cures it there too (within 2 mm2). No section
+of the catalogue has the fault.
+
+**Caught now by** the test above, against the section's own regions (numerics).
+
+**Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 to 0.9.17 refuse the
+sections it was found on.
+
+**Status.** Fixed (#PRNUM2, closes #667).

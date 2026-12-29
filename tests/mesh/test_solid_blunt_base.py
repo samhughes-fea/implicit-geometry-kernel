@@ -163,6 +163,18 @@ def test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250(thickness, cambe
             assert abs(areas.get(name, 0.0) - area) <= AREA, name
 
 
+@pytest.mark.parametrize("thickness", [0.5, 0.4])
+def test_a_cap_that_ends_under_a_web_outside_its_own_run_has_its_area_bg252(thickness):
+    """Each spar cap was 22 and 9 mm2 short: its end face stands under the web's foot past the end of the cap's
+    own run, and the strip between the two was in no cap element."""
+    cut = _cut("pinch", thickness, 9.0e-3, 9e-3)
+    caps = {r.name: float(r.area) for r in solid_regions(cut) if r.kind == "cap"}
+    areas = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls").region_areas()
+    assert len(caps) == 2
+    for name, area in caps.items():
+        assert abs(areas[name] - area) <= 2.0 * AREA, name
+
+
 def test_base_face_finds_the_corners_and_the_last_disc():
     """A wedge 10 long from 3 high to a base 1 high: the last disc touches both sides and the base's middle."""
     ring = np.array([[0.0, -1.5], [10.0, -0.5], [10.0, 0.5], [0.0, 1.5]])

@@ -2,9 +2,8 @@
 
 The contract bounds every skin and web quad of ``shell_mesh(geo, h=h)`` in multiples of ``h``. It holds on
 every gallery concept and on every layout of the catalogue whose sections are feasible, at two element sizes
-and with given stations. The full tier checks the gallery at ``H`` and each of the catalogue's 40 layouts
-once, with the web placements and the four settings taken in turn; ``python tests/mesh/test_shell_sizing_contract.py``
-measures all 120 keys in all four settings (about an hour on four cores) and prints what misses a check.
+and with given stations. The full tier checks the gallery at ``H`` here and the catalogue's 40 layouts in
+``test_shell_sizing_catalogue.py``; ``python tests/mesh/test_shell_sizing_contract.py`` measures all 120 keys in all four settings (about an hour on four cores) and prints what misses a check.
 """
 from __future__ import annotations
 
@@ -92,25 +91,6 @@ def failing(m: dict, h: float = H) -> frozenset[str]:
 def test_the_gallery_meets_the_sizing_contract(key):
     m = measure(key)
     assert "infeasible" not in m and not failing(m), f"{key}: {sorted(failing(m))}: {m}"
-
-
-INFEASIBLE = frozenset(f"{layout}-{run}-LE-0R" for layout in ("1A", "1B", "1C") for run in ("CN", "F"))
-"""One web placed from the leading edge has no room on this blade's root: the section refuses it, not the mesher."""
-
-
-def _in_turn():
-    """One key of each layout of the catalogue with one setting, placements and settings in turn."""
-    layouts = list(dict.fromkeys(key.rsplit("-", 2)[0] for key in SYSTEM_TYPE_KEYS))
-    for i, layout in enumerate(layouts):
-        placement = ("LC", "LE", "PA")[(i + i // 3) % 3]
-        yield f"{layout}-{placement}-0R", *SETTINGS[i % len(SETTINGS)]
-
-
-@pytest.mark.parametrize("key, h, stations", list(_in_turn()))
-def test_the_catalogue_meets_the_sizing_contract(key, h, stations):
-    m = measure(key, h, stations)
-    assert ("infeasible" in m) == (key in INFEASIBLE), f"{key}: {m}"
-    assert not failing(m, h), f"{key} at h = {h}: {sorted(failing(m, h))}: {m}"
 
 
 def test_the_contract_holds_where_the_caps_reach_the_leading_edge():

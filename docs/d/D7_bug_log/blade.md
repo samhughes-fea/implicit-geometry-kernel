@@ -5820,11 +5820,17 @@ nothing. Where the arcs count the base (`"with_base"`), a strip from arc 0 does 
 side it lies on differs with `"pinch"`. Layers that go all round close the section and are not part of this
 entry.
 
-**Workaround.** None in the reader. `LayerExtent.t_window` gives the width that was laid.
+**Reported.** Under `capture_events`, `windio_layer_extents` and `layer_extents_from_windio` emit a `clamp`
+event (`blade.windio_layers.base`) for each such layer: its side, the partitions, its area on the base, the
+part of that area that the file's arcs put there, and the widest place. No result moves. A strip given by
+its width counts as not put there, also where the file has an arc table beside the width. Test:
+`tests/blade/test_windio_layers.py::test_a_strip_on_an_open_base_is_reported_with_its_area_bg292`.
 
 **Affected versions.** In some form since 0.9.9.
 
-**Status.** Open (#702). What the base should carry moves results and needs the maintainer's decision.
+**Status.** Open (#702). What the base should carry moves results and needs the maintainer's
+decision. A file that gives a width only does not say what closes the base, and the reader does not guess a
+laminate for it.
 
 ## BG-298
 
@@ -5846,8 +5852,8 @@ enough; the fault showed with another number.
 the point where it is largest. The length has to be longer than the pieces blending leaves, and short beside a
 round end: a semicircle turns by 6 degrees over it, so a round end still has no corner. A tail whose height
 is mostly in sloping pieces before the last one is read as before, as a surface that closes. That limit is a choice:
-such a tail changes from surface to base at one station. The arc map, the arc lengths, the width reader and the import
-report all use it.
+such a tail changes from surface to base at one station. The arc map, the arc lengths, the width reader, the import
+report and the BG-292 event all use it.
 
 **Same test elsewhere.** The section solid's blunt end looks at the turn over a length already, and the shell mesh takes
 the whole steep run at the trailing edge. `Airfoil._corners` compares neighbouring points: a 45 degree piece can hide a

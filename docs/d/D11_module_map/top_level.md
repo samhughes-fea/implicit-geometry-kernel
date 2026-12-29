@@ -5,7 +5,7 @@
 
 implicit_geometry_kernel — geometry of blade and wing cross-sections.
 
-7 modules, 1,478 lines, 57 public names. ↑ [Module map](../D11_module_map.md)
+7 modules, 1,483 lines, 58 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel`
 
@@ -75,7 +75,7 @@ Optional section_geometry profiling (`IGK_PROFILE=1`). Module, 422 lines, [sourc
 
 ## `implicit_geometry_kernel.provenance`
 
-One provenance record for every kernel product and file (decision 0047). Module, 458 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
+One provenance record for every kernel product and file (decision 0047). Module, 463 lines, [source](../../../src/implicit_geometry_kernel/provenance.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -97,6 +97,7 @@ One provenance record for every kernel product and file (decision 0047). Module,
 | `windio_comment` | function | The windIO `comments` text that carries `record` (windIO allows no other extra key). |
 | `read_provenance` | function | The `Provenance` a kernel file or document carries, or `None` if it has none. |
 | `emit_event` | function | Record that the kernel departed from its input (no-op outside `capture_events`). |
+| `events_captured` | function | Whether `capture_events` is active: ask it before measuring something only an event needs. |
 | `blade_events` | function | The events met while a blade was read (for example a windIO pitch axis clipped). |
 | `capture_events` | function | Collect the events emitted inside the block into the yielded list. |
 

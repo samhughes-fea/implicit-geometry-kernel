@@ -574,3 +574,36 @@ def test_a_cut_where_two_extents_of_one_layer_meet_has_the_one_that_begins():
         assert [e.name for e in extents_at(skin, 2.5)] == ["out", "ends", "whole"]
         assert [e.name for e in extents_at(skin, 1.0)] == ["in", "ends", "whole"]
         assert [e.name for e in extents_at(skin, 5.0)] == ["out", "whole"]
+
+
+@pytest.mark.parametrize("trailing_edge", ["pinch", "medial"])
+@pytest.mark.parametrize("arc_convention", ["surface", "with_base"])
+def test_a_strip_on_an_open_base_is_reported_with_its_area_bg292(trailing_edge, arc_convention):
+    """A base 0.12 m high all along a 10 m blade, two strips that meet it and a skin all round.
+
+    Together the strips cover the base's mid-line, 1.2 m2 less a skin's thickness or so: with ``"pinch"``
+    the suction strip has it all, with ``"medial"`` each has its part. ``"with_base"`` arcs give each side's
+    strip half of it."""
+    from implicit_geometry_kernel.provenance import capture_events
+
+    skin = 0.004
+    foil = Airfoil.cst([0.30, 0.35, 0.30], [-0.15, -0.10, -0.05], te_thickness=0.06)
+    geo = BladeGeometry([Station(z, 2.0, foil, twist=0.0, pitch_axis=0.3) for z in (0.0, 10.0)],
+                        "0A-LC-0R", skin, pitch_axis=0.3, trailing_edge=trailing_edge)
+    table = {"grid": [0.0, 1.0]}
+    layers = [{"name": name, "material": "ud", "thickness": {**table, "values": [0.006, 0.006]},
+               "start_nd_arc": {**table, "values": [a, a]}, "end_nd_arc": {**table, "values": [b, b]}}
+              for name, a, b in (("ss", 0.0, 0.1), ("ps", 0.9, 1.0), ("skin", 0.0, 1.0), ("nose", 0.45, 0.55))]
+    z_of_s = np.array([[0.0, 0.0], [1.0, 10.0]])
+    with capture_events() as events:
+        extents, _ = windio_layer_extents({"layers": layers}, geo, z_of_s, arc_convention=arc_convention)
+    found = {e.data["layer"]: e.data for e in events if e.where == "blade.windio_layers.base"}
+    assert set(found) == ({"ss"} if trailing_edge == "pinch" else {"ss", "ps"})
+    assert all(d["side"] == {"ss": "suction", "ps": "pressure"}[n] for n, d in found.items())
+    base = 10.0 * 0.12
+    ends = 2.0 * skin * 10.0  # the area is measured on the wall's mid-line, which passes each corner a skin inside
+    assert sum(d["area"] for d in found.values()) == pytest.approx(base, abs=ends)
+    in_file = sum(d["area_in_file"] for d in found.values())
+    assert in_file == 0.0 if arc_convention == "surface" else 0.0 < in_file <= 0.5 * base * len(found)
+    # nothing is measured, and nothing moves, where nobody listens
+    assert extents == windio_layer_extents({"layers": layers}, geo, z_of_s, arc_convention=arc_convention)[0]

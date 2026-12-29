@@ -506,6 +506,43 @@ def _nearer_side(a: Any, b: Any, material: Any, reach: float, near: Any) -> Any:
     return ensure_polygon(unary_union(strips), allow_empty=True) if strips else Polygon()
 
 
+#: how near the corner where two walls' inner faces meet the line that parts the walls runs, as a
+#: share of the bands' reach: the line is found at samples and is straight between them, which
+#: leaves it some hundred-thousandths of the reach off, so a corner within the gap that counts as
+#: closed is the line's own end
+_AT_CORNER = DEFAULT_TOLERANCES.gap
+
+
+def _through_corners(side: Any, material: Any, tol: float) -> Any:
+    """``side`` with its outline taken through the corners of ``material`` it passes within ``tol``.
+
+    The line that parts two walls that close on each other starts where their inner faces meet,
+    a corner of the material as far from one wall's outline as from the other's. A line that
+    misses the corner by some nanometres leaves one region an edge that long (BG-316).
+    """
+    corners = np.vstack([np.asarray(r.coords, float)[:, :2] for q in _parts(material)
+                         for r in (q.exterior, *q.interiors)])
+    out = []
+    for part in _parts(side):
+        ring = np.asarray(part.exterior.coords, float)[:-1, :2]
+        for c in corners:
+            e = np.roll(ring, -1, axis=0) - ring
+            L2 = np.maximum(np.einsum("ij,ij->i", e, e), float(np.finfo(float).tiny))
+            u = np.clip(np.einsum("ij,ij->i", c - ring, e) / L2, 0.0, 1.0)
+            away = np.linalg.norm(ring + u[:, None] * e - c, axis=1)
+            k = int(np.argmin(away))
+            if not 0.0 < away[k] <= tol:
+                continue
+            at = np.linalg.norm(ring - c, axis=1)
+            j = int(np.argmin(at))
+            if at[j] <= tol:
+                ring[j] = c
+            else:
+                ring = np.insert(ring, k + 1, c, axis=0)
+        out.append(Polygon([(float(x), float(y)) for x, y in ring], [list(h.coords) for h in part.interiors]))
+    return ensure_polygon(unary_union(out), allow_empty=True)
+
+
 def constructive_polygons(cut: Any) -> dict[str, Any]:
     """The cut's constructive polygons (skins, caps, webs, cores) in blade ``(x, y)``, by label.
 
@@ -662,6 +699,7 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
             pair = frozenset((a.name, b.name))
             a_side = _nearer_side(a, b, shell_material, tails.get(pair, reach), both) if pair in blunt or pair in tails \
                 else _medial_side(a, b, ccw, reach, both)
+            a_side = _through_corners(a_side, both, _AT_CORNER * reach) if _area(a_side) else a_side
             to_a = ensure_polygon(OPS.intersection(both, a_side), allow_empty=True) if _area(a_side) else Polygon()
             to_b = ensure_polygon(OPS.difference(both, to_a), allow_empty=True) if _area(to_a) else both
             if _area(to_b):

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Changed:** `section_solid_mesh` refuses a mesh with an element folded at a corner, not only at a Gauss point (BG-249, #659). In 0.9.18 and 0.9.19 such a mesh was returned with no error where a trailing-edge base is rounded with a radius less than the wall's thickness and the elements are finer than the wall. **A mesh that was returned can now be refused**; check older ones with `min_jacobians().min() > 0`. (#PRNUM2)
 - **Fixed:** `SectionCut.solid_regions` parts the tail of a sharp pinched trailing edge between the two skins (BG-269, #673). Since 0.9.19 the tail beyond two wall thicknesses past the skins' joint went to one skin, up to 0.4 % of its area. The outline parts them now, as at a blunt base. **The two trailing-edge skins' regions change on sharp pinched sections**; no stored reference value moves. (#PRNUM2)
 - **Fixed:** `section_solid_mesh(extents=)` builds a layer that is given to a whole spar cap or skin where the host is in pieces (BG-268, #672). The layer was in no element, with no error, at a section where a web's foot parts the cap, and on a skin at every section with a cap or a web. Layers given to the pieces, as the windIO reader gives them, are unchanged. A layer whose host is not at the section is recorded as a `clamp` event. `blade.extents_on` is public (provisional). (#PRNUM2)
 - **Fixed:** `section_solid_mesh` and `layered_solid_mesh` build a spar cap to its end face where the face stands under a web just outside the cap's own part of the skin (BG-252, #667). The strip between the two was left out with no error, up to 0.4 % of the cap on a section 50 % thick. No mesh of the catalogue changes. (#PRNUM2)
@@ -21,6 +22,7 @@
 - **Fixed:** a layer extent whose span window ends or starts a few millimetres from a mesh row (a rib, another window's end) is no longer flagged as straddling a whole ring of elements at a coarse element size. The mesher puts such an end on the row; `assign_layer_extents` now carries the layer over the bay it lies in at the share of the bay the window covers, so the layer's volume is kept (BG-243, R9.45). No mesh changes; a consumer reads a partial ply on that ring (#637).
 - **Fixed:** where a layer's span window ends beside a mesh row and the blade's own wall steps at that end, the wall of the elements the end lies in follows the same covered share as their layers, so `ShellMesh.thickness` and the layers from `assign_layer_extents` agree on every element (BG-242, #633). (#637)
 - **Fixed:** where a wall's thickness steps at the end of a layer's span window and the end's span position rounds down in the ninth decimal, the elements outboard of the end's mesh row took the wall from just inboard of the step. The row now stands on the section cut at or just outboard of the end, less than a nanometre from it (BG-245, #632). (#637)
+- **Known issue:** `section_solid_mesh` refuses a section whose trailing-edge base is rounded with a radius less than the wall's thickness, once the elements are finer than the wall. Use elements no finer than the skin there (BG-249, #659). (#PRNUM2)
 
 ## [0.9.19] - 2026-12-28
 

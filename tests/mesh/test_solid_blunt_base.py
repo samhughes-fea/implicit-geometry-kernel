@@ -195,3 +195,24 @@ def test_base_face_finds_the_corners_and_the_last_disc():
     sharp = np.array([[0.0, -1.5], [10.0, 0.0], [0.0, 1.5]])
     assert base_face(np.vstack([sharp[:1], [[5.0, -0.75]], sharp[1:]]), np.array([9.0, 0.0]), np.array([1.0, 0.0]),
                      4.0, np.radians(30.0), 1e-3, depth) is None
+
+
+def test_a_fold_at_an_elements_corner_is_refused_bg249():
+    """A base rounded at 10 mm on 20 mm skins: with 8 mm elements two elements were folded at a corner and right at
+    every Gauss point, and the mesh was returned with no error. Elements as large as the wall are right."""
+    x = (1.0 - np.cos(np.linspace(0.0, np.pi, 81))) / 2.0
+    y = 5.0 * 0.3 * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4) + 0.03 * x
+    d = np.array([x[-1] - x[-2], y[-1] - y[-2]])
+    a = float(np.arctan2(d[0], -d[1]))                       # the angle of the outward normal beside the base
+    d, r = d / np.linalg.norm(d), 0.010
+    cut_off = r * np.tan(0.5 * a)                            # the corner is cut by an arc tangent to both its sides
+    centre = np.array([x[-1], y[-1]]) - cut_off * d - r * np.array([np.cos(a), np.sin(a)])
+    s = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+    th = np.linspace(a, 0.0, 9)
+    upper = np.r_[np.c_[x, y][s < s[-1] - cut_off], centre + r * np.c_[np.cos(th), np.sin(th)]]
+    shape = Airfoil(np.r_[[[x[-1], 0.0]], upper[::-1], upper[1:] * [1.0, -1.0], [[x[-1], 0.0]]])
+    cut = BladeGeometry([Station(z, 1.0, shape, pitch_axis=0.3) for z in (0.0, 6.0)], "2D-F-LC-0R", 20e-3, 8e-3, 2e-3,
+                        web_positions=(0.18, 0.48), pitch_axis=0.3, trailing_edge="medial").section_at(3.0)
+    assert section_solid_mesh(cut, element_size=0.02, order=2, regions="walls").min_jacobians().min() > 0.0
+    with pytest.raises(ValueError, match="2 elements .* inside out at a corner"):
+        section_solid_mesh(cut, element_size=0.008, order=2, regions="walls")

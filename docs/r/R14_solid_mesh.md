@@ -630,10 +630,14 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     its volumes are checked in its tests.
 
 11. **Every element is checked.** `section_solid_mesh` refuses a mesh with an element whose
-    Jacobian is zero or negative at one of its Gauss points, and names the worst. A core
+    Jacobian is zero or negative at one of its Gauss points or corners, and names the worst. A core
     triangle that a curved wall edge would turn inside out does not come to that: the edge's
     mid-side node is put on the middle of its chord first, a `clamp` event with the distance
     it moved, so that one edge of the wall is straight where (R14.1) would bow it (BG-220).
+12. **A bend tighter than the wall.** Where a trailing-edge base is rounded with a radius less
+    than the wall's thickness, elements finer than the wall fold at the bend and the mesh is
+    refused, because the normals the columns stand on cross before the inner face (BG-249). Elements as large as the
+    wall is thick have no column in the bend and are right.
 
 ## 7. Verification
 

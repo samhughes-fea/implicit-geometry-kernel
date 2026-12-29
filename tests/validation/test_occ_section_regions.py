@@ -54,8 +54,14 @@ def _size(polygon):
 
 
 def _merged_by_occ(polygon):
-    """Area OpenCascade leaves out: it joins two vertices closer than its own precision (1e-7 m), so the
-    triangle on an edge that short is not in its face. Beside that, the round-off of a boundary integral about the origin."""
+    """How far OpenCascade's own area can be from the ring's, a limit of the reference and not of the regions.
+
+    OpenCascade takes two vertices closer than ``Precision::Confusion``, 1e-7 m, for one point (its documented
+    3D coincidence precision), so its face has no edge shorter than that. Dropping a vertex moves the ring's area
+    by at most half the short edge times the lengths of the two beside it, which is what is summed here, for the
+    edges that short alone. A region without one is held to round-off: that of an integral about the origin, one
+    unit in the last place of the largest coordinate squared.
+    """
     lost = 0.0
     for part in getattr(polygon, "geoms", None) or (polygon,):
         for ring in (part.exterior, *part.interiors):

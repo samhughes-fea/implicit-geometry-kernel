@@ -1059,20 +1059,20 @@ def _row_lines(lists: Sequence[np.ndarray]) -> np.ndarray:
 
 # ----------------------------------------------------------------------------- the mesher
 def _check_elements(mesh: SectionSolidMesh) -> None:
-    """Refuse a mesh with an element inside out at one of its Gauss points (BG-220)."""
+    """Refuse a mesh with an element inside out at a Gauss point (BG-220) or folded at a corner (BG-249)."""
     worst: tuple[float, int] | None = None
     count = 0
     for q, (el, kind) in enumerate(zip(mesh.elements, mesh.kinds)):
-        X = mesh.nodes[np.asarray(el)]
-        jac = min(float(np.linalg.det(_shape(kind, a, b)[1].T @ X)) for a, b, _ in _gauss(kind))
+        jac = _min_jacobian(mesh.nodes[np.asarray(el)], kind)
         if jac <= 0.0:
             count += 1
             if worst is None or jac < worst[0]:
                 worst = (jac, q)
     if worst is not None:
         c = mesh.nodes[np.asarray(mesh.elements[worst[1]])].mean(axis=0)
-        raise ValueError(f"{count} elements of the section solid mesh are inside out; the worst is a {mesh.kinds[worst[1]]} of "
-                         f"region {mesh.region[worst[1]]!r} at ({c[0]:.6g}, {c[1]:.6g}), Jacobian {worst[0]:.3e} at a Gauss point")
+        raise ValueError(f"{count} elements of the section solid mesh are inside out at a corner or a Gauss point; the worst is a "
+                         f"{mesh.kinds[worst[1]]} of region {mesh.region[worst[1]]!r} at ({c[0]:.6g}, {c[1]:.6g}), Jacobian {worst[0]:.3e}. "
+                         "Beside a bend tighter than the wall is thick, use elements no finer than the wall (BG-249)")
 
 
 def section_solid_mesh(

@@ -251,7 +251,7 @@ entries are from a retired repo-root log.
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#700) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#700) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#700) |
-| [BG-316](#bg-316) | A section's solid regions have edges a few nanometres long at a closing trailing edge | Fixed (#PRNUM) |
+| [BG-316](#bg-316) | A section's solid regions have edges a few nanometres long at a closing trailing edge | Fixed (#747) |
 | [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #700 (#659) |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | Fixed (#713) |
 | [BG-127](#bg-127) | Skin columns bunch beside the trailing-edge closure through the root transition of four- and five-web layouts | **Open** (#441) |
@@ -6153,7 +6153,7 @@ regions tile; the section solid mesh's nodes move by less than 0.1 nm.
 [`tests/canonical/test_trailing_edge_regions.py`](../../../tests/canonical/test_trailing_edge_regions.py);
 the OpenCascade checks pass.
 
-**Status.** Fixed (#PRNUM, closes #732).
+**Status.** Fixed (#747, closes #732).
 
 ## BG-249
 

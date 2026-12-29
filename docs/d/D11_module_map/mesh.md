@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-76 modules, 26,368 lines, 330 public names. ↑ [Module map](../D11_module_map.md)
+76 modules, 26,410 lines, 330 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -609,13 +609,13 @@ The columns of the skin loop at bends tighter than the wall is thick (R14 Sectio
 
 ## `implicit_geometry_kernel.mesh.solid.blunt`
 
-The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 203 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
+The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 245 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `BaseFace` | class | A blunt base of the outline: its two corners, the last disc's centre and where it touches the base. |
 | `base_face` | function | The base the outline `ring` ends in near the point `near`, or `None` at a sharp edge. |
-| `base_edges` | function | The end edges (0, -1) of the loop's run `k` that lie along a blunt base. |
+| `base_corners` | function | The points inside the loop's run `k` that are corners of a blunt base. |
 | `wedge_on_base` | function | `(start, tip, end)` on the loop of the wedge that ends on `base`, or `None` where a side has a whole wall there. |
 
 ## `implicit_geometry_kernel.mesh.solid.chords`

@@ -243,9 +243,10 @@ section can lie between two samples, or close at an angle past the facing rule: 
 samples hold no wedge the base is looked for beside each run end of the loop, and the wedge is
 taken from it if the last disc there is no wider than a wall. Where the loop's mid-line runs
 along the base and that disc is wider, the base is a wall of its own, however thin the samples
-are across it. The mid-line has a corner at each end of the base: a skin that ends with the
-base's mid-line, or with the half of it up to a bond, keeps that edge straight, and the curve
-of Definition 1 stops at the corner before it (BG-251). Where the hollow reaches the
+are across it. The mid-line has a corner at each end of the base: the loop
+is followed from a skin's end both ways to the next corner, and the stretch between the two is a base if it
+turns less than a right angle and is less than a quarter of the loop long. The skins can share it, at a bond or where a base bulges aft. The curve
+of Definition 1 stops at each corner, and a column stands there (BG-251, BG-319). Where the hollow reaches the
 base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wall) each side has a whole wall there and the base is a wall of its
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same

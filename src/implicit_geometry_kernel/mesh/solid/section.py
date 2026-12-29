@@ -49,7 +49,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh.solid.bends import TightBend, tight_bends
-from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base_face, wedge_on_base
+from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_corners, base_face, wedge_on_base
 from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
 from implicit_geometry_kernel.mesh.solid.closure import (
     FacingColumns, cut_to, interface_columns, leaving_depth, rows_between, tail_events, true_depth,
@@ -644,21 +644,21 @@ def _spline(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> tupl
     return v, d1
 
 
-def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float | np.ndarray, faces: Sequence[int] = ()) -> tuple[np.ndarray, list[int]]:
+def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float | np.ndarray, corners: Sequence[int] = ()) -> tuple[np.ndarray, list[int]]:
     """Second derivatives ``(edge, end, 2)`` of the cubic spline through ``(t, y)``, and the points it breaks at.
 
     A spline through points that crowd round a corner beside a long straight edge
     overshoots the edge. An edge the curve would leave by more than ``bow`` is kept
     straight, and the points on either side of it get splines of their own, until no
-    curved edge bows more than that (``bow`` may be given for each edge). ``faces`` are edges (0 or -1, the run's ends) that are
-    straight whatever the curve would do.
+    curved edge bows more than that (``bow`` may be given for each edge). ``corners`` are points
+    inside the run where the curve breaks whatever it would do.
     """
     n = len(t)
     m = np.zeros((n - 1, 2, y.shape[1]))
     bow = np.broadcast_to(np.asarray(bow, float), (n - 1,))
     straight = np.zeros(n - 1, bool)
-    straight[list(faces)] = True
-    todo = [(int(0 in faces), n - 1 - int(-1 in faces))]
+    at = [0, *corners, n - 1]
+    todo = list(zip(at, at[1:]))
     while todo:
         i, j = todo.pop()
         if j - i < 2:
@@ -673,7 +673,7 @@ def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float | np.ndarray, face
         straight[i + k] = True
         todo += [(i, i + k), (i + k + 1, j)]
     curved = np.any(m != 0.0, axis=(1, 2))
-    ends = [k for k in range(1, n - 1) if straight[k - 1] or straight[k]]
+    ends = [k for k in range(1, n - 1) if straight[k - 1] or straight[k] or k in corners]
     return np.where(curved[:, None, None], m, 0.0), ends
 
 
@@ -725,7 +725,7 @@ class _Loop:
         # a skin that ends with a blunt base's mid-line, or half of it, ends with a short edge that
         # the curve would round off with the corner before it (BG-251)
         bonds = [np.asarray(b.points, float)[:, :2] for b in graph.branches if b.kind == "trailing_edge_bond"]
-        bases = [base_edges(self._curve, k, bonds, bow, _CORNER_TURN, _TOL.gap) for k, bow in enumerate(bows)]
+        bases = [base_corners(self._curve, k, bonds, bow, _CORNER_TURN, _TOL.gap) for k, bow in enumerate(bows)]
         #: the loop runs along the trailing edge's base: a closure, a pinched skin's end, or the two halves a bond parts it in
         self.on_base = any(bases) or any(r.kind == "trailing_edge_closure" for r in runs)
         self.tol = _SUM_ROUNDOFF * max(1.0, self.length)

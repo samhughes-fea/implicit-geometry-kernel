@@ -249,6 +249,7 @@ entries are from a retired repo-root log.
 | [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
 | [BG-276](#bg-276) | A web cuts a spar cap's layers in the section solid mesh, with no error | Fixed (#PRNUM3) |
 | [BG-285](#bg-285) | Every layer in a closing trailing edge has the wrong thickness in the section solid mesh, with no error | Fixed for `section_solid_mesh` (#PRNUM5); open for the span mesh |
+| [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | Fixed (#PRNUM5) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6021,3 +6022,34 @@ code), and an event for each layer the edge cuts, with the area lost. A layer th
 a wall is as it was.
 
 **Status.** Fixed for `section_solid_mesh` (#PRNUM5, refs #696). Open for the span mesh.
+
+## BG-319
+
+**Symptom.** With `trailing_edge="pinch"`, `section_solid_mesh` ran past the two corners of a wide blunt base
+where the two skins share the base, as where it bulges aft. A trailing skin was 0.1 to 0.3 % short of its area on
+a made-up section 30 % thick with a base of 10 % of the chord, at every element size and with one layer or several.
+Where the wall is thick beside the elements an element turned inside out and the section was refused.
+
+**Root cause.** The mesher breaks a run's curve at a base's corner, and a column stands at the break. It looked for
+a base only in the last edge of a skin, and only where that edge ends in a corner or at a bond. A base whose
+two ends belong to two skins has neither, and one with points between its corners has more than one edge. The
+curve then rounded the corner off, and no column was asked for there.
+
+**Fix.** `blunt.base_corners` follows the loop from a run's end both ways to the next corner. The stretch between two corners
+is a base if it turns less than a right angle and is less than a quarter of the loop, and each corner is a break of the run that holds it.
+
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_two_pinched_skins_share_keeps_its_corners_bg319` and
+`test_base_corners_are_the_ends_of_a_base_bg251_bg319`.
+
+**Why the tests missed it.** The bases of the made-up sections are straight, and there one skin has the whole base. The
+area check allowed a skin 2 % of its area; it allows 0.16 % since #PRNUM3.
+
+**The same fault elsewhere.** The shell mesh has a column within 1 mm of each corner, and `layered_solid_mesh` stands on
+those columns. With the medial and bonded closings the base is a wall of its own or ends at the bond.
+
+**Caught now by** the test above, against the section's own regions (numerics), and by the area check, which refuses
+the mesh at 50 mm elements.
+
+**Affects.** 0.9.18 and 0.9.19, and 0.9.20: areas short with no error. 0.9.15 to 0.9.17 refuse the section.
+
+**Status.** Fixed (#PRNUM5, closes #734).

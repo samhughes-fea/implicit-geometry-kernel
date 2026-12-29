@@ -5,8 +5,8 @@ a sharp edge that is one vertex of the outline. On a blunt one the outline ends 
 face, the base, between two corners, and the medial axis of the outline forks there: it
 runs to the centre of the last disc inside the section, which touches both sides and the
 base, and from there to each corner. :func:`base_face` finds the two corners, that centre
-and the point where the disc touches the base, from the outline alone. :func:`base_edges`
-finds the edges of the loop's mid-line that lie along a base.
+and the point where the disc touches the base, from the outline alone. :func:`base_corners`
+finds the corners of a base in the loop's mid-line.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any, Callable, Sequence
 
 import numpy as np
 
-__all__ = ["BaseFace", "base_edges", "base_face", "wedge_on_base"]
+__all__ = ["BaseFace", "base_corners", "base_face", "wedge_on_base"]
 
 #: The golden section's share: the search for the last disc keeps this share of its bracket a step.
 _GOLDEN = 0.6180339887498949
@@ -133,27 +133,69 @@ def base_face(ring: np.ndarray, near: np.ndarray, ray: np.ndarray, reach: float,
     return BaseFace(first, second, touch + r * inward, touch)
 
 
-def base_edges(curves: Sequence[np.ndarray], k: int, bonds: Sequence[np.ndarray], short: float, corner: float,
-               gap: float) -> list[int]:
-    """The end edges (0, -1) of the loop's run ``k`` that lie along a blunt base.
+#: A line that turns this much between two corners goes round a nose.
+_NOSE = 0.5 * np.pi
+#: A line between two corners this share of the loop long is a side of the section, not its base.
+_SIDE = 0.25
 
-    A pinched skin ends with the base's whole mid-line, between two corners; under a bond that
-    leaves the middle of the base each skin ends with a half of it, from a corner to the bond.
-    ``curves`` are the runs' points in the loop's order and ``bonds`` the bonds' points. An edge
-    no longer than ``short`` is no base; a corner is a turn of ``corner`` or more; points within
-    ``gap`` are one.
+
+def base_corners(curves: Sequence[np.ndarray], k: int, bonds: Sequence[np.ndarray], short: float, corner: float,
+                 gap: float) -> list[int]:
+    """The points inside the loop's run ``k`` that are corners of a blunt base.
+
+    A pinched skin ends with the base's whole mid-line, between two corners, or with the part
+    of it up to a point between the corners where the other skin begins, as on a base that
+    bulges aft; under a bond that leaves the middle of the base each skin ends with a half of
+    it, from a corner to the bond. The base may have points between its corners. ``curves``
+    are the runs' points in the loop's order and ``bonds`` the bonds' points. A run's part of
+    the base no longer than ``short`` is no base; a corner is a turn of ``corner`` or more, and
+    a line that turns a right angle between the corners, or is a quarter of the loop long, is no base; points within ``gap`` are one.
     """
     y = curves[k]
     out: list[int] = []
     if len(y) < 4:
         return out
-    for end, near, far, z in ((0, 1, 2, curves[k - 1][::-1]), (-1, -2, -3, curves[(k + 1) % len(curves)])):
-        a, b, c = y[near] - y[end], y[far] - y[near], y[end] - z[1]
-        la, lb, lc = (float(np.linalg.norm(v)) for v in (a, b, c))
-        bonded = any(float(np.linalg.norm(p[q] - y[end])) <= gap for p in bonds for q in (0, -1))
-        if la > short and float(a @ b) <= np.cos(corner) * la * lb and (bonded or float(a @ c) <= np.cos(corner) * la * lc):
-            out.append(end)
-    return out
+    side = _SIDE * sum(_length(c) for c in curves)
+    for own, other in ((y, curves[k - 1][::-1]), (y[::-1], curves[(k + 1) % len(curves)])):
+        bonded = any(float(np.linalg.norm(p[q] - own[0])) <= gap for p in bonds for q in (0, -1))
+        a, turned = _to_corner(own, corner)
+        if a is None or not short < _length(own[:a + 1]) < side:
+            continue
+        if not bonded:
+            # the base's other corner is the run's end, or lies in the run beyond it
+            across = _turn(other[1] - other[0], own[0] - own[1])
+            if across < corner:
+                b, beyond = _to_corner(other, corner)
+                if b is None or turned + across + beyond >= _NOSE or _length(own[:a + 1]) + _length(other[:b + 1]) >= side:
+                    continue
+        out.append(a if own is y else len(y) - 1 - a)
+    return sorted(set(out))
+
+
+def _length(y: np.ndarray) -> float:
+    """The length of a line of points."""
+    return float(np.linalg.norm(np.diff(y, axis=0), axis=1).sum())
+
+
+def _turn(a: np.ndarray, b: np.ndarray) -> float:
+    """The angle between two directions, 0 where one has no length."""
+    return float(abs(np.arctan2(a[0] * b[1] - a[1] * b[0], a @ b)))
+
+
+def _to_corner(y: np.ndarray, corner: float) -> tuple[int | None, float]:
+    """The first point after ``y[0]`` where the line turns by ``corner``, and how much it turned before.
+
+    ``None`` where it turns a right angle in smaller steps first, or has no corner.
+    """
+    turned = 0.0
+    for i in range(1, len(y) - 1):
+        t = _turn(y[i] - y[i - 1], y[i + 1] - y[i])
+        if t >= corner:
+            return i, turned
+        turned += t
+        if turned >= _NOSE:
+            break
+    return None, turned
 
 
 def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: float,

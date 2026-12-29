@@ -7091,7 +7091,7 @@ unmerged work and is replaced there by SciPy's `trapezoid`.
 **Check that now catches it.** `tests/section/test_eval_cache.py::test_the_redistancing_step_runs_on_every_supported_numpy`
 (fails under NumPy 1.26 before the fix) and `::test_the_redistancing_option_is_refused_not_swallowed`.
 
-**Status.** Fixed (#PRNUM, closes #736).
+**Status.** Fixed (#746, closes #736).
 
 ## BG-322
 
@@ -7123,4 +7123,4 @@ cannot diverge.
 **Check that now catches it.** `tests/section/test_eval_cache.py::test_the_redistancing_option_is_refused_not_swallowed`
 (the refusal reaches the caller, and no event stands in for it, under NumPy 1.26 and 2).
 
-**Status.** Fixed by refusal (#PRNUM, closes #737); stable scheme not built.
+**Status.** Fixed by refusal (#746, closes #737); stable scheme not built.

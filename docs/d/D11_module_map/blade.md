@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 22,538 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 22,584 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -832,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 919 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,052 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,053 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -851,7 +851,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 664 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 686 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -873,7 +873,7 @@ Read windIO `structure` anchors into kernel chord fractions. Module, 466 lines, 
 
 ## `implicit_geometry_kernel.blade.windio_planes`
 
-A windIO file's planes: the arcs they define, and whether its web tables describe the same webs. Module, 285 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
+A windIO file's planes: the arcs they define, and whether its web tables describe the same webs. Module, 308 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
 
 | Name | Kind | Summary |
 |---|---|---|

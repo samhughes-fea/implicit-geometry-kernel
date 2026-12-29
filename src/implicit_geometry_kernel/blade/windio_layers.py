@@ -24,7 +24,9 @@ run at any sample is returned as skipped.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import sys
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
@@ -368,6 +370,26 @@ _END_JUMP = 0.25
 #: How close the two samples either side of a change of partitions are, metres: near
 #: enough that no mesh row lies between them (the solve tolerance, taken as metres).
 _EVENT_SIDE = DEFAULT_TOLERANCES.solve
+
+
+@contextmanager
+def _cuts_kept(geo) -> Iterator[None]:
+    """Keep every section cut on ``geo`` while its layers are placed, and only as many as before afterwards.
+
+    Each layer goes over nearly the same span positions in turn, so where they are more than the cache holds, each is cut
+    again for each layer.
+    """
+    size = getattr(geo, "_section_cache_size", None)
+    if size is None:
+        yield
+        return
+    geo._section_cache_size = sys.maxsize
+    try:
+        yield
+    finally:
+        geo._section_cache_size = size
+        while len(geo._section_cache) > size:
+            geo._section_cache.popitem(last=False)
 
 
 def _hosts(geo, z: float) -> frozenset[str]:

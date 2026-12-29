@@ -1024,7 +1024,7 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     tuple
         ``(extents, skipped)``: the layer extents and the names of the layers skipped.
     """
-    from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
+    from implicit_geometry_kernel.blade.windio_layers import _cuts_kept, windio_layer_extents
 
     if anchor_source is None:
         anchor_source = ((getattr(geo, "_door", None) or {}).get("kwargs") or {}).get("anchor_source", "arcs")
@@ -1034,7 +1034,8 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     structure = _structure(doc)
     conv = _resolve_convention(arc_convention, structure, shape, None)
     structure = _placed_anchors(structure, geo, shape.z_of_s, anchor_source=anchor_source, arc_convention=conv)
-    return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
+    with _cuts_kept(geo):
+        return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 
 __all__ = [

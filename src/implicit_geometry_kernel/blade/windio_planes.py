@@ -14,7 +14,7 @@ with the twist's sign reversed. It decides nothing about how the file is read.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -155,18 +155,40 @@ class _Plane:
         """The plane's ``y`` at ``z``, in the turned frame."""
         return float(np.interp(z, self._z, self._y))
 
-    def arcs(self, geo, z: float, arc_convention: str) -> tuple[list[float], float, float]:
-        """Arcs where the plane meets the outline at ``z``, the nose's arc, and the outline's length in metres."""
-        chord, twist, pitch, offset, surfaces = geo.interpolate(round(float(z), 9))
-        x, upper, x_lo, lower = (np.asarray(v, float) for v in side_curves(surfaces))
-        pts, arc, nose = section_arc_loop(x, upper, lower, arc_convention=arc_convention, x_lower=x_lo)
-        local = np.column_stack([pts[:, 0] - pitch, pts[:, 1]]) * chord
-        h = self.turned(_twist_offset(local, geo._placement_twist(twist), offset)) - self.at(z)
+    def arcs(self, outline: _Outline, z: float) -> list[float]:
+        """Arcs where the plane meets the ``outline`` of the section at ``z``."""
+        h = self.turned(outline.points) - self.at(z)
         up = h >= 0.0
         i = np.flatnonzero(up[:-1] != up[1:])
-        found = arc[i] + (arc[i + 1] - arc[i]) * h[i] / (h[i] - h[i + 1])
-        length = _arc_lengths(x, upper, lower, x_lo)[ARC_CONVENTIONS.index(arc_convention)] * float(chord)
-        return found.tolist(), float(arc[nose]), length
+        return (outline.arc[i] + (outline.arc[i + 1] - outline.arc[i]) * h[i] / (h[i] - h[i + 1])).tolist()
+
+
+@dataclass(frozen=True)
+class _Outline:
+    """A section's outline in the blade root's frame: points ``(y, x)``, their arcs, the nose's arc and the length in metres."""
+
+    points: np.ndarray
+    arc: np.ndarray
+    nose: float
+    length: float
+
+
+def _outlines(geo, arc_convention: str) -> Callable[[float], _Outline]:
+    """``z ->`` the section's :class:`_Outline`, each worked out once: a file's planes are cut at mostly the same rows."""
+    known: dict[float, _Outline] = {}
+
+    def at(z: float) -> _Outline:
+        key = round(float(z), 9)
+        if key not in known:
+            chord, twist, pitch, offset, surfaces = geo.interpolate(key)
+            x, upper, x_lo, lower = (np.asarray(v, float) for v in side_curves(surfaces))
+            pts, arc, nose = section_arc_loop(x, upper, lower, arc_convention=arc_convention, x_lower=x_lo)
+            local = np.column_stack([pts[:, 0] - pitch, pts[:, 1]]) * chord
+            length = _arc_lengths(x, upper, lower, x_lo)[ARC_CONVENTIONS.index(arc_convention)] * float(chord)
+            known[key] = _Outline(_twist_offset(local, geo._placement_twist(twist), offset), arc, float(arc[nose]), length)
+        return known[key]
+
+    return at
 
 
 def _divided(rows: np.ndarray, law) -> tuple[np.ndarray, np.ndarray]:
@@ -192,7 +214,7 @@ def _divided(rows: np.ndarray, law) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _arcs_of_row(row: Mapping[str, Any], who: str, geo, z_of_s: np.ndarray, knots: np.ndarray,
-                 arc_convention: str) -> dict[str, dict[str, list[float]]]:
+                 outline_at: Callable[[float], _Outline]) -> dict[str, dict[str, list[float]]]:
     """The arc tables one anchor's plane, and its width if the plane gives its middle, define."""
     plane = _Plane(who, row["plane_intersection"], geo, z_of_s)
     lo, hi = float(plane.grid[0]), float(plane.grid[-1])
@@ -211,8 +233,9 @@ def _arcs_of_row(row: Mapping[str, Any], who: str, geo, z_of_s: np.ndarray, knot
 
     def law(g: float) -> np.ndarray:
         z = _clip_z(float(_grid_to_z(np.asarray([g]), z_of_s)[0]), geo)
-        found, nose, length = plane.arcs(geo, z, arc_convention)
-        suction, pressure = [s for s in found if s <= nose], [s for s in found if s > nose]
+        outline = outline_at(z)
+        found = plane.arcs(outline, z)
+        suction, pressure = [s for s in found if s <= outline.nose], [s for s in found if s > outline.nose]
         need = {"both": (suction, pressure), "suction": (suction,), "pressure": (pressure,)}[plane.side]
         if any(len(s) != 1 for s in need):
             raise ValueError(
@@ -221,7 +244,7 @@ def _arcs_of_row(row: Mapping[str, Any], who: str, geo, z_of_s: np.ndarray, knot
                 'read the file with anchor_source="arcs"')
         arcs = [s[0] for s in need]
         if width is not None:
-            half = 0.5 * float(np.interp(g, *width)) / length
+            half = 0.5 * float(np.interp(g, *width)) / outline.length
             arcs = [arcs[0] - half, arcs[0] + half]
         return np.clip(arcs, 0.0, 1.0)
 
@@ -253,13 +276,13 @@ def arcs_from_planes(structure: Mapping[str, Any], geo, z_of_s: np.ndarray, *,
     rows_z += [np.asarray(law[0], float) for law in given if isinstance(law, tuple)]
     z = np.unique(np.concatenate(rows_z))
     knots = np.interp(z, z_of_s[:, 1], z_of_s[:, 0])
-    out, found = dict(structure), False
+    out, found, outline_at = dict(structure), False, _outlines(geo, arc_convention)
     for key, kind in (("anchors", "anchor"), ("webs", "web"), ("layers", "layer")):
         rows = []
         for row in structure.get(key) or ():
             if isinstance(row, Mapping) and isinstance(row.get("plane_intersection"), Mapping):
                 who = f"the plane_intersection of {kind} {str(row.get('name', ''))!r}"
-                row, found = {**row, **_arcs_of_row(row, who, geo, z_of_s, knots, arc_convention)}, True
+                row, found = {**row, **_arcs_of_row(row, who, geo, z_of_s, knots, outline_at)}, True
             rows.append(row)
         if key in structure:
             out[key] = rows

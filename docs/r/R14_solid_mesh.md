@@ -184,7 +184,8 @@ base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wa
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
-a column through the joint of the two mid-lines, which lies before the base.
+a column through the joint of the two mid-lines, which lies before the base. At a sharp edge the
+regions are parted the same way, the outline past the joint being divided at the tip (BG-269).
 
 **A tail past the loop's corner.** The two mid-lines meet where the section is one gauge
 thick, and the outline runs on from there to its tip or its base. That tail has no loop
@@ -483,6 +484,10 @@ free face of the wall, a side of the core.
 is triangles. A thickness that varies along the wall is read at each column and at each
 mid-side node.
 
+**A layer on a whole host.** An extent whose host is a cap or a skin covers the runs the host
+is in at the cut: $t_{0,j}$, $t_{1,j}$ and $g_j$ are read in the host's own $t$, which (R9.43)
+gives from each piece's. An extent on one piece stands for its layer there.
+
 **Caps.** On a run that holds a cap, an extent is the cap's where its key is, or where at
 its deepest it lies more than half inside the skin's own depth. The cap's extents end at
 the cap's end faces, wherever their windows end, so a web still stands on the skin. An end
@@ -625,10 +630,14 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     its volumes are checked in its tests.
 
 11. **Every element is checked.** `section_solid_mesh` refuses a mesh with an element whose
-    Jacobian is zero or negative at one of its Gauss points, and names the worst. A core
+    Jacobian is zero or negative at one of its Gauss points or corners, and names the worst. A core
     triangle that a curved wall edge would turn inside out does not come to that: the edge's
     mid-side node is put on the middle of its chord first, a `clamp` event with the distance
     it moved, so that one edge of the wall is straight where (R14.1) would bow it (BG-220).
+12. **A bend tighter than the wall.** Where a trailing-edge base is rounded with a radius less
+    than the wall's thickness, elements finer than the wall fold at the bend and the mesh is
+    refused, because the normals the columns stand on cross before the inner face (BG-249). Elements as large as the
+    wall is thick have no column in the bend and are right.
 
 ## 7. Verification
 

@@ -403,3 +403,87 @@ def test_a_union_that_comes_back_short_inside_the_regions_cannot_pass_unseen(mon
             assert got.keys() == right.keys()
             assert all(got[name] == pytest.approx(right[name], rel=1e-9) for name in got)
     assert refused >= 1
+
+
+#: a trailing skin's piece and the 4.2 mm2 of it that the cap across the hollow holds, as the regions met them
+THIN_SKIN = bytes.fromhex(
+    "01030000000100000023000000144505b26075d33fd8743a099848763faa7529dbc154d33f16b1011e41b3783f16c54581a3"
+    "32d33f00d347ff4c367b3f29fd2a3e571ad33fe7f093d246fd7c3f5987b21ef007d33fd7538b3876876a3f3a72a9312e20d3"
+    "3f864beae895fb663f2b918345a827d33f4241ce1bbfe1653f7ac9379aa02fd33f2cde1f3651b5643f5e386800510cd33fe6"
+    "f7790fa90c643f2eaeb1f3f500d33f7a68b6253ad6633fdab6779dddead23f5de539cd58bc5abf57617ddac40ed33f3c6f1f"
+    "a1246459bf60390ce36432d33fdeaa1d05d40f58bfb953e9918854d33f2515b8f4c7ca56bfecd5874f936dd33fcabf87c912"
+    "dd55bf06b826bcb374d33f652f23916f72603fd8bccf58a778d43f70166002e5070ebfdc3fc4c03277d43f22c1fcee223e48"
+    "bf8e905702f583d43f17e4c693b05047bf97adeed77b84d43f16de94ece44647bfd9d867cb7886d43fd0193b3d3ed21a3fcf"
+    "02d0a0ad86d43f4584dcdbf52f373f68f1f0a0fd83d43fe21d8b97218d3a3ff92e80622876d43f11ab576186e9453f35fd31"
+    "1ab766d43f6a90b53b06874f3fc566af4dab55d43fa110f3c2fe0d553fdba113ab0643d43f08707ff77ad25a3fa180c908cb"
+    "2ed43f614a74df8d87603f92e25c65fa18d43f6ef53818f2e0633f0e7941e79601d43f33751b115474673fc7f2a5dca2e8d3"
+    "3f5d35cb4390406b3f39aa3abb20ced33fdf0d91d176446f3fb21eec1f13b2d33fa82fe9e561bf713f21c0a2ce7c94d33f58"
+    "1b7ea010f7733f144505b26075d33fd8743a099848763f"
+)
+SHARED = bytes.fromhex(
+    "010300000001000000050000002eaeb1f3f500d33f7968b6253ad6633fdab6779dddead23f5de539cd58bc5abf5af5cea938"
+    "08d33fd495f738eaa259bf4f9dafcfc405d33fc31f564246ed633f2eaeb1f3f500d33f7968b6253ad6633f"
+)
+
+
+def test_a_difference_and_an_intersection_that_miss_the_same_piece_are_redone_bg261():
+    """GEOS 3.14.1 gives the skin back whole as the difference and nothing as the intersection: the areas add up,
+    and the inner point of the difference is not in the piece that was left out."""
+    assert _area(lib.difference(THIN_SKIN, SHARED)) == pytest.approx(_area(THIN_SKIN) - _area(SHARED), rel=1e-9)
+    assert _area(lib.intersection(THIN_SKIN, SHARED)) == pytest.approx(_area(SHARED), rel=1e-6)
+
+
+def test_the_regions_of_a_thin_section_with_a_web_in_its_tail_do_not_overlap_bg261():
+    """The blade the long fuzzer drew: ``solid_regions`` refused it for the overlap that wrong difference left."""
+    root, taper, pivot = 0.7927898813713585, 0.5292917238721968, 0.375
+    length = 2.1105621293855146
+    stations = [Station(0.0, root, Airfoil.naca4("4421"), twist=0.4, pitch_axis=pivot),
+                Station(length, root * taper, Airfoil.naca4("4412"), twist=0.0, pitch_axis=pivot)]
+    geo = BladeGeometry(stations, "3D-F-PA-10R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                        pitch_axis=pivot, trailing_edge="pinch")
+    names = {r.name for r in geo.section_at(1.554195074).solid_regions()}
+    assert {"skin_suction_surface:trailing_edge", "spar_cap_pressure_surface"} <= names
+
+
+def test_a_point_on_a_pieces_own_edge_does_not_refuse_a_right_overlay_bg261():
+    """The point GEOS gives on a piece beside the first operand lies on their shared edge to 1e-17 m, which the first
+    operand covers and the intersection does not hold: the section was refused for a right overlay."""
+    from tests.test_shell_topology import _09_geo
+
+    names = {r.name for r in _09_geo("2C-F-PA-0R").section_at(7.999).solid_regions()}
+    assert {"spar_cap_suction_surface_0:bay_3", "spar_cap_suction_surface_0:leading_edge"} <= names
+
+
+def test_a_web_whose_centre_stands_on_a_caps_face_does_not_refuse_a_right_overlay_bg261():
+    """The centre of a short web is on the cap's own edge to round-off: covered by the cap, and not by the web's
+    intersection with it. The overlay was right and the section was refused."""
+    stations = [Station(0.0, 1.2, Airfoil.naca4("0024"), twist=12.0, pitch_axis=0.3),
+                Station(4.0, 0.7, Airfoil.naca4("2412"), pitch_axis=0.3)]
+    geo = BladeGeometry(stations, "5D-F-LE-0R", 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.006,
+                        pitch_axis=0.3, trailing_edge="pinch")
+    with capture_events() as events:
+        assert geo.section_at(1.25).solid_regions()
+    assert not [e for e in events if e.where == "geos.lib"]     # and no overlay is redone
+
+
+def test_a_wall_the_union_leaves_out_is_put_back_bg261():
+    """GEOS 3.14.1 leaves the suction trailing skin (396 mm2) out of the union of the walls, and the trailing-edge bond
+    took 8 mm2 of it: the regions of this section were refused. Either side of the station they are not."""
+    from tests.test_shell_topology import _09_geo
+
+    geo = _09_geo("5A-F-LC-0R")
+    here, beside = ({r.name: r.area for r in geo.section_at(z).solid_regions()} for z in (5.917024955522259, 5.917))
+    assert here.keys() == beside.keys()
+    assert here["trailing_edge_bond"] == pytest.approx(beside["trailing_edge_bond"], rel=1e-5)
+
+
+def test_a_union_of_round_off_slivers_is_not_refused_bg261():
+    """Two slivers 1e-17 m wide, as overlays leave beside a shared edge: no point is inside them for certain, and the
+    check on unions refused sections for them."""
+    from implicit_geometry_kernel.geos import Polygon
+
+    slivers = [Polygon([(0.4644322097711436, 0.34597882227060295), (0.4634106000701381, 0.3477093944911734),
+                        (0.4640420397636031, 0.3466397570441127)]),
+               Polygon([(0.2994238392143583, 0.1237229334859406), (0.29884251713304105, 0.1219436649299975),
+                        (0.2992160816758811, 0.12308704424768045)])]
+    assert _area(lib.unary_union([s.wkb for s in slivers])) < sum(s.area for s in slivers) + 1e-16

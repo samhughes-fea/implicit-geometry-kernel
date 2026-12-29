@@ -24,14 +24,14 @@ from typing import Any
 
 import numpy as np
 
-from implicit_geometry_kernel.blade import resolve_insets, run_t
+from implicit_geometry_kernel.blade import extents_on, resolve_insets, run_t
 from implicit_geometry_kernel.mesh.extent_checks import extent_problems
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
 )
 from implicit_geometry_kernel.provenance import emit_event
 
-__all__ = ["extent_thickness"]
+__all__ = ["extent_thickness", "on_partitions", "window_on"]
 
 #: where this package's extents report a clamp from
 _WHERE = "mesh.solid.wall_extents"
@@ -41,24 +41,52 @@ def _reaches(e: Any, z: float) -> bool:
     return e.z_range is None or e.z_range[0] - _COINCIDENT <= z <= e.z_range[1] + _COINCIDENT
 
 
+def on_partitions(extents: Sequence[Any], geo: Any, z: float) -> Callable[[str], list[tuple[Any, float, float]]]:
+    """``on(partition)``: the extents on one partition at ``z``, each with ``(a, b)``.
+
+    An extent's own ``t`` is ``a + b * t`` of the partition: one hosted on a region that a
+    web's foot or a cap has split covers the pieces in turn (R9.43, BG-268), as on the
+    shell mesh and in a cut's laminates.
+    """
+    graph = geo.section_at(z).shell_graph()
+    runs = (*graph.loop, *graph.webs)
+    by_host: dict[str, list[Any]] = {}
+    for e in extents:
+        by_host.setdefault(e.host, []).append(e)
+    found: dict[str, list[tuple[Any, float, float]]] = {}
+
+    def on(partition: str) -> list[tuple[Any, float, float]]:
+        if partition not in found:
+            found[partition] = extents_on(by_host, runs, partition)
+        return found[partition]
+
+    return on
+
+
+def window_on(extent: Any, z: float, a: float, b: float) -> tuple[float, float]:
+    """``extent``'s window at ``z`` in the ``t`` of a partition it is on, within the partition."""
+    w0, w1 = ((float(v) - a) / b for v in extent.t_window(z))
+    return min(max(w0, 0.0), 1.0), min(max(w1, 0.0), 1.0)
+
+
 def extent_thickness(extents: Sequence[Any], geo: Any, z: float) -> Callable[[str, str, float, float], float]:
     """``thickness(host, layer key, t, default)`` of ``extents`` at ``z``.
 
     The extent of that key on that host whose window is nearest ``t``; ``default`` (the
     run's own layer) where the host has none of the key.
     """
-    here = resolve_insets([e for e in extents if _reaches(e, z)], geo, (z,))
-    by: dict[tuple[str, str], list[tuple[float, float, Any]]] = {}
-    for e in here:
-        w0, w1 = (float(v) for v in e.t_window(z))
-        by.setdefault((e.host, e.layer), []).append((w0, w1, e))
+    here = on_partitions(resolve_insets([e for e in extents if _reaches(e, z)], geo, (z,)), geo, z)
 
     def thickness(host: str, key: str, t: float, default: float) -> float:
-        found = by.get((host, key))
+        found = []
+        for e, a, b in here(host):
+            if e.layer == key:
+                w0, w1 = (float(v) for v in e.t_window(z))
+                found.append((max(w0 - (a + b * t), a + b * t - w1, 0.0), min(max(a + b * t, w0), w1), e))
         if not found:
             return float(default)
-        w0, w1, e = min(found, key=lambda f: max(f[0] - t, t - f[1], 0.0))
-        return float(e.thickness_at(min(max(t, w0), w1), z))
+        _off, at, e = min(found, key=lambda f: f[0])
+        return float(e.thickness_at(at, z))
 
     return thickness
 
@@ -97,13 +125,13 @@ class _WallExtents(_Mesher):
         if problems:
             raise ValueError("section_solid_mesh: " + "; ".join(problems))
         index = {e.name: k for k, e in enumerate(self.extents)}
-        here = sorted(resolved, key=lambda e: (e.position, index[e.name]))
+        here = on_partitions(resolved, _OneGraph(self.graph), z)
         source = self._source_t()
         loop = self.loop
         self._x = [np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]) for P in loop.pts]
         self._placed: list[list[_Placed]] = []
         for k, run in enumerate(loop.runs):
-            self._placed.append(self._place(here, run.name, source[run.name], self._x[k], index))
+            self._placed.append(self._place(here(run.name), source[run.name], self._x[k], index))
         self._web_placed: dict[str, list[_Placed]] = {}
         self._web_x: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         for run in self.graph.webs:
@@ -111,7 +139,13 @@ class _WallExtents(_Mesher):
             if len(P) >= 2:
                 x = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
                 self._web_x[run.name] = (source[run.name], x)
-                self._web_placed[run.name] = self._place(here, run.name, source[run.name], x, index)
+                self._web_placed[run.name] = self._place(here(run.name), source[run.name], x, index)
+        placed = {p.index for ps in (*self._placed, *self._web_placed.values()) for p in ps}
+        for e in resolved:
+            w0, w1 = (float(v) for v in e.t_window(z))
+            if index[e.name] not in placed and w1 > w0:
+                emit_event("clamp", _WHERE, "layer extent has no wall at this section: its host is not here",
+                           extent=e.name, host=e.host, z=z)
         #: loop position of a stack change that is a web foot's corner -> the side the web is on
         self._foot_side: dict[float, int] = {}
         self._depth_lines: dict[float, list[float]] = {}
@@ -137,19 +171,18 @@ class _WallExtents(_Mesher):
         graph = self.graph if jet is None else jet.cut.shell_graph()
         return {r.name: run_t(np.asarray(r.points, float)) for r in (*graph.loop, *graph.webs)}
 
-    def _place(self, extents: Sequence[Any], host: str, t: np.ndarray, x: np.ndarray, index: dict[str, int]
+    def _place(self, extents: Sequence[tuple[Any, float, float]], t: np.ndarray, x: np.ndarray, index: dict[str, int]
                ) -> list[_Placed]:
+        """The extents on one run (:func:`on_partitions`), innermost first."""
         z = float(self.cut.z)
         out = []
-        for e in extents:
-            if e.host != host:
-                continue
-            w0, w1 = (min(max(float(v), 0.0), 1.0) for v in e.t_window(z))
+        for e, a, b in sorted(extents, key=lambda one: (one[0].position, index[one[0].name])):
+            w0, w1 = window_on(e, z, a, b)
             if not w1 > w0:
                 continue
 
-            def thickness(q: float, e: Any = e, w0: float = w0, w1: float = w1) -> float:
-                th = float(e.thickness_at(min(max(float(np.interp(q, x, t)), w0), w1), z))
+            def thickness(q: float, e: Any = e, a: float = a, b: float = b, w0: float = w0, w1: float = w1) -> float:
+                th = float(e.thickness_at(a + b * min(max(float(np.interp(q, x, t)), w0), w1), z))
                 if th < 0.0:
                     raise ValueError(f"layer extent {e.name!r} has a negative thickness")
                 return th

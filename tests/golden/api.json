@@ -948,6 +948,11 @@
   "signature": "(structure: 'Mapping[str, Any]', geo, z_of_s: 'np.ndarray | Sequence | None' = None, *, min_base_share: 'float' = 0.01, ratio: 'float' = 3.0) -> 'ArcConventionEvidence'",
   "tier": "stable"
  },
+ "implicit_geometry_kernel.blade.extents_on": {
+  "kind": "function",
+  "signature": "(by_host: 'dict', runs: 'Sequence[Any]', name: 'str') -> 'list[tuple[Any, float, float]]'",
+  "tier": "provisional"
+ },
  "implicit_geometry_kernel.blade.feasibility_along_span": {
   "kind": "function",
   "signature": "(geo, zs: 'Sequence[float]') -> 'list[FeasibilityMargins]'",

@@ -163,3 +163,18 @@ def test_a_trailing_edge_skin_that_curves_across_the_tips_column_keeps_its_mater
         band = 0.001 * float(np.linalg.norm(np.diff(mid_line, axis=0), axis=1).sum())
         # the skin's region is the band about its own mid-line, 1 mm thick
         assert regions[name].area == pytest.approx(band, rel=BAND_RTOL)
+
+
+@pytest.mark.parametrize("digits, skin", [("0009", 0.003), ("0012", 0.003), ("0012", 0.006), ("0018", 0.006)])
+def test_the_two_skins_of_a_symmetric_sharp_edge_have_the_same_region_bg269(digits, skin):
+    """The tail past the joint of the two mid-lines went to one skin: 0.5 % between the two on the first section, and
+    on the third the tail is longer than the partitions' bands reach."""
+    foil = Airfoil.naca4(digits)
+    ends = [Station(z, 1.0, foil, pitch_axis=0.3) for z in (0.0, 2.0)]
+    cut = BladeGeometry(ends, "2D-F-LC-0R", skin, 0.004, 0.002, pitch_axis=0.3, trailing_edge="pinch").section_at(1.0)
+    regions = {r.name: r for r in cut.solid_regions()}
+    upper, lower = (regions[name] for name in SKINS)
+    assert upper.area == pytest.approx(lower.area, rel=1e-6)
+    assert len(upper.rings()) == len(lower.rings()) == 1
+    for region, side in ((upper, 1.0), (lower, -1.0)):
+        assert (side * region.rings()[0][:, 1]).min() >= -1e-6      # the chord is the medial axis

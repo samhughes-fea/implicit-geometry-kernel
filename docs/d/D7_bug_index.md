@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-127, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-274, BG-277, BG-278, BG-280 to BG-283, BG-291, BG-304, BG-310, BG-312, BG-313 | 43 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-274, BG-277, BG-278, BG-280 to BG-283, BG-291, BG-304, BG-310, BG-312, BG-313 | 42 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -50,8 +50,7 @@ A shell mesh that looks wrong: start at
 - [BG-223](D7_bug_log/blade.md#bg-223): `layered_solid_mesh` can build hairline wall strips where a web passes a cap's edge; only in work that is not released (#611).
 - [BG-233](D7_bug_log/blade.md#bg-233): a narrow gap between a cap's end and a web's foot becomes a column of long thin quads in the shell mesh (#658).
 - [BG-238](D7_bug_log/blade.md#bg-238): `layered_solid_mesh` meshes a region with width at only one end of a chunk under its neighbour's name.
-- [BG-249](D7_bug_log/blade.md#bg-249): the section solid mesh refuses a rounded trailing-edge base at elements finer than the wall (#659).
-- [BG-252](D7_bug_log/blade.md#bg-252): the section solid mesh builds each spar cap 22 mm2 short on a 50 % thick section with 9 mm skins, with no error (#660).
+- [BG-249](D7_bug_log/blade.md#bg-249): the section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick, at elements finer than the wall; such a mesh is refused (#659).
 - [BG-253](D7_bug_log/blade.md#bg-253): `wall_reference="oml"` moves the skin's nodes but not the reported offsets (#646).
 - [BG-254](D7_bug_log/blade.md#bg-254): `wall_reference="oml"` gives skewed skin cells near the trailing edge, and no mesh where the skin steps (#647).
 - [BG-255](D7_bug_log/blade.md#bg-255): a blade with unequal suction and pressure skins cannot be cut: the two skins do not meet at the nose (#648).

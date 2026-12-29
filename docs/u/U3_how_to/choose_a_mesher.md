@@ -94,6 +94,7 @@ joined where areas do not. Results:
 
 ## Recommendation
 
+- Look at the shapes before you use the mesh: [Find out why a shell mesh looks wrong](bad_shell_mesh.md).
 - Pass `h`. A blade the partition mesher refuses raises `PartitionMeshError`
   rather than falling back to another mesher.
 - Look elements up by partition name (`mesh.partition`).

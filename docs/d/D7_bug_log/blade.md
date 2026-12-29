@@ -246,6 +246,7 @@ entries are from a retired repo-root log.
 | [BG-287](#bg-287) | The default arc convention leaves an open trailing edge's base out of the windIO arc, against the schema | Open (#695) |
 | [BG-289](#bg-289) | Part of a windIO layer is lost where its edge crosses from one partition to the next between two samples | Open (#698) |
 | [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Fixed (#PRNUM): refused |
+| [BG-292](#bg-292) | A trailing-edge strip also covers an open base that the windIO file gives no layer, and nothing says so | Open (#702) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5799,3 +5800,27 @@ Placing it on its part of the web would need web partitions that end between the
 **Test.** `tests/blade/test_windio_web_layers.py::test_a_layer_on_part_of_a_web_is_refused_by_name`.
 
 **Status.** Fixed (#PRNUM, closes #699).
+
+## BG-292
+
+**Symptom.** A windIO strip that starts at the trailing edge and stops on one side of the section is also laid
+on the open base, on top of its own width, and nothing reports it (#702). With `trailing_edge="pinch"` the
+whole base belongs to one side's wall, so that side's strip is wider than the file's by the height of the base
+and the other's is not. With `"medial"` the two strips share the base. On the example of the issue, strips
+of 415 mm beside a 120 mm base are 529 mm and 412 mm wide pinched, and 461 mm and 480 mm with the closure.
+
+**Effect.** The strip on the base is at the trailing edge, so its share of the edgewise stiffness is several
+times its share of the area.
+
+**By design in part.** That a layer which reaches the trailing edge from one side covers the half of
+`trailing_edge_closure` next to it was chosen with BG-151, also for files that give the base no arc. Decision
+0030 leaves the closure's own layers to the reader. No record chose it for `"pinch"`, or chose to say
+nothing. Where the arcs count the base (`"with_base"`), a strip from arc 0 does cover half the base, and only the
+side it lies on differs with `"pinch"`. Layers that go all round close the section and are not part of this
+entry.
+
+**Workaround.** None in the reader. `LayerExtent.t_window` gives the width that was laid.
+
+**Affected versions.** In some form since 0.9.9.
+
+**Status.** Open (#702). What the base should carry moves results and needs the maintainer's decision.

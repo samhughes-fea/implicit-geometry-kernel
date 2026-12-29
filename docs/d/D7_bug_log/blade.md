@@ -7038,6 +7038,10 @@ where the two skins share the base, as where it bulges aft. No column of the mes
 **Numbers.** A section 30 % thick, 1 m chord at the blade's end, with a base of 10 % of the chord that bulges by 2 %: the
 trailing skins are 13 mm2 short of 4262 and 9 of 4121. Smaller elements do not remove it.
 
+**With layers.** Layers that add up to the section's own wall are as short, with no error (0.9.18 and 0.9.19). Layers
+three times as deep are refused at 20 mm elements, because an element at the missing corner turns inside out. At
+50 mm 0.9.18 refuses them and 0.9.19 returns the mesh.
+
 **Cause.** The mesher breaks a skin's curve at a base's corner only where the skin ends with the base's whole
 mid-line as one edge. A base in two parts is not found, and the curve rounds the corner off.
 

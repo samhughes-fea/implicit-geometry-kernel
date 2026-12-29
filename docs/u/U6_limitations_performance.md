@@ -25,6 +25,7 @@ Three are open; the [D7 index](../d/D7_bug_index.md#open-defects) keeps this lis
 
 | Defect | Effect | Issue |
 |---|---|---|
+| BG-288 | `section_solid_mesh` with layer extents refuses a web as "inside out" where one of its plies is thinner than a thousandth of the element size, as just past the start of a thin web whose layers taper from nothing (BG-279). Until it is fixed, pass `element_size` below 1000 times the thinnest web ply there (0.1 mm ply: under 100 mm; 0.02 mm: under 20 mm) | not known yet |
 | [BG-097](../d/D7_bug_log/blade.md#bg-097) | Partition-mesher lines born mid-span, or held near the ring start, change order, so some windIO blades meshed with their layers raise `PartitionMeshError` | #277 |
 | [BG-096](../d/D7_bug_log/blade.md#bg-096) | The windIO pressure-side cap band lands about 1 % of the cap width off its own partition | #268 |
 | [SG-043](../d/D7_bug_log/section.md#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | #242 |

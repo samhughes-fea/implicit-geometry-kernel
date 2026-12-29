@@ -14,14 +14,22 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new push to a pull request cancels the run of the commit it replaces; every commit
+  # on main keeps its run. A label other than full-ci starts no run (below), so it gets a
+  # group of its own and cancels nothing.
+  group: consumers-${{ github.event_name == 'pull_request' && github.ref || github.sha }}${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   consumer-list:
     # The consumers to check are committed in .github/consumers.json, so a change
     # to the list is reviewed and has history. Each entry is {"name", "repo",
     # "ref", "setup", "pytest"}; "setup" installs the consumer's own pinned
     # requirements files and repeats no pin (docs/v/V6).
-    # On a pull request only with full-ci; the consumers job below follows it.
-    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    # On a pull request only with full-ci, and not again when it gets another label;
+    # the consumers job below follows it.
+    if: github.event_name == 'push' || (contains(github.event.pull_request.labels.*.name, 'full-ci') && (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

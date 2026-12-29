@@ -23,6 +23,7 @@
 - **Fixed:** a layer extent whose span window ends or starts a few millimetres from a mesh row (a rib, another window's end) is no longer flagged as straddling a whole ring of elements at a coarse element size. The mesher puts such an end on the row; `assign_layer_extents` now carries the layer over the bay it lies in at the share of the bay the window covers, so the layer's volume is kept (BG-243, R9.45). No mesh changes; a consumer reads a partial ply on that ring (#637).
 - **Fixed:** where a layer's span window ends beside a mesh row and the blade's own wall steps at that end, the wall of the elements the end lies in follows the same covered share as their layers, so `ShellMesh.thickness` and the layers from `assign_layer_extents` agree on every element (BG-242, #633). (#637)
 - **Fixed:** where a wall's thickness steps at the end of a layer's span window and the end's span position rounds down in the ninth decimal, the elements outboard of the end's mesh row took the wall from just inboard of the step. The row now stands on the section cut at or just outboard of the end, less than a nanometre from it (BG-245, #632). (#637)
+- CI: the consumers' suites no longer run again when a `full-ci` pull request gets another label, and a new push cancels the run of the commit it replaces: on 28 December 47 runs covered 25 commits. The whole suite on Python 3.12 runs nightly (`python-3-12.yml`), weekly and with `full-ci`, not on every push to `main`. Every test and required check stays. (#690) (#691)
 
 ## [0.9.19] - 2026-12-28
 

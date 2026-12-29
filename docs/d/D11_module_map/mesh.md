@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,341 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,346 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -317,7 +317,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,515 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,517 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -657,7 +657,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 629 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 632 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

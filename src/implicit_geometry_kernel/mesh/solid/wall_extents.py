@@ -154,7 +154,10 @@ class _WallExtents(_Mesher):
                     raise ValueError(f"layer extent {e.name!r} has a negative thickness")
                 return th
 
-            out.append(_Placed(index[e.name], e, float(np.interp(w0, t, x)), float(np.interp(w1, t, x)), thickness))
+            x0, x1 = float(np.interp(w0, t, x)), float(np.interp(w1, t, x))
+            if max(thickness(float(q)) for q in (x0, *x[(x > x0) & (x < x1)], x1)) <= _COINCIDENT:
+                continue  # it fades to nothing here (BG-273)
+            out.append(_Placed(index[e.name], e, x0, x1, thickness))
         return out
 
     def _split_of(self, p: _Placed, thickness: float, at: int, stack: tuple[tuple[str, float], ...]) -> list[_Layer]:

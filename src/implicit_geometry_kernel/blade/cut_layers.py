@@ -327,6 +327,8 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
             th = float(e.thickness_at(tq, z))
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            if th <= _TOL.coincident:
+                continue  # it fades to nothing here (BG-273)
             angles.ask(e, i, len(keys), tq, np.array([a[1] - b[1], b[0] - a[0]]))
             keys.append(e.layer)
             ts.append(th * share)
@@ -470,6 +472,8 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
             th = float(e.thickness_at(min(max(float(tq), w0), w1), z))
             if th < 0.0:
                 raise ValueError(f"layer extent {e.name!r} has a negative thickness")
+            if th <= _TOL.coincident:
+                continue  # it fades to nothing here (BG-273)
             if e.host != host:
                 check_rule_on_piece(e, host)
             angles.ask(e, i, len(keys), float(np.clip(tq, 0.0, 1.0)), normals[i])

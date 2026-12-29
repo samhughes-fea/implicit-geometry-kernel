@@ -239,6 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5613,3 +5614,42 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-273
+
+**Symptom.** A windIO layer whose thickness table grows from zero, or fades to zero, was placed from
+its first row with a positive thickness to its last one, with no error. With the rows 0, 0, 20, 20,
+0, 0 mm at 0, 2, 4, 6, 8 and 10 m the extents ran from 4 to 6 m; the file gives the layer from 2 to
+8 m, twice the volume (#678).
+
+**Effect.** Material is missing over each taper, unless another sample of the blade falls inside it.
+A step written as two rows at one span position was misread as well: interpolation at the position
+gives the second value, so the layer thinned all the way from the row before. The wall thicknesses
+the reader gives the blade had the tapers, and misread the steps in the same way.
+
+**Affected versions.** 0.9.9 to 0.9.19. A model that takes its layers from a file with such tapers
+has to be built again.
+
+**Root cause.** `windio_layer_extents` kept the samples where the layer has thickness and began and
+ended the extent at the first and last of them. The samples hold the row where the thickness
+reaches zero, and that row was dropped with the rest. The windIO documentation gives no rule for
+values between rows; the reader is linear there everywhere else, and other readers of the format
+also reach zero at the zero row.
+
+**Fix.** The table is read as pieces (`_live_pieces`), each with the zero row it grows from or fades
+to. Two rows closer together than the thickness that comes or goes between them are a step, not a
+taper, and so are a missing value, the table's own ends (BG-227) and a position given twice, whose
+first value `_nd_table` moves inboard by the parameter tolerance. A layer's arc window often closes
+on the zero row, or leaves a partition there; the extent then has the narrowest window at that row.
+A layer thinner than the coincidence tolerance is not listed: not on a shell element
+(`assign_layer_extents`), in a section cut or at a point (`SectionJet.layer_assignment`,
+`point_layers`), or in `section_solid_mesh`. A wall thinner than that takes the reader's floor,
+since a section with a wall of a few picometres cannot be built.
+
+**Limit.** A web begins and ends at the first and last rows where its layers have thickness (BG-142),
+so a taper of all of a web's layers is still left out: with it the web would start with a wall of no
+thickness.
+
+**Test.** `tests/blade/test_windio_layers.py`, the tests that name BG-273.
+
+**Status.** Fixed (#PRNUM, closes #678).

@@ -1,12 +1,18 @@
 """windIO layers placed as layer extents (decision 0028)."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 from implicit_geometry_kernel.mesh import apply_layer_extents, assign_layer_extents, shell_mesh
-from implicit_geometry_kernel.structure import check_layer_extents, drop_stations
+from implicit_geometry_kernel.structure import LayerExtent, TableLaw, check_layer_extents, drop_stations
+
+#: A band placed on the skin's mid-line, half a skin inside the outer line its arcs are measured on:
+#: 2 mm in from a nose of 36 mm radius, and flat elements on it.
+BAND_ON_THE_MID_LINE = 0.05
 
 Z_OF_S = np.array([[0.0, 0.0], [1.0, 5.0]])
 
@@ -203,7 +209,7 @@ def test_an_anchor_arc_given_as_a_width_is_that_width_along_the_surface(geo):
 
 def test_a_layer_is_not_there_past_the_ends_of_its_thickness_table():
     """BG-227: a cap whose table runs from 20 to 80 % span was held to the root and the tip."""
-    from implicit_geometry_kernel.blade.windio_layers import _thickness_at
+    from implicit_geometry_kernel.blade.windio_layers import _live_pieces, _thickness_at
 
     foil = Airfoil.naca4("2430").with_te_thickness(0.06, spacing="cosine")
     blade = BladeGeometry([Station(0.0, 2.0, foil, pitch_axis=0.35), Station(5.0, 2.0, foil, pitch_axis=0.35)],
@@ -213,7 +219,140 @@ def test_a_layer_is_not_there_past_the_ends_of_its_thickness_table():
     (placed,), skipped = windio_layer_extents({"layers": [cap]}, blade, Z_OF_S)
     assert skipped == () and placed.z_range == pytest.approx((1.0, 4.0), abs=1e-6)
     # a table of one value has no ends
-    assert _thickness_at(3.0, np.array([0.0]), np.array([0.01])) == 0.01
+    (piece,) = _live_pieces(np.array([0.0]), np.array([0.01]))
+    assert _thickness_at(3.0, *piece) == 0.01
+
+
+def _patch(grid, thickness, start=(0.45, 0.45), end=(0.55, 0.55), arc_grid=(0, 1)):
+    return {"layers": [{"name": "patch", "material": "m", "thickness": _table(grid, thickness),
+                        "start_nd_arc": _table(arc_grid, start), "end_nd_arc": _table(arc_grid, end)}]}
+
+
+@pytest.fixture(scope="module")
+def prism():
+    foil = Airfoil.naca4("2418")
+    return BladeGeometry([Station(0.0, 1.0, foil), Station(5.0, 1.0, foil)], "2D-F-LC-0R", 0.004,
+                         spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.3)
+
+
+@pytest.fixture
+def few_probes(monkeypatch):
+    """The prism's partitions never change, so a few probes along the span see all there is."""
+    from implicit_geometry_kernel.blade import windio_layers
+
+    monkeypatch.setattr(windio_layers, "_PROBES", 4)
+
+
+RAMPS = ([0.0, 0.2, 0.4, 0.6, 0.8, 1.0], [0.0, 0.0, 0.002, 0.002, 0.0, 0.0])
+
+
+@pytest.mark.parametrize("grid, thickness, spans", [
+    (*RAMPS, [(1.0, 4.0)]),                                                               # it fades to the zero rows
+    ([0.0, 0.3, 0.5, 0.7, 1.0], [0.002, 0.002, 0.0, 0.002, 0.002], [(0.0, 2.5), (2.5, 5.0)]),    # to nothing and back
+    ([0.0, 0.2, 0.2, 0.6, 0.6, 1.0], [0.0, 0.0, 0.002, 0.002, 0.0, 0.0], [(1.0, 3.0)]),   # a position given twice: a step
+    ([0.0, 0.6, 0.6001, 1.0], [0.02, 0.02, 0.0, 0.0], [(0.0, 3.0)]),                      # 20 mm gone within 0.5 mm: a step
+    ([0.2, 0.8], [0.002, 0.002], [(1.0, 4.0)]),                                           # the table's own ends
+    ([0.0, 0.2, 0.4, 0.6, 1.0], [0.002, 0.002, None, 0.002, 0.002], [(0.0, 1.0), (3.0, 5.0)]),   # a missing value
+])
+def test_a_layer_reaches_the_row_where_its_thickness_is_zero(prism, few_probes, grid, thickness, spans):
+    """BG-273: it began at its first row with thickness and ended at its last."""
+    extents, skipped = windio_layer_extents(_patch(grid, thickness), prism, Z_OF_S)
+    assert skipped == ()
+    for host in {e.host for e in extents}:
+        mine = sorted(e.z_range for e in extents if e.host == host)
+        assert np.allclose(mine, spans, rtol=0.0, atol=1e-7)
+    known = [(5.0 * g, t) for g, t in zip(grid, thickness) if t]
+    for z, t in known:
+        assert max(float(e.thickness_at(0.5, z)) for e in extents
+                   if e.z_range[0] - 1e-7 <= z <= e.z_range[1] + 1e-7) == pytest.approx(t)
+
+
+def test_a_thickness_step_at_a_position_given_twice_has_both_values(prism, few_probes):
+    """BG-273: the first value of the two was not read, so the layer thinned all the way from the row before."""
+    extents, _ = windio_layer_extents(_patch([0.0, 0.4, 0.4, 1.0], [0.004, 0.004, 0.002, 0.002]), prism, Z_OF_S)
+    for e in extents:
+        assert e.z_range == (0.0, 5.0)
+        assert [float(e.thickness_at(0.5, z)) for z in (1.0, 1.99, 2.01, 4.0)] == pytest.approx([0.004, 0.004, 0.002, 0.002])
+
+
+def test_a_layer_whose_width_closes_with_its_thickness_reaches_the_zero_row(prism, few_probes):
+    """BG-273: the file closes a band's window on the row where its thickness is zero."""
+    arcs = [0.5, 0.5, 0.45, 0.45, 0.5, 0.5], [0.5, 0.5, 0.55, 0.55, 0.5, 0.5]
+    extents, skipped = windio_layer_extents(_patch(*RAMPS, *arcs, RAMPS[0]), prism, Z_OF_S)
+    assert skipped == () and {e.host.split(":")[0] for e in extents} == {"skin_suction_surface", "skin_pressure_surface"}
+    for e in extents:
+        assert np.allclose(e.z_range, (1.0, 4.0), rtol=0.0, atol=1e-7)
+        for z in e.z_range:
+            t0, t1 = (float(v) for v in e.t_window(z))
+            assert 0.0 < t1 - t0 < 1.01e-4 and float(e.thickness_at(t0, z)) == 0.0
+
+
+def _with_base(extra):
+    base = {"name": "base", "material": "m", "thickness": _table([0, 1], [0.004, 0.004]),
+            "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [1.0, 1.0])}
+    return {"layers": [base, *extra["layers"]]}
+
+
+@pytest.mark.parametrize("lines", ["all", "span"])
+def test_the_mesh_has_the_ramps_volume_and_no_layer_of_no_thickness(prism, few_probes, lines):
+    """The patch's volume on the shell is the file's: linear between its rows, two thirds of the full length's (BG-273)."""
+    extents, _ = windio_layer_extents(_with_base(_patch(*RAMPS)), prism, Z_OF_S)
+    extents = [replace(e, mesh_lines=lines) for e in extents]
+    mesh = apply_layer_extents(shell_mesh(prism, h=0.5, sub_partitions=extents), prism, extents)
+    x = np.asarray(mesh.nodes)
+    volume = dict.fromkeys([*(e.layer for e in extents)], 0.0)
+    for element, layers, thick in zip(mesh.elements, mesh.layers, mesh.layer_thicknesses):
+        assert all(t > 0.0 for t in thick)
+        if "base" not in layers:
+            continue  # a web's own wall
+        p = x[list(element)]
+        area = 0.5 * np.linalg.norm(sum(np.cross(a, b) for a, b in zip(p, np.roll(p, -1, axis=0))))
+        for key, t in zip(layers, thick):
+            volume[key] += t * area
+    # The band is a tenth of the outer line, the base all of the mid-line; the full thickness is 1 m long, each ramp 1 m.
+    outline = np.asarray(prism.oml_polyline(2.5))[:, :2]
+    band = 0.1 * np.linalg.norm(np.diff(outline, axis=0), axis=1).sum()
+    assert volume["patch"] == pytest.approx(band * 0.002 * 2.0, rel=BAND_ON_THE_MID_LINE)
+
+
+def test_no_section_lists_a_layer_where_its_thickness_is_zero(prism, few_probes):
+    """A cut on the row where a layer has faded to nothing does not have it (BG-273)."""
+    from implicit_geometry_kernel.blade import BladeField, probe
+    from implicit_geometry_kernel.mesh import section_solid_mesh
+
+    extents, _ = windio_layer_extents(_with_base(_patch(*RAMPS)), prism, Z_OF_S)
+    host = next(e.host for e in extents if e.layer == "patch" and "suction" in e.host)
+    for z, there in ((1.0, False), (1.5, True), (4.0, False)):
+        cut = probe(BladeField(prism), z)
+        segments = cut.layer_assignment(extents)
+        assert any("patch" in keys for keys in segments.layers) == there
+        assert all(t > 0.0 for thick in segments.layer_thicknesses for t in thick)
+        (point,) = cut.point_layers(extents, host, [0.1]).layers
+        assert ("patch" in point) == there
+        solid = section_solid_mesh(cut, element_size=0.05, extents=extents)
+        assert ("patch" in set(map(str, solid.layer))) == there
+
+
+def test_an_element_does_not_have_a_layer_of_no_thickness(prism):
+    """An extent whose thickness is zero over a stretch of its span is not listed there (BG-273)."""
+    host = "skin_suction_surface:leading_edge"
+    extents = [LayerExtent("base", host, (0.0, 1.0), 0.004, position=1),
+               LayerExtent("fade", host, (0.0, 1.0), TableLaw([0.0, 2.0, 3.0, 5.0], [0.002, 0.0, 0.0, 0.002]), (0.0, 5.0))]
+    mesh = shell_mesh(prism, h=0.5, sub_partitions=extents)
+    found = assign_layer_extents(mesh, prism, extents)
+    z = np.array([np.asarray(mesh.nodes)[list(e), 2].mean() for e in mesh.elements])
+    for i, keys in enumerate(found.layers):
+        if "base" in keys:
+            assert ("fade" in keys) == (not 2.0 < z[i] < 3.0)
+        assert all(t > 0.0 for t in found.layer_thicknesses[i])
+
+
+def test_a_gauge_table_with_a_position_given_twice_keeps_its_step():
+    """A cap's gauge from the file has both values of a step (BG-273)."""
+    from implicit_geometry_kernel.blade.windio_blade import _gauge_law, _sum_tables
+
+    gauge = _gauge_law(_sum_tables([_table([0.0, 0.6, 0.6, 1.0], [0.02, 0.02, 0.01, 0.01])]), Z_OF_S, 0.005)
+    assert [gauge(z) for z in (1.0, 2.99, 3.0, 4.0)] == pytest.approx([0.02, 0.02, 0.01, 0.01])
 
 
 @pytest.mark.parametrize("own_table", [False, True])
@@ -312,3 +451,12 @@ def test_a_rib_without_a_thickness_takes_only_the_skin_layers_at_the_tip():
         "ribs": [{"name": "rib", "nd_span": 0.5}]}
     (rib,) = transverse_members_from_windio(structure, Z_OF_S)
     assert rib.thickness == pytest.approx(0.002)
+
+
+def test_a_gauge_beside_the_row_where_it_fades_to_nothing_is_the_floor():
+    """A round-off past the zero row the wall would be picometres thick, and the section cannot be built (BG-273)."""
+    from implicit_geometry_kernel.blade.windio_blade import _gauge_law, _sum_tables
+
+    gauge = _gauge_law(_sum_tables([_table([0.2, 0.4, 1.0], [0.0, 0.004, 0.004])]), Z_OF_S, 0.005)
+    assert gauge(1.0) == gauge(1.0 + 1e-10) == 0.005
+    assert gauge(1.5) == pytest.approx(0.002)

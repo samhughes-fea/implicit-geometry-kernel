@@ -770,3 +770,16 @@ def test_09_3df_le_tip_anchors_one_web():
     cut_pa = _09_geo("3D-F-PA-10R").section_at(12.0)
     assert len(cut_pa.walls_of("web")) >= 1
 
+
+
+@pytest.mark.parametrize("ratio", [1.0, 0.98])
+def test_a_web_foot_on_an_outline_sample_leaves_no_hairline_segment_bg231(ratio):
+    # the web at mid-chord of an ellipse stands on an outline sample: the skin's mid-line
+    # kept that sample beside the cut, a segment of a few nanometres
+    foil = Airfoil.ellipse(ratio)
+    geo = BladeGeometry([Station(z, 1.0, foil, pitch_axis=0.5) for z in (0.0, 2.0)], "2D-F-LC-0R", 0.004,
+                        spar_cap_thickness=0.008, shear_web_thickness=0.004, pitch_axis=0.5, trailing_edge="pinch")
+    graph = geo.section_at(1.2).shell_graph()
+    for run in (*graph.loop, *graph.webs, *graph.branches):
+        steps = np.linalg.norm(np.diff(np.asarray(run.points, float)[:, :2], axis=0), axis=1)
+        assert steps.min() > 1.0e-6 * steps.sum(), run.name

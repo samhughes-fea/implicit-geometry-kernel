@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,464 lines, 292 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 24,904 lines, 293 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -317,7 +317,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,515 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,572 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -356,6 +356,14 @@ Geometric frames on a shell mesh: oriented normals, reference frames, directors,
 | `nodal_directors` | function | One unit director per node per partition, from the patch, in the mesh's normal sense. |
 | `SeamReport` | class | Normal jump across one partition boundary of the skin. |
 | `check_seams` | function | Normal jumps across every skin partition boundary of a partition mesh. |
+
+## `implicit_geometry_kernel.mesh.shell.held_feet`
+
+Where a web is absent its foot's line is held on the side of a partition's edge it starts on (BG-247). Module, 122 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/held_feet.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `settle_held_feet` | function | `(foot_lines, bounds)` with every held foot on one side of each boundary it meets (BG-247). |
 
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
@@ -406,7 +414,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,619 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,622 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -416,7 +424,7 @@ The (t, z) partition mesher: a structured quad grid on every partition (decision
 
 ## `implicit_geometry_kernel.mesh.shell.partition_shares`
 
-The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 222 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
+The share of each partition an element covers, where a mesh line is not on the partitions' edge (R9.42). Module, 480 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_shares.py).
 
 | Name | Kind | Summary |
 |---|---|---|

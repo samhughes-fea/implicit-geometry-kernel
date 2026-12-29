@@ -42,6 +42,12 @@ _MERGE_S_TOL_FRAC: float = DEFAULT_TOLERANCES.gap
 #: sine of its turn at the vertex: under 0.1 micrometre for a 4 mm skin turning 1 degree.
 _FOOT_VERTEX_FRAC: float = 1e-3
 
+#: A skin vertex nearer any cut (a cap's end too) than this fraction of the half-ring's arc
+#: length is the cut: the cut's position comes from a solve converged to this tolerance, so
+#: the two cannot be told apart, and kept as two points they make a segment far below the
+#: sampling (BG-231).
+_VERTEX_AT_CUT_FRAC: float = DEFAULT_TOLERANCES.solve
+
 _SUCTION = "suction_surface"
 _PRESSURE = "pressure_surface"
 _LEADING = "leading_edge"
@@ -177,7 +183,8 @@ def _classify_side_arcs(
 ) -> list[ShellMidlineStrip]:
     """Split one open half-ring at web-foot arc parameters; name LE/bay/TE.
 
-    A vertex of ``pts`` within ``foot_tol_m`` of a cut gives way to the cut.
+    A vertex of ``pts`` within ``foot_tol_m`` of a cut, and never less than the solve
+    tolerance of the arc's length, gives way to the cut.
     """
     prefix = open_polyline_prefix_lengths(pts)
     L = float(prefix[-1]) if prefix.size else 0.0
@@ -195,7 +202,7 @@ def _classify_side_arcs(
     segs: list[tuple[float, float, NDArray[np.float64]]] = []
     for i in range(len(cuts) - 1):
         s0, s1 = float(cuts[i]), float(cuts[i + 1])
-        arc = _open_arc_between(pts, prefix, s0, s1, foot_tol=foot_tol_m)
+        arc = _open_arc_between(pts, prefix, s0, s1, foot_tol=max(foot_tol_m, _VERTEX_AT_CUT_FRAC * L))
         if arc.shape[0] >= 2:
             segs.append((s0, s1, arc))
     if not segs:

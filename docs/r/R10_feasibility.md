@@ -250,10 +250,10 @@ w^\ast < 10^{-12}\ \text{m} \ \ \text{or}\ \ h_u + h_l > a(x_c)
 \tag{R10.12}
 \end{equation*}
 
-For per-web pads the heights are then made common, the smallest over the pads that
-did not run out, and the pads are clamped again with that height. Every height is
-finally snapped down to a whole number of plies when a ply pitch is given; a height
-under one ply becomes zero.
+Each per-web pad keeps the heights that fit at its own web: a pad thinned by (R10.11)
+where its web stands in a shallow part of the cavity takes nothing from the pads at
+the other webs. Every height is finally snapped down to a whole number of plies when a
+ply pitch is given; a height under one ply becomes zero.
 
 ### 3.9 Family D
 

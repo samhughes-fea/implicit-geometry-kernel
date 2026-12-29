@@ -191,36 +191,10 @@ def fill_per_web_pads(
         )
         for i in range(N)
     ]
-    _live = [
-        c
-        for c in _clamped_c
-        if float(c[2]) > 0.0
-        and float(c[3]) > 0.0
-        and (float(c[1]) - float(c[0])) > 1e-12
-        and not bool(c[4].get("pad_run_out"))
-    ]
-    if _live:
-        cap_h_upper = min(float(c[2]) for c in _live)
-        cap_h_lower = min(float(c[3]) for c in _live)
-    elif _clamped_c:
-        cap_h_upper = min(float(c[2]) for c in _clamped_c)
-        cap_h_lower = min(float(c[3]) for c in _clamped_c)
-    cap_h_upper, cap_h_lower = snap_cap_heights(cap_h_upper, cap_h_lower, spar_cap_ply_pitch_m)
-    _clamped_c = [
-        cap_feasibility_clamp(
-            airfoil_sdf,
-            skin_thickness,
-            xs[i] - dhw,
-            xs[i] + dhw,
-            cap_h_upper,
-            cap_h_lower,
-            y_search=y_search,
-            phi_inner_ref=phi_inner_ref,
-            aft_half_depth_rule=False,
-            extent_anchor="band_center",
-            center_x=float(xs[i]),
-        )
-        for i in range(N)
+    # each pad keeps the heights that fit at its own web: a pad that thins towards its
+    # run-out in a shallow part of the cavity takes nothing from the pads elsewhere (BG-244)
+    _heights = [
+        snap_cap_heights(float(c[2]), float(c[3]), spar_cap_ply_pitch_m) for c in _clamped_c
     ]
 
     caps_u = []
@@ -243,7 +217,7 @@ def fill_per_web_pads(
             skin_thickness=skin_thickness,
             x_start=x_lo,
             x_end=x_hi,
-            cap_height=cap_h_upper,
+            cap_height=_heights[i][0],
             surface="suction_surface",
             fw=strip_c_fw,
             camber_xy=_camber_c,
@@ -252,7 +226,7 @@ def fill_per_web_pads(
             skin_thickness=skin_thickness,
             x_start=x_lo,
             x_end=x_hi,
-            cap_height=cap_h_lower,
+            cap_height=_heights[i][1],
             surface="pressure_surface",
             fw=strip_c_fw,
             camber_xy=_camber_c,

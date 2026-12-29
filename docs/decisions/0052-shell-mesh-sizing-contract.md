@@ -59,7 +59,8 @@ causes in place.
 **Checked by.** `tests/mesh/test_shell_sizing_contract.py` measures the contract on all
 gallery layouts and records the checks each fails today. The record may only shrink.
 The contract holds when it is empty; the same checks then run over the catalogue's
-feasible layouts, at three sizes and with prescribed stations (plan row SS6).
+feasible layouts, at three sizes and with prescribed stations (plan row SS6,
+`tests/mesh/test_shell_sizing_catalogue.py`).
 
 **Rule 2 as built** (plan row SS4, R9.28 and R9.29). The contract's lengths are
 measured against the local edge the sizing rule asks for, `h` or the curvature edge

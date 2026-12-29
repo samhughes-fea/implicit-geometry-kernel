@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Callable
 
 import numpy as np
+from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
@@ -362,9 +363,9 @@ def _stack_range(tables: list[tuple[np.ndarray, np.ndarray]], end_gauge: float):
     hi = _crossing(grid, total, end_gauge, False)
     if lo is None or hi is None or hi <= lo:
         return None
-    whole = float(np.trapezoid(total, grid))
+    whole = float(trapezoid(total, grid))
     cut = np.concatenate(([lo], grid[(grid > lo) & (grid < hi)], [hi]))
-    kept = float(np.trapezoid(np.interp(cut, grid, total), cut))
+    kept = float(trapezoid(np.interp(cut, grid, total), cut))
     return lo, hi, (1.0 - kept / whole) if whole > 0.0 else 0.0
 
 

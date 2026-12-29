@@ -54,6 +54,7 @@ from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thicknes
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
 from implicit_geometry_kernel.mesh.solid.face_feet import FaceFoot, corner_lines, foot_on_face, foot_point, share_of, split_inner
+from implicit_geometry_kernel.mesh.solid.fans import Fan
 from implicit_geometry_kernel.mesh.solid.overlaps import check_overlaps
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
@@ -732,6 +733,8 @@ class _Loop:
         self.ccw = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
         #: the run ends in a bend tighter than the wall is thick (BG-249)
         self.bends: list[TightBend] = []
+        #: the columns that meet on one inner corner where the layers given are deeper than a bend (BG-249)
+        self.fans: list[Fan] = []
         self.bends = tight_bends(self, _CORNER_TURN)
         if self.bends:
             # beside a tight bend a run is a crowd of points and a long edge, and the curve's bow over
@@ -840,6 +843,13 @@ class _Loop:
         ``mid + n / c * ray`` on the column. ``side`` -1 or +1 takes the normal of the run
         before or after a run end instead of the mitre.
         """
+        fan = next((f for f in self.fans if f.holds(float(a), self.length, self.tol)), None)
+        if fan is not None:
+            return fan.column(*self._own_column(a), self.gauge_at(a))
+        return self._own_column(a, side)
+
+    def _own_column(self, a: float, side: int = 0) -> tuple[np.ndarray, np.ndarray, float]:
+        """The column at ``a`` from the mid-line alone (:meth:`column`)."""
         if side and self.is_corner(a):
             P, T = self.at(a, side)
             return P[0], self.outward(T)[0], 1.0
@@ -2020,6 +2030,10 @@ class _Mesher:
             fixed += [a % L for a in self.columns if not in_foot(a % L) and not on_own(a % L)]
         stations = self._stations(fixed, no_fill)
         stations, side, scale, tip, pair = self._wedge(stations)
+        for fan in self.loop.fans:              # their columns as deep as the bend's wall end on one node
+            on = [i for i, a in enumerate(stations) if i not in pair and fan.holds(a, L, self.merge) and
+                  sum(lay.thickness for lay in self.present(self.loop.run_index(a), a)) >= fan.depth - _COINCIDENT]
+            pair.update({i: (on[0], True) for i in on[1:]})
         self.stations, self.side, self.scale = stations, side, scale
         self.column_names = self._column_names(webs, stations, side, tip, pair)
         M = len(stations)
@@ -2184,7 +2198,7 @@ class _Mesher:
     def _check_layers(self, mesh: Any) -> None:
         """Nothing to check: the section's regions are the layers' own areas (:meth:`_check_regions`)."""
 
-    def _check_regions(self, meshed: Mapping[str, float], *, areas_hold: bool = True) -> None:
+    def _check_regions(self, meshed: Mapping[str, float], *, areas_hold: bool = True, kind: str | None = None) -> None:
         """Refuse a built mesh whose elements do not hold each of the section's regions (BG-197).
 
         ``meshed`` is the mesh's area per region. A wall region must hold its own area to
@@ -2194,12 +2208,13 @@ class _Mesher:
         a core must be within ``_CORE_AREA``. A region smaller than one wall element may
         have no element: its material is in the elements of the region beside it, which is
         a ``clamp`` event. With ``areas_hold`` false (layers that end along the wall take
-        area from the cut's regions) only a missing region is refused.
+        area from the cut's regions) only a missing region is refused. ``kind`` checks the regions of that
+        kind only: a layered solid's sections are checked for their webs (BG-303).
         """
         areas: dict[str, float] = {}
         kinds: dict[str, str] = {}
         for r in self.regions:
-            if r.kind != "core" or self.fill:
+            if (r.kind != "core" or self.fill) and kind in (None, r.kind):
                 areas[r.name] = areas.get(r.name, 0.0) + float(r.area)
                 kinds[r.name] = r.kind
         gauge = np.asarray(self.loop.gauge, float)
@@ -2223,8 +2238,9 @@ class _Mesher:
                 allowed = max(_REGION_AREA * area, _REGION_CORNER * mean_thickness(parts) ** 2)
                 if abs(off) > allowed:
                     held = [el for el, r in zip(self.el, self.el_region, strict=True) if r == name]
-                    # a web's side is straight, so a strip beside it is a misplaced foot (BG-303)
-                    near = self.merge if kinds[name] == "web" else np.inf
+                    # a web's side is straight, so a strip beside it is a misplaced foot (BG-303);
+                    # a normal plane's regions are the z cut's, thinner than the walls the mesh builds there
+                    near = self.merge if kinds[name] == "web" and not isinstance(self.cut, _JetCut) else np.inf
                     off -= chord_area(np.asarray(self.nodes, float), held, parts, _CORNER_TURN, self._seal, near)
             if abs(off) > allowed:
                 raise ValueError(f"the mesh holds {got:.4e} m2 of region {name!r} where the section has {area:.4e} m2 "
@@ -2603,6 +2619,9 @@ class _Mesher:
             between = [q % len(thin) for q in range(one[-1] + 1, one[-1] + 1 + (two[0] - one[-1] - 1) % len(thin))]
             if one is not two and len(between) * L / len(samples) <= stack_depth(samples[one[-1]]):
                 thin[between] = True
+        for fan in loop.fans:       # a bend's columns end on its corner: they are cut short there, and the wall is not thin
+            thin &= [not fan.holds(q, L) for q in samples]
+
         def edge(a_in: float, a_out: float) -> float:
             """The station where the medial depth meets the stack depth, between a thin and a thick point."""
             for _ in range(60):
@@ -2628,6 +2647,8 @@ class _Mesher:
             # a short, wide wedge shows in no sample, or not as two walls that face each other: it
             # is still a wedge if the outline ends in a base that the two walls close before (BG-251)
             found = self._wedge_from_outline(stack_depth, medial, edge) if self.columns is None else None
+            if found is not None and any(f.holds(found[1][1], L, self.merge) for f in loop.fans):
+                self._base = found = None
             if found is None and not zone:
                 return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
             if found is None:
@@ -3153,10 +3174,11 @@ class _Mesher:
         """The foot of a web line that ends between the corners of a cap's end face near ``a_end`` (BG-303).
 
         Not in a chunk's section, whose columns are the same at every station: a foot that
-        is on the face at one station only has no partner at the next.
+        is on the face at one station only has no partner at the next. Nor on a normal
+        plane, where the faces are those of a cap thinner than the wall's (:class:`_JetCut`).
         """
         L = self.loop.length
-        if self.columns is not None:
+        if self.columns is not None or isinstance(self.cut, _JetCut):
             return None
         for f, (_, _, end) in zip(self._faces, self._face_ranges, strict=True):
             if not f.cut and abs((f.a - a_end + 0.5 * L) % L - 0.5 * L) < span:

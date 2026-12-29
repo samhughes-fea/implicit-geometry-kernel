@@ -10,6 +10,8 @@ the stack changes along the run, and this module's mesher builds it:
   mould line, and the elements on both sides share the column's nodes;
 - on a cap's run, the layers that lie inside the skin end on the cap's end faces, as the
   cap does, and run on under a web that passes through the cap (BG-276);
+- in a bend of the outline tighter than the layers are deep, the columns end on one node,
+  the corner of the inner face (:mod:`~implicit_geometry_kernel.mesh.solid.fans`, BG-249);
 - a web whose layers end along it is a chain of straight bands, one per stack
   (:mod:`~implicit_geometry_kernel.mesh.solid.web_extents`).
 
@@ -26,6 +28,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade import extents_on, resolve_insets, run_t
 from implicit_geometry_kernel.mesh.extent_checks import extent_problems
+from implicit_geometry_kernel.mesh.solid.fans import fans
 from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
@@ -164,6 +167,9 @@ class _WallExtents(_Mesher):
         self._snap_edges()
         while self._fit_faces():        # an edge that moved onto a face changed the skin beside it
             self._snap_edges()
+        loop.fans = fans(loop, lambda a: _total(self._stack_beside(loop.run_index(a), a, 0)))
+        if loop.fans:
+            loop.bends = [b for b in loop.bends if not any(f.holds(b.a, loop.length, loop.tol) for f in loop.fans)]
         self.el_stack: list[int] = []
         self.wall_stacks: list[tuple[tuple[str, float], ...]] = []
         self._stack_index: dict[tuple[tuple[str, float], ...], int] = {}
@@ -519,7 +525,8 @@ class _WallExtents(_Mesher):
         return two[0] != two[1]
 
     def _breaks(self) -> list[float]:
-        return [*super()._breaks(), *self._edges]
+        ends = [a for f in self.loop.fans for a in (f.lo, f.hi)]
+        return [*super()._breaks(), *self._edges, *ends]
 
     def _mid_column(self, i: int, j: int, am: float, d: float) -> float:
         """Where a mid-side node of the segment from column ``i`` to ``j`` stands at depth ``d``.

@@ -5904,8 +5904,15 @@ check refuses it (R14 Limit 12). A square base corner (radius near zero) had the
 third of the skin and finer, and meshes now. The corner of a sharp wedge, where the runs turn by
 150 degrees or more, keeps its columns on the medial axis.
 
+**With layers given.** The columns above are set by the section's own skin. Layers given with `extents=` can be
+several times deeper, and then the bend's normals still crossed before the inner face: the mesh was refused,
+as folded or as thinner than two walls in more than one place. Of 32 meshes of four sections with a base 80 or
+120 mm high under 15 and 30 mm of layers, 17 were refused before and all build now. The bend is found for the
+depth of the layers, and its columns end on the one corner of their inner face (`mesh.solid.fans`, R14 Section 3.7).
+
 **Tests of the fix.** `test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249` (numerics),
-`test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` (equations).
+`test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` (equations),
+`test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249` (equations).
 
 **Status.** Fixed (#PRNUM3, closes #659).
 

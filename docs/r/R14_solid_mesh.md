@@ -90,7 +90,10 @@ cap's inner face goes on past the last column square to the skin. A side that en
 has its foot on that face's edge, and the cap's innermost element is parted at it by a
 triangle. The side stood on the outer corner before, so the web was up to 3 % too large
 (BG-303). The sections of a layered solid still put it there: a foot that is on the face at
-one station only has no partner at the next.
+one station only has no partner at the next. `layered_solid_mesh` checks each section's webs as
+Section 3.4 does, and refuses such a web instead of returning it too large. On a normal plane the end faces
+are the $z$ cut's, seen along the axis, on a cap thinner than the walls the mesh builds there, so there too the
+side stands on the outer corner, and a web's strip is not counted as a misplaced foot.
 
 A cavity is the ring of free edges round it. Two cavities can touch at one node, where a
 web's corner meets a cap's; the ring is walked by taking the sharpest turn to the same side at
@@ -580,6 +583,25 @@ face does not fit them: it starts and ends at the wrong depths, and crosses the 
 (BG-293, BG-302). There the cap has no end face of its own. Its layers end where their windows do,
 on the wall's normal, as every layer's edge does, and each layer has the area of (R14.14).
 
+**A bend tighter than the layers are deep.** The layers can be much deeper than the section's own
+skin: a core or a reinforcement round a trailing-edge base. Where the outline bends with a smaller
+radius than their depth $D$, the normals of the bend cross before the inner face. That face has one
+corner there, $\mathbf{C}$, found on the outline's polygon: each edge moves in square to itself, an
+edge whose length is used up is taken out and its neighbours meet instead, the one used up first
+going first, until every edge left has a length at depth $D$. The edges taken out between two that
+stay are the bend, and $\mathbf{C}$ is where the lines of those two meet. The bend's ends are the two
+places whose own normal passes through $\mathbf{C}$. A column between them runs from its own point
+$\mathbf{X}$ of the outer face to $\mathbf{C}$, with $c = D/|\mathbf{X} - \mathbf{C}|$ in (R14.2),
+so its rows are the depths' shares of that length, and all of them end on one node (BG-249). Where a
+layer stops inside the bend, $D$ is the deepest stack there, and the columns of a thinner one end
+short of $\mathbf{C}$. A turn of less than 20° in all is the wall's own curvature, and one of more than
+135°, or a corner within 1.05 $D$ of another wall, is two walls that close on each other, which the wedge
+below shares out. The wall is not thin in a bend: its columns are cut short by the corner, not by a wall opposite. Between the bend's
+ends (R14.14) is not a layer's area: on a corner of angle $\theta$ with no radius, a layer $t$ thick
+whose middle is at depth $\bar d$ holds $t\,\bar d\,(2\tan(\theta/2) - \theta)$ less. For $\theta$ to 111° that is
+under the $t D$ that Limit 14 allows a layer at a run's end, where the corners of a trailing-edge base are.
+A sharper bend, or one inside a run, can be refused there though its mesh is sound.
+
 **Webs.** A web whose layers end along it is a chain of straight bands, one for each
 stack. Two bands meet on one row of nodes that carries both sets of row lines; the
 elements each side of it are made as in the loop. Beside a cap's end face no row of the
@@ -725,7 +747,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     (BG-205). A region smaller than one element of the thinnest wall
     may have no element of its own; its material is in the next region's elements and a
     `clamp` event names it. With extents (Limit 8) a missing region and a hole in a layer are refused, since
-    layers that end take area from the cut's regions. The layered solid is not checked here;
+    layers that end take area from the cut's regions. The layered solid is checked here for its webs only (BG-303);
     its volumes are checked in its tests.
 
 11. **Every element is checked.** `section_solid_mesh` refuses a mesh with an element whose
@@ -774,6 +796,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.5, a web's columns | the five-web blade of (R14.11) from 1.0 to 1.5 m at 30 mm, where the aft web's one shell column is on a cap's row line at 1.5 m and clear of it at 1.0 m: the chunk builds, every Jacobian positive, no face used more than twice, the webs within $2\times10^{-3}$ of their sections' volume | `tests/mesh/test_layered_solid_mesh.py::test_a_webs_shell_column_that_nears_another_of_its_lines_is_a_column_at_no_station` |
 | Section 3.5, a shell column that ends | a NACA 0018 box spar tapered from 1.0 to 0.7 m chord, meshed at 25 mm on stations 0.5, 2.0 and 3.5 m with the shell's five-node elements: the wall is hexahedra and prisms but for the trailing edge's wedges, every Jacobian positive, no face used more than twice, no node twice, caps and webs within $2\times10^{-3}$ of their sections' volumes in each bay, every node of the loop on its column; the quadratic solid there keeps wedges and hexahedra; the three-to-one shell is refused by name; a chunk with no count change is node for node the mesh of the one-count shell | `tests/mesh/test_layered_solid_mesh.py::test_the_wall_under_a_five_node_shell_element_is_prisms`, `test_the_quadratic_solid_on_a_five_node_shell_keeps_wedges_and_hexahedra`, `test_a_shell_that_changes_its_counts_in_three_to_one_bays_is_refused_by_name`, `test_a_shell_of_one_count_gives_the_mesh_it_gave` |
 | (R14.13), (R14.14) | on box-spar, four-web and five-web sections with a medial and a pinched trailing edge, skins of three plies, four-ply stepped caps and four-ply webs, some ending part-way: every skin and cap ply's area within $10^{-3}$ of the band between its depths, computed from the run's points alone (within $2\times10^{-6}$ on the caps' runs), a web's ply its thickness times its length to $10^{-9}$; the section's area that of the plain mesh to $10^{-5}$; no element inside out, no side shared by more than two elements, one outline. The walls' own layers given as extents make the plain mesh, to $10^{-14}$ m | `tests/mesh/test_section_solid_mesh_extents.py` |
+| Section 3.7, a bend tighter than the layers are deep | equations: a 30 % section with an 80 mm base, square and rounded at 10 mm, under layers 15 and 30 mm deep, one of which stops inside the bend or at its end, at 50 and 10 mm elements: every Jacobian positive, each layer's area as given, a node within 0.5 mm of the corner of two straight walls of that depth | `tests/mesh/test_solid_blunt_base.py::test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249` |
 | Section 3.7, records | area rates of layers that end, for their own thickness, against meshes of thicker and thinner layers (1 %); the span rate of a layer whose end moves along the span (2 %) | `test_thickness_velocities_of_layers_that_end`, `test_span_rates_follow_an_edge_that_moves` |
 | (R14.1), Section 3.5 | region areas against the section's regions; bay volumes against Simpson's rule on the region areas; region volumes against OpenCascade's ruled solids | `tests/mesh/test_section_solid_mesh.py`, `tests/mesh/test_layered_solid_mesh.py`, `tests/validation/test_occ_layered_solid.py` ([V7](../v/V7_manufactured_and_independent.md), Section 3) |
 

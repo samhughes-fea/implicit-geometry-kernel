@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-74 modules, 25,561 lines, 315 public names. ↑ [Module map](../D11_module_map.md)
+75 modules, 25,760 lines, 319 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -640,6 +640,17 @@ A web row line's foot on a spar cap's end face (R14 Section 3.5, BG-303). Module
 | `corner_lines` | function | `(offset, foot)` of the row lines a web needs where some of its `feet` are on an end face. |
 | `split_inner` | function | A strip's innermost element parted at the feet on its inner edge. |
 
+## `implicit_geometry_kernel.mesh.solid.fans`
+
+Columns that meet at the wall's inner corner in a bend tighter than the given layers are deep (R14 Section 3.7, BG-249). Module, 166 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/fans.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `Fan` | class | The columns from `lo` to `hi` on the loop, which all end on `corner`. |
+| `Fan.holds` | method | Whether the column at `a` is one of these. |
+| `Fan.column` | method | The loop's column `(mid, ray, c)` turned to run from its own point of the outline to the corner. |
+| `fans` | function | The rounded bends of the loop that are tighter than the wall's `depth` at them, one stack deep on both sides. |
+
 ## `implicit_geometry_kernel.mesh.solid.layer_areas`
 
 Refuse a layered section solid whose layers do not have the areas they were given (R14 Section 4, BG-302). Module, 127 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_areas.py).
@@ -660,7 +671,7 @@ Every layer given on a wall is in the section solid mesh without a hole (R14 Sec
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,507 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,511 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -693,7 +704,7 @@ Refuse a section solid mesh whose elements cover the same material twice (R14 Se
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,801 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,823 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -716,7 +727,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 736 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 743 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

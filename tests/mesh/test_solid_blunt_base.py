@@ -265,3 +265,48 @@ def test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249(
     assert np.allclose(corner, [r - 0.5 * g, -0.5 * g], atol=1e-12)
     assert min(back, ahead) > 0.0
     assert inner_corner(before, after, n, 0.5 * r, 0.5 * r) is None          # a wall thinner than the bend's radius
+
+
+def _thick_layers(cut, depth, gap=None):
+    """Layers ``depth`` deep in all round the base: a skin, and a core over the half of each trailing wall beside the base.
+
+    With ``gap`` the skin stops that far (m) before the base's corners, inside the bends, and is not on the closure.
+    """
+    from implicit_geometry_kernel.structure import LayerExtent
+
+    out = []
+    for run in cut.shell_graph().loop:
+        if "trailing_edge" not in run.name:
+            continue
+        P = np.asarray(run.points, float)
+        skin, closure = float(sum(run.layer_thicknesses_m)), "closure" in run.name
+        ends = P[-1, 0] > P[0, 0]                              # the run ends at the base
+        half = (0.0, 1.0) if closure else (0.5, 1.0) if ends else (0.0, 0.5)
+        out.append(LayerExtent("core@" + run.name, run.name, half, depth - skin, position=0, layer="core"))
+        if gap is not None and closure:
+            continue
+        off = 0.0 if gap is None else gap / float(np.hypot(*np.diff(P, axis=0).T).sum())
+        out.append(LayerExtent("skin@" + run.name, run.name, (0.0, 1.0 - off) if ends else (off, 1.0), skin, position=1, layer="skin"))
+    return tuple(out)
+
+
+@pytest.mark.parametrize("r,depth,gap", [(0.010, 0.030, None), (1e-5, 0.030, None), (0.010, 0.030, 4e-3), (0.010, 0.015, 4e-3)],
+                         ids=["rounded", "square", "a skin that stops in the bend", "a skin that stops at the bend's end"])
+def test_layers_deeper_than_a_bases_bend_meet_on_its_inner_corner_bg249(r, depth, gap):
+    """A 4 mm skin with a core inside it, 15 or 30 mm deep together, round a base rounded at 10 mm: the mesh was refused,
+    as folded or as thinner than two walls in more than one place. The mesher holds each layer's given area itself; here
+    the innermost nodes about the base are held to the corner of two straight walls of that depth."""
+    cut = _rounded_base(0.08, r, 4e-3)
+    for h in (0.05, 0.01):
+        mesh = section_solid_mesh(cut, element_size=h, order=2, regions="walls", extents=_thick_layers(cut, depth, gap))
+        assert mesh.min_jacobians().min() > 0.0
+    upper = next(q for q in cut.shell_graph().loop if q.name == "skin_suction_surface:trailing_edge")
+    P = np.asarray(upper.points, float)[:, :2]
+    k = int(np.argmin(np.abs(P[:, 0] - (P[:, 0].max() - 0.04))))
+    along = (P[k + 1] - P[k]) / np.linalg.norm(P[k + 1] - P[k])
+    normal = np.array([-along[1], along[0]])
+    # the skin's inner face, moved in from its mid-line 2 mm deep, and the closure's, from the base at x = 0.7
+    lines = np.array([normal, [1.0, 0.0]])
+    corner = np.linalg.solve(lines, [normal @ P[k] - (depth - 2e-3), 0.7 - depth])
+    # the straight line beside the bend stands for a skin that curves: over the 40 mm to it, a sagitta of 0.5 mm
+    assert np.linalg.norm(np.asarray(mesh.nodes)[:, :2] - corner, axis=1).min() < 5e-4

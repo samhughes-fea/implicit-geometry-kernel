@@ -251,6 +251,7 @@ entries are from a retired repo-root log.
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#700) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#700) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#700) |
+| [BG-316](#bg-316) | A section's solid regions have edges a few nanometres long at a closing trailing edge | Fixed (#PRNUM) |
 | [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #700 (#659) |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | Fixed (#713) |
 | [BG-127](#bg-127) | Skin columns bunch beside the trailing-edge closure through the root transition of four- and five-web layouts | **Open** (#441) |
@@ -6125,6 +6126,34 @@ the two trailing-edge skins' regions on sharp pinched sections, and what is read
 section's total area and the solid mesh are right.
 
 **Status.** Fixed (#700, closes #673).
+
+## BG-316
+
+**Symptom.** A region of `SectionCut.solid_regions` at a closing trailing edge had an edge 6 to 170 nm
+long. OpenCascade takes points closer than 0.1 um as one, so its area for the region differed from the
+kernel's by up to 2e-6, over the 1e-6 of `tests/validation/test_occ_section_regions.py`, and the weekly
+validation run failed on four sections. The kernel's own checks passed.
+
+**Evidence.** On 168 sections (six layouts of a twisted and an untwisted blade that runs from a NACA 0024
+to a NACA 2412, pinched and bonded) 60 had an edge under 0.2 um. Nearly all were in the pressure-side
+skin's trailing-edge region.
+
+**Root cause.** Where the two walls' bands share material the medial line of the two outer mould lines
+parts it (BG-213, BG-269). That line starts at the corner where the walls' inner faces meet. It is worked
+out at samples a tenth of the bands' reach apart and is straight between them, so it passed the corner a
+little to one side and one region kept the sliver of an edge between the two.
+
+**Fix.** The parting line goes through a corner of the shared material that it passes within a
+ten-thousandth of the reach (`_through_corners`). The check's tolerance is as it was. A region's area
+moves by up to 1.2e-6 of itself and the section's total by 1e-9, towards the area of the material the
+regions tile; the section solid mesh's nodes move by less than 0.1 nm.
+
+**Verification.** No edge under 0.2 um on the 168 sections;
+`test_the_line_between_the_skins_starts_at_the_corner_of_their_inner_faces_bg316` in
+[`tests/canonical/test_trailing_edge_regions.py`](../../../tests/canonical/test_trailing_edge_regions.py);
+the OpenCascade checks pass.
+
+**Status.** Fixed (#PRNUM, closes #732).
 
 ## BG-249
 

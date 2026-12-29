@@ -22,6 +22,8 @@ CLOSURE, BOND = "trailing_edge_closure", "trailing_edge_bond"
 #: a skin's region against the 1 mm band about its mid-line: the band's ends and the mid-line's
 #: curvature leave under 1 % (R14 Section 3.4); the fault of BG-213 was 9 %
 BAND_RTOL = 1.0e-2
+#: points closer than this are one point to OpenCascade, in metres
+CAD_COINCIDENT = 1.0e-7
 SKINS = ("skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge")
 
 
@@ -178,3 +180,19 @@ def test_the_two_skins_of_a_symmetric_sharp_edge_have_the_same_region_bg269(digi
     assert len(upper.rings()) == len(lower.rings()) == 1
     for region, side in ((upper, 1.0), (lower, -1.0)):
         assert (side * region.rings()[0][:, 1]).min() >= -1e-6      # the chord is the medial axis
+
+
+@pytest.mark.parametrize("layout, trailing_edge, z", [
+    ("0A-LC-0R", "pinch", 1.445068359375), ("0A-LC-0R", "medial", 3.1), ("2D-F-LC-0R", "medial", 2.0),
+    ("5D-F-LE-0R", "pinch", 1.445068359375), ("5D-F-LE-0R", "medial", 3.1)])
+def test_the_line_between_the_skins_starts_at_the_corner_of_their_inner_faces_bg316(layout, trailing_edge, z):
+    """The line missed the corner by up to 0.2 um and left an edge that long. A CAD kernel takes points closer than
+    0.1 um as one (OpenCascade's Precision::Confusion), so no region may have a shorter edge."""
+    ends = [Station(0.0, 1.2, Airfoil.naca4("0024"), pitch_axis=0.3),
+            Station(4.0, 0.7, Airfoil.naca4("2412"), pitch_axis=0.3)]
+    cut = BladeGeometry(ends, layout, 0.004, spar_cap_thickness=0.012, shear_web_thickness=0.006, pitch_axis=0.3,
+                        trailing_edge=trailing_edge).section_at(z)
+    for region in cut.solid_regions():
+        for ring in region.rings():
+            edges = np.linalg.norm(np.diff(np.asarray(ring, float)[:, :2], axis=0), axis=1)
+            assert edges.min() > CAD_COINCIDENT, region.name

@@ -29,9 +29,12 @@ def test_iea15_cap_stays_outside_the_webs_near_the_tip():
 
     ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _z = ns["load_windio"](_yaml())
-    # The arc grid's last web sample is near 112.2 m. Past it the section still
-    # places the arcs, and the anchors have to follow or the cap passes the web.
-    for z in np.linspace(112.0, 114.0, 21):
+    # The webs end where their layers end (BG-142), short of the arc grid's last web
+    # sample. Over their last metres the anchors follow the placed feet, and the caps
+    # stay outside them.
+    end = min(w.z1 for w in geo.region_graph.webs)
+    checked = 0
+    for z in np.linspace(end - 2.0, end, 21):
         feet = geo._web_positions_fn(float(z))
         anchors = dict(geo.region_graph.evaluate_anchors(float(z)))
         if len(feet) < 2:
@@ -44,6 +47,9 @@ def test_iea15_cap_stays_outside_the_webs_near_the_tip():
             assert anchors["cap_lo"] < anchors["web_0"]
         if "cap_hi" in anchors:
             assert anchors["web_1"] < anchors["cap_hi"]
+        checked += 1
+    assert checked > 0
+    # past the webs' ends the caps go on, in order, with no web anchor left over
     at_tip = dict(geo.region_graph.evaluate_anchors(113.3))
-    assert "cap_lo" in at_tip and "cap_hi" in at_tip
-    assert at_tip["cap_lo"] < at_tip["web_0"] < at_tip["web_1"] < at_tip["cap_hi"]
+    assert "web_0" not in at_tip and "web_1" not in at_tip
+    assert at_tip["cap_lo"] < at_tip["cap_hi"]

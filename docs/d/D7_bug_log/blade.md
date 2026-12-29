@@ -291,7 +291,7 @@ entries are from a retired repo-root log.
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 | [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
-| [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#PRNUM) |
+| [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
 
@@ -7239,7 +7239,7 @@ since a section with a wall of a few picometres cannot be built.
 
 **Test.** `tests/blade/test_windio_layers.py`, the tests that name BG-273.
 
-**Status.** Fixed (#PRNUM, closes #678).
+**Status.** Fixed (#752, closes #678).
 
 ## BG-279
 

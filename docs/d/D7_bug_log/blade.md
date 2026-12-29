@@ -239,7 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
-| [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#PRNUM) |
+| [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#686) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -5671,7 +5671,7 @@ compares each web's wall with the sum of the extents on it.
 
 **Test.** `tests/blade/test_windio_web_gauge.py`.
 
-**Status.** Fixed (#PRNUM, closes #684).
+**Status.** Fixed (#686, closes #684).
 
 ## BG-280
 

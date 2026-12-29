@@ -32,7 +32,8 @@ import pytest
 yaml = pytest.importorskip("yaml")
 
 from implicit_geometry_kernel import BladeGeometry  # noqa: E402
-from implicit_geometry_kernel.blade.windio_blade import _webs_le_to_te, windio_import_report  # noqa: E402
+from implicit_geometry_kernel.blade.windio_blade import _webs_le_to_te  # noqa: E402
+from implicit_geometry_kernel.blade.windio_report import windio_import_report  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 

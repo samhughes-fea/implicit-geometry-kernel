@@ -151,6 +151,9 @@ def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: fl
 
     feet = sorted(offset(loop.locate(v, window=((tip - reach) % L, (tip + reach) % L))[0])
                   for v in (base.first, base.second))
+    # a base about one wall high can have both corners' feet on one side of the loop's corner:
+    # each side then starts at the corner itself (BG-251)
+    feet = [min(feet[0], 0.0), max(feet[1], 0.0)]
     found = []
     for foot, way in zip(feet, (-1, 1)):
         step = 0.25 * stack_depth((tip + foot + way * merge) % L, way)

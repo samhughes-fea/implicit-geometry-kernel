@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,341 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
+67 modules, 24,414 lines, 290 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -600,7 +600,7 @@ The kernel's partition-conformal solid meshes (decision 0049, BG-106). Package, 
 
 ## `implicit_geometry_kernel.mesh.solid.blunt`
 
-The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 170 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
+The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 173 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/blunt.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -634,7 +634,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,494 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,564 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

@@ -626,10 +626,9 @@ def _layer_widths(geo, extents, zs) -> dict[tuple[str, float], float]:
 POINTS_TOL = 5e-5
 
 
-@pytest.mark.parametrize("points", [241, pytest.param(481, marks=pytest.mark.xfail(
-    strict=True, reason="BG-301 (#712): the flatback's base goes to the other side's wall"))])
+@pytest.mark.parametrize("points", [241, 481])
 def test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points(points):
-    """BG-298, BG-300: from a round root to a flatback, strips from the trailing edge and layers all round."""
+    """BG-298, BG-300, BG-301: from a round root to a flatback, strips from the trailing edge and layers all round."""
     x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 90)))
     circle = Airfoil(np.vstack([np.column_stack([x[::-1], np.sqrt(x * (1.0 - x))[::-1]]),
                                 np.column_stack([x[1:], -np.sqrt(x * (1.0 - x))[1:]])]))

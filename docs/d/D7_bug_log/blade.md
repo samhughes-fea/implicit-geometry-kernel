@@ -249,7 +249,7 @@ entries are from a retired repo-root log.
 | [BG-292](#bg-292) | A trailing-edge strip also covers an open base that the windIO file gives no layer, and nothing says so | Open (#702) |
 | [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
 | [BG-300](#bg-300) | Layer edges of a windIO file drift along a section whose trailing edge is closed | Fixed (#PRNUM) |
-| [BG-301](#bg-301) | A symmetric blunt base goes to the pressure side's wall when the aerofoil has many points | Open (#712) |
+| [BG-301](#bg-301) | A pinched blunt base goes to the pressure side's wall when the aerofoil is read with many points | Fixed (#PRNUM) |
 | [BG-306](#bg-306) | A missing value in a windIO thickness table gave the wall a placeholder thickness | Fixed (#PRNUM) |
 | [BG-307](#bg-307) | The windIO reader blends aerofoils at the same chord fraction, not at the same share of the surface | Open (#722) |
 
@@ -5908,20 +5908,59 @@ flatback, with 161 and 241 points and compares every layer's width. The second w
 **Status.** Fixed (#PRNUM, closes #711).
 
 ## BG-301
+**Symptom.** With `trailing_edge="pinch"` the whole of a blunt trailing edge's base belongs to the
+suction side's wall. On an upright base it went to the pressure side's wall when the aerofoil was
+read with many points: on `Airfoil.naca4("2430").with_te_thickness(0.10, spacing="cosine")` at
+2 m chord the suction wall was 2.374 m long up to 401 points and 2.178 m at 481 and 641, and the
+0.2 m base had changed sides (#712). A layer that starts at the trailing edge was wider or
+narrower by the base's height in the bays beside such a station.
+**Effect.** The skin walls, their partitions and everything laid on them by arc length near the
+trailing edge: layer widths and windows, the shell mesh's skin regions, section properties by wall.
+A finely sampled aerofoil and a coarse one gave different walls at the same station. Where the
+base bulges aft, its furthest-aft point lies inside the face, and the split was there at every
+point count, so part of the base was on each wall.
+**Affected versions.** Every release to 0.9.19. Before 0.9.18 the split was a plain `argmax`, so
+round-off chose either corner (BG-144); from 0.9.18 the corners had to tie within 2e-9 m.
+**Root cause.** `split_closed_ring_ss_ps` splits the skin's mid ring at `_trailing_vertex`, the
+furthest-aft vertex, with ties within the coincidence tolerance going to the pressure side
+(BG-144). The mid ring is an offset of the outline, and its two corners of an upright base are
+tens of micrometres apart in `x` when the outline is finely sampled (21 um at 481 points above).
+That is more than the tie, so the suction corner won and the face went to the pressure side.
+**Why the tests missed it.** The BG-144 test moved a corner by 1e-13 m, inside the tie; no test
+read one aerofoil at several point counts.
+**Fix.** Where the outline's two sides end apart (an open trailing edge), the split is the mid ring's vertex nearest
+the pressure side's own trailing end (`_open_pressure_corner`, `_trailing_vertex`). On an inward offset of a convex
+corner that vertex is the corner's offset, so the whole base, the gap between the two sides' ends, is the suction
+side's however its corners lie or it bulges, and no coordinate is compared with another. It is also the base the
+windIO reader measures its arcs to. `AirfoilSDF.open_trailing_edge` now records whether the sides end apart, since the
+closing point of a closed outline is dropped from its vertices and its last vertex is then no corner. A closed outline
+keeps the furthest-aft split.
 
-**Symptom.** With `trailing_edge="pinch"` a blunt base belongs to the suction side's wall. An upright base whose corners are
-equally far aft goes to the pressure side's wall when the aerofoil is read with many points (#712): the two walls
-change length by the base's height, and so does a layer that starts at the trailing edge, over the bays beside it.
+Two rules were tried first, after decision 0059: the whole aft-facing arc (normals within 45 degrees of the chord) where
+half of it is flat, and the nearest vertex on each side where the outline turns 30 degrees. On a thick root flatback
+both run on down the steep, flat surfaces beside a short base, and the split went 0.46 m down the pressure side of a
+published blade, with its trailing-edge strips no longer the file's widths. 0059's face is a measure of the outline's
+type; the base layers are measured to is the file's.
 
-**Evidence.** A NACA 2430 with a base of 0.1 chord at 2 m chord has a suction wall of 2.374 m with up to 401 points and
-2.178 m with 481 and 641.
+**Limit.** A closed outline that lists its base keeps the furthest-aft split, so an upright listed base can still
+change sides between point counts. An open outline read from coordinates that do not repeat a closed outline's first
+point is taken as open, and its split is then off by up to one of its segments.
 
-**Root cause.** Not traced. The two corners tie for the point furthest aft, so round-off may choose.
-
-**Test.** The 481-point case of `tests/blade/test_windio_layers.py::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`,
-a strict expected failure.
-
-**Status.** Open (#712).
+**Similar code.** `station_key_points` (`blade/topology/map.py`) and the trailing-edge point of
+`blade/topology/map_walk.py` take the furthest-aft outline point, so on an upright base their
+`TE` key point may be either corner; `te_ridge_point` already takes the midpoint for the shell
+walk. The offset branch in `section/assembly/clips.py` is seamed at the furthest-aft point, but a
+base is dropped from both branches as a plateau in `x`, so it cannot move a branch. The windIO
+reader's base pieces (`windio_arc._base_pieces`) are BG-298.
+**Check that now catches it.** Numerics: `test_base_corners_apart_in_x_still_split_at_the_pressure_corner`
+moves corners and the middle of a base by up to 20 mm, and
+`test_blunt_base_wall_does_not_depend_on_the_number_of_points` reads the issue's aerofoil at 161
+and 481 points. `test_a_ring_without_a_corner_keeps_its_furthest_aft_split` holds a closed outline, and
+`test_a_short_base_on_steep_surfaces_splits_at_its_own_corner` a thick flatback.
+**Test.** `tests/section/test_skin_ss_ps_taxonomy.py`, the tests that name BG-301, and the 481-point case of
+`tests/blade/test_windio_layers.py::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`, which compares
+every layer's width on a made-up blade read with 161, 241 and 481 points.
+**Status.** Fixed (#PRNUM, closes #712).
 
 ## BG-306
 

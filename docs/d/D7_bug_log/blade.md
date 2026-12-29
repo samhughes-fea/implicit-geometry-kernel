@@ -248,11 +248,11 @@ entries are from a retired repo-root log.
 
 | [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
 
-| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#PRNUM2) |
-| [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
-| [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
-| [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
-| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
+| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#700) |
+| [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#700) |
+| [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#700) |
+| [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#700) |
+| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #700 (#659) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5924,7 +5924,7 @@ trailing skin out (396 mm2), and the trailing-edge bond took part of it.
 **Affects.** The overlay: main after #643, no release. The union: 0.9.19, run on its tag, and earlier
 releases by the same code. The section was refused; no result was wrong.
 
-**Status.** Fixed (#PRNUM2, closes #665).
+**Status.** Fixed (#700, closes #665).
 
 ## BG-252
 
@@ -5956,7 +5956,7 @@ of the catalogue has the fault.
 **Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 to 0.9.17 refuse the
 sections it was found on.
 
-**Status.** Fixed (#PRNUM2, closes #667).
+**Status.** Fixed (#700, closes #667).
 
 ## BG-268
 
@@ -5999,7 +5999,7 @@ its thickness times its length (equations).
 **Affects.** 0.9.18 and 0.9.19, run on both. The layer's area is missing from meshes made with a layer
 on a whole host that is in pieces. Meshes without `extents=`, and with layers on the pieces, are right.
 
-**Status.** Fixed (#PRNUM2, closes #672).
+**Status.** Fixed (#700, closes #672).
 
 ## BG-269
 
@@ -6033,7 +6033,7 @@ parted on the outline since BG-246.
 the two trailing-edge skins' regions on sharp pinched sections, and what is read from them. The
 section's total area and the solid mesh are right.
 
-**Status.** Fixed (#PRNUM2, closes #673).
+**Status.** Fixed (#700, closes #673).
 
 ## BG-249
 
@@ -6054,7 +6054,7 @@ that follows the outline: the normals of the bend cross before they reach it. Th
 stand on those normals. With elements coarser than the wall no column falls in the bend.
 
 **First step.** The element check asks the corners as well as the Gauss points, so every such mesh is
-refused with the place of the worst element (#PRNUM2).
+refused with the place of the worst element (#700).
 
 **Workaround.** Elements no finer than the skin beside such a base. On an earlier release, check
 `min_jacobians().min() > 0`.

@@ -94,6 +94,7 @@ class _Bays:
         self.geo = geo
         self.stations = np.asarray(sorted({float(z) for z in mesh.stations}), float)
         self._cut: dict[float, tuple[dict, float, dict]] = {}
+        self._edges: dict[float, list[tuple]] = {}
         self._levels: dict[int, list[float]] = {}
         nodes = np.asarray(mesh.nodes, float)
         origin = tuple(getattr(mesh, "node_origin", ()))
@@ -191,6 +192,19 @@ class _Bays:
             low, high = (low, mid) if root == half else (mid, high)
         return low, high
 
+    def _run_edges(self, z: float) -> list[tuple]:
+        """Per run of the loop at ``z``: its arc on the loop and its edges' starts, vectors, lengths and arcs."""
+        if z not in self._edges:
+            loop, _ring, runs = self.cut(z)
+            out = []
+            for name, run in runs.items():
+                p = np.asarray(run.points, float)[:, :2]
+                d = np.diff(p, axis=0)
+                length = np.linalg.norm(d, axis=1)
+                out.append((loop[name][0], p[:-1], d, length, np.r_[0.0, np.cumsum(length)][:-1]))
+            self._edges[z] = out
+        return self._edges[z]
+
     def arc(self, z: float, xy: np.ndarray, along: np.ndarray | None = None) -> float:
         """The loop arc at level ``z`` of the loop's point nearest ``xy``.
 
@@ -202,18 +216,15 @@ class _Bays:
         loop, _ring, runs = self.cut(z)
         if along is not None:
             near = (np.inf, 0.0)
-            for name, run in runs.items():
-                p = np.asarray(run.points, float)[:, :2]
-                d = np.diff(p, axis=0)
-                length = np.linalg.norm(d, axis=1)
+            for first, starts, d, length, before in self._run_edges(z):
                 keep = (length > 0.0) & (d @ along > 0.0)
                 if keep.any():
-                    a, d, size = p[:-1][keep], d[keep], length[keep]
+                    a, d, size = starts[keep], d[keep], length[keep]
                     w = np.clip(np.einsum("ij,ij->i", xy - a, d) / size**2, 0.0, 1.0)
                     dist = np.linalg.norm(a + w[:, None] * d - xy, axis=1)
                     k = int(np.argmin(dist))
                     if dist[k] < near[0]:
-                        near = (float(dist[k]), loop[name][0] + float(np.r_[0.0, np.cumsum(length)][:-1][keep][k] + w[k] * size[k]))
+                        near = (float(dist[k]), first + float(before[keep][k] + w[k] * size[k]))
             if np.isfinite(near[0]):
                 return near[1]
         best = (np.inf, 0.0)
@@ -370,16 +381,6 @@ def partition_shares(mesh, geo, bays: _Bays | None = None) -> tuple[tuple[tuple[
     stations = np.asarray(sorted({float(z) for z in mesh.stations}), float)
     if not stations.size:
         return own
-    at: dict[float, tuple[dict, float]] = {}
-
-    def loop_at(z: float) -> tuple[dict, float]:
-        if z not in at:
-            graph = shell_graph_at(geo, z)
-            every = graph.arc_intervals()
-            loop = {r.name: every[r.name] for r in graph.loop}
-            at[z] = (loop, max((a1 for _a0, a1 in loop.values()), default=0.0))
-        return at[z]
-
     out: list[tuple[tuple[str, float], ...]] = list(own)
     bays = _Bays(mesh, geo) if bays is None else bays
     n_bays = stations.size - 1
@@ -424,7 +425,7 @@ def partition_shares(mesh, geo, bays: _Bays | None = None) -> tuple[tuple[tuple[
             a = arc[[k for k, r in zip(conn, row) if r == j]]
             if a.size < 2:
                 continue
-            loop, ring = loop_at(float(stations[j]))
+            loop, ring, _runs = bays.cut(float(stations[j]))
             if part not in loop:
                 on = {}
                 break

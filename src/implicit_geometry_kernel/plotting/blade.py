@@ -11,6 +11,7 @@ Walls keep one colour in every figure: skins navy, spar caps red, webs teal.
 
 from __future__ import annotations
 
+from itertools import groupby
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -451,6 +452,15 @@ def _leaf_rects(bounds: np.ndarray) -> np.ndarray:
     )
 
 
+def _add_fills(ax, fills, **style) -> None:
+    """Draw ``fills`` in their order, the polygons of one size after another as one array.
+
+    Matplotlib draws the same picture from an array of polygons many times faster than from a list of them.
+    """
+    for _size, group in groupby(fills, key=len):
+        ax.add_collection(PolyCollection(np.stack(list(group)), edgecolors="none", **style))
+
+
 def _sample_wall_meta(geo, cut, z, xlim, ylim):
     """Adaptive ``wall_meta`` on a thin-band quadtree (depth ≤ 10, min cell ≤ t/4, 400k cells)."""
     del xlim, ylim
@@ -566,9 +576,7 @@ def _paint_wall_meta(ax, z, xlim, ylim, bounds, mesh) -> None:
         )
     fills = label_fill_polygons(mesh, "wall")
     if fills:
-        ax.add_collection(
-            PolyCollection(fills, facecolors=NAVY, edgecolors="none", alpha=0.85, zorder=2)
-        )
+        _add_fills(ax, fills, facecolors=NAVY, alpha=0.85, zorder=2)
     segs = label_boundary_segments(mesh, "wall")
     if len(segs):
         ax.add_collection(LineCollection(segs, colors="k", linewidths=0.6, zorder=3))
@@ -727,9 +735,7 @@ def _paint_qt_leaves(ax, mesh, *, fills, color, alpha: float, zorder: int) -> No
             )
         )
     if fills:
-        ax.add_collection(
-            PolyCollection(fills, facecolors=color, edgecolors="none", alpha=alpha, zorder=zorder)
-        )
+        _add_fills(ax, fills, facecolors=color, alpha=alpha, zorder=zorder)
 
 
 def _paint_property_union(ax, cut, z, xlim, ylim, mesh) -> None:
@@ -770,9 +776,7 @@ def _paint_property_by_label(ax, cut, z, xlim, ylim, mesh) -> None:
         color = region_colour(lab)
         alpha = _CORE_ALPHA if is_core_label(lab) else 0.75
         zord = 2 if is_core_label(lab) else 3
-        ax.add_collection(
-            PolyCollection(fills, facecolors=color, edgecolors="none", alpha=alpha, zorder=zord)
-        )
+        _add_fills(ax, fills, facecolors=color, alpha=alpha, zorder=zord)
     ax.set_title(f"z = {z:.1f} m\nproperty occupancy (by label)", fontsize=8, pad=6)
     _finish_csg_axes(ax, xlim, ylim)
 

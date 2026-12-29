@@ -77,3 +77,14 @@ def test_workers_keep_the_provenance_events_of_each_cut(monkeypatch):
     events = [e.to_dict() for e in serial.build.events]
     assert events, "the setting should be recorded"
     assert [e.to_dict() for e in parallel.build.events] == events
+
+
+def test_a_graph_is_kept_without_a_pool_past_the_cuts_a_blade_keeps():
+    """Numerics: a serial mesh reads its rows' graphs again for the shares, and cuts none of them twice."""
+    geo = _blade()
+    geo._section_cache_size = 2
+    with ParallelCuts(geo, None):
+        first = [shell_graph_at(geo, z) for z in (0.5, 1.0, 1.5, 2.0)]
+        assert len(geo._section_cache) == 2
+        assert all(shell_graph_at(geo, z) is g for z, g in zip((0.5, 1.0, 1.5, 2.0), first))
+    assert "_shell_graph_prefetch" not in geo.__dict__ and "_parallel_cuts" not in geo.__dict__

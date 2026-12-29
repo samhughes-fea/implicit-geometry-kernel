@@ -13,6 +13,7 @@ import argparse
 import os
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -74,10 +75,15 @@ def main() -> int:
     args = parser.parse_args()
     paths = scripts()
 
+    seconds: dict[Path, float] = {}
+
     def _job(path: Path) -> tuple[Path, int, str]:
         rel = path.relative_to(EXAMPLES).as_posix()
         extra = [] if args.full else SMOKE_ARGS.get(rel, [])
-        return run(path, args.timeout, extra, full=args.full)
+        start = time.perf_counter()
+        result = run(path, args.timeout, extra, full=args.full)
+        seconds[path] = time.perf_counter() - start
+        return result
 
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(_job, paths))
@@ -85,6 +91,8 @@ def main() -> int:
     for p, code, msg in failed:
         print(f"FAIL {p.relative_to(ROOT)} (exit {code})")
         print(msg)
+    slowest = sorted(paths, key=lambda p: -seconds[p])[:5]
+    print("slowest: " + ", ".join(f"{p.relative_to(EXAMPLES).as_posix()} {seconds[p]:.0f} s" for p in slowest))
     print(f"{len(paths) - len(failed)} of {len(paths)} scripts ran ({len(SKIP)} skipped)")
     return 1 if failed else 0
 

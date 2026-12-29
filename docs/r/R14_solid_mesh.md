@@ -588,7 +588,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    layered solid, do not take extents. `thickness_velocities` of a layer follows one side's
    row line at an end where the lines of the two sides stand at one depth: the layer's own
    area rate is within 1 % there, on the ply layups of the tests. Where the skins are pressed
-   into the trailing edge the rates do not follow them yet (bug BG-271).
+   into the trailing edge the rates do not follow them yet (bug BG-274).
 9. **A blunt base.** A wedge that ends on a base lower than two walls closes on the base's
    two corners (Section 3.3). Two things are left. The layered solid, and any mesh with
    prescribed columns, still closes a pinched base onto one of its corners and leaves the

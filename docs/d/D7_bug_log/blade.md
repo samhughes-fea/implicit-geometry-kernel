@@ -239,7 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
-| [BG-271](#bg-271) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
+| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5615,7 +5615,7 @@ length back, as one before the last run's start is taken one forward.
 
 **Status.** Fixed (#643, closes #642).
 
-## BG-271
+## BG-274
 
 **Symptom.** `SectionSolidMesh.thickness_velocities` is wrong, with no error, where the two trailing-edge
 skins are pressed into the wedge, pinched or bonded. The layers fill a fixed depth there, so a ply that

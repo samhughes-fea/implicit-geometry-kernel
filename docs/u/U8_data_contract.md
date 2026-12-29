@@ -208,6 +208,8 @@ per-element tuple or array has one entry per element, in element order.
 | `geometry_digest` | str | SHA-256 of the blade at `stations` |
 | `recipe`, `quality` | | Size controls; per-partition quality rollup |
 
+Every wall thickness the kernel gives (`ShellMesh.thickness`, a wall's `thickness_m`, a web's gauge) is geometric: it is how much room the wall takes and where its mid-surface lies. For a web read from windIO it is the sum of all the web's layers, its sandwich core included (BG-275). It carries no stiffness: a tool that multiplies it by one laminate's moduli makes a sandwich web far too stiff. Stiffness comes from the layers (`layers`, `layer_thicknesses`, the layer extents), each with its own material.
+
 Curvatures, frames and thicknesses per node or element are computed on request:
 `mesh.shell.fields.element_curvature` (curvature positive where the surface bends
 towards the normal, decision 0029; `orient="mesh"` takes each element's own normal),

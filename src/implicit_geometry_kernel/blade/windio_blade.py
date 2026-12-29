@@ -494,14 +494,60 @@ def _layer_gauge(layers: list[Mapping[str, Any]], keep) -> dict[str, np.ndarray]
                         and keep(str(layer.get("name", "")))])
 
 
-def _web_gauge(layers: list[Mapping[str, Any]]) -> dict[str, np.ndarray] | None:
-    by_web: dict[str, list] = {}
+def _web_tables(layers: list[Mapping[str, Any]],
+                web_names: tuple[str, ...]) -> dict[str, dict[str, np.ndarray] | None]:
+    """Each listed web's layers summed, its core included (BG-275).
+
+    A web is one wall: its sandwich core is a layer of that wall, not a region of
+    its own as a skin panel's core is, and ``windio_layer_extents`` places every
+    layer of a listed web on it. Counting the same layers here makes each web's
+    geometry as thick as its layers. A layer whose web is not listed is placed
+    nowhere and counts nowhere."""
+    by_web: dict[str, list] = {name: [] for name in web_names}
     for layer in layers:
         web = layer.get("web")
-        if not web or _is_core(str(layer.get("name", ""))):
-            continue
-        by_web.setdefault(str(web), []).append(layer["thickness"])
-    return _max_tables([_sum_tables(v) for v in by_web.values()])
+        if web and str(web) in by_web:
+            by_web[str(web)].append(layer["thickness"])
+    return {name: _sum_tables(v) for name, v in by_web.items()}
+
+
+def _webs_le_to_te(structure: Mapping[str, Any]) -> tuple[str, ...] | None:
+    """The file's web names in the order the blade's layout holds its webs
+    (leading to trailing edge by span-median chord fraction), or ``None`` where
+    the reader builds no web positions from the file."""
+    from implicit_geometry_kernel.blade.windio_nd import (
+        _anchors_by_name,
+        _median_chord_frac,
+        _web_start_end,
+        web_positions_from_windio_structure,
+    )
+
+    if web_positions_from_windio_structure(structure) is None:
+        return None
+    anchors = _anchors_by_name(structure)
+    webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
+    keyed = [(_median_chord_frac(*_web_start_end(w, anchors)), str(w.get("name"))) for w in webs]
+    return tuple(name for _frac, name in sorted(keyed))
+
+
+def _web_gauge_law(structure: Mapping[str, Any], layers: list[Mapping[str, Any]],
+                   z_of_s: np.ndarray):
+    """Each web's own gauge, in the layout's web order: a tuple at every ``z``.
+
+    Where the file's webs give no positions the blade has no webs from the file,
+    and the gauge is the thickest web's, one value."""
+    names = tuple(str(w.get("name")) for w in (structure.get("webs") or ())
+                  if isinstance(w, Mapping))
+    tables = _web_tables(layers, names)
+    order = _webs_le_to_te(structure)
+    if not order or len(set(order)) != len(order):
+        return _gauge_law(_max_tables(list(tables.values())), z_of_s, WEB_FLOOR)
+    laws = [_gauge_law(tables[name], z_of_s, WEB_FLOOR) for name in order]
+
+    def gauge(z: float) -> tuple[float, ...]:
+        return tuple(law(z) for law in laws)
+
+    return gauge
 
 
 def _gauge_law(table: dict[str, np.ndarray] | None, z_of_s: np.ndarray, floor: float):
@@ -601,9 +647,14 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     """Skin, spar-cap and shear-web thickness laws of ``z`` from a windIO ``structure``.
 
     Wall thickness is geometry here: it places each wall's mid-line. Core layers
-    (foam, balsa, filler) are left out. By default skin layers are the non-web
+    (foam, balsa, filler) are left out of the skin and cap gauges, where a core is a
+    panel of its own. By default skin layers are the non-web
     layers named ``shell``, ``skin`` or ``triax``; cap layers those named
-    ``spar_cap``, added per side; the web gauge is the thickest web's layers summed. Where the file
+    ``spar_cap``, added per side; each web's gauge is its own layers summed, its core
+    included, a tuple in the layout's web order (leading to trailing edge) at every
+    ``z`` (BG-275). These gauges are geometric, the room each wall takes; a web's
+    includes its core, so stiffness must come from the layers, never from a gauge
+    times one laminate's moduli. Where the file
     gives a wall no layer, it takes the floor ``SKIN_FLOOR``, ``CAP_FLOOR`` or
     ``WEB_FLOOR``; a layer thinner than the floor keeps its own thickness.
 
@@ -624,7 +675,7 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
         "skin_thickness": _gauge_law(_skin_table(layers, structure, skin_id, cap_names),
                                      z_of_s, SKIN_FLOOR),
         "spar_cap_thickness": _side_gauge_law(_cap_tables(layers, cap_sides), z_of_s, CAP_FLOOR),
-        "shear_web_thickness": _gauge_law(_web_gauge(layers), z_of_s, WEB_FLOOR),
+        "shear_web_thickness": _web_gauge_law(structure, layers, z_of_s),
     }
 
 
@@ -704,7 +755,9 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     source : str or pathlib.Path or collections.abc.Mapping
         A windIO YAML file, or the loaded document.
     concept : BladeConcept, optional
-        Structure to use instead of the file's.
+        Structure to use instead of the file's. Its webs are not the file's, so
+        every web takes the gauge of the file's thickest web, core included
+        (BG-275): a thinner file web's layers then fill less than their wall.
     arc_convention : str, optional
         ``"auto"`` (default), ``"surface"`` or ``"with_base"``.
     cap_id : str or collections.abc.Sequence of str, optional
@@ -788,6 +841,9 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
                               **windio_gauges(structure, shape.z_of_s, skin_id=skin_id,
                                               cap_sides=cap_sides)}
     if concept is not None:
+        # the concept's webs are not the file's: every web takes the thickest file web's gauge
+        per_web = common["shear_web_thickness"]
+        common["shear_web_thickness"] = lambda z, _g=per_web: float(np.max(np.atleast_1d(_g(z))))
         common.update(kwargs)
         skin = common.pop("skin_thickness")
         return BladeGeometry.from_concept(concept, shape.stations, skin, **common)

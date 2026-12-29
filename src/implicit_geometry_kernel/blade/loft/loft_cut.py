@@ -86,6 +86,14 @@ def _min_thickness_scale(t_skin, t_cap, t_web) -> float:
     return k
 
 
+def _live_gauges(t_web, absent: tuple[int, ...]):
+    """The per-web gauges of the webs not in ``absent``; a scalar as it is."""
+    if not absent or isinstance(t_web, (int, float)) or not isinstance(t_web, (list, tuple)):
+        return t_web
+    live = [t for i, t in enumerate(t_web) if i not in set(absent)]
+    return live or 0.0
+
+
 #: how far inside its outer-mould-line foot a two-foot web's axis point is placed, in skin
 #: thicknesses along the web's line: past the skin mid-surface (half a skin thickness in
 #: along the wall normal) for webs within about 75 degrees of the normal, and within the
@@ -493,7 +501,14 @@ class LoftCutMixin:
         # (2.5 mm skin, 4 mm web, 5 mm cap). The geometry is similar under scaling, so a
         # thinner-walled section is built k times larger and scaled back: exact, and the
         # frozen geometry code is used as it is.
-        k = _min_thickness_scale(t_skin, t_cap, t_web)
+        # A web outside its span window is not part of this section, so every
+        # mesher and figure that follows the section leaves it out (BG-066).
+        absent = tuple(
+            int(w.index) for w in (getattr(self.region_graph, "webs", ()) or ()) if not w.active(z)
+        )
+        # nor does its gauge set the scale: a web's own gauge past its span window can
+        # be its layers' taper to nothing (BG-275)
+        k = _min_thickness_scale(t_skin, t_cap, _live_gauges(t_web, absent))
         layout = _scale_layout_metres(layout, k)
         signed_twist = self._placement_twist(twist)
         twist_rad = _FORK_TWIST_SIGN * np.radians(signed_twist)
@@ -539,11 +554,6 @@ class LoftCutMixin:
             twist_rad=twist_rad,
             pitch_axis=pitch,
             web_offsets=web_offsets,
-        )
-        # A web outside its span window is not part of this section, so every
-        # mesher and figure that follows the section leaves it out (BG-066).
-        absent = tuple(
-            int(w.index) for w in (getattr(self.region_graph, "webs", ()) or ()) if not w.active(z)
         )
         runner = SectionGeometry(
             spec, SectionOptions(outputs=("midlines", "cell_wall_loops")), absent_webs=absent,

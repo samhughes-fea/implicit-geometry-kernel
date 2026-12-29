@@ -239,6 +239,7 @@ entries are from a retired repo-root log.
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
 | [BG-246](#bg-246) | The section solid mesh refuses a blunt trailing edge whose base is about as high as a skin is thick, and the section's regions give part of one trailing skin to the other | Fixed (#643) |
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
+| [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#PRNUM) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -5614,6 +5615,63 @@ length back, as one before the last run's start is taken one forward.
 **Test.** `tests/mesh/test_section_solid_mesh.py::test_a_web_at_the_loops_start_keeps_its_width_beside_a_caps_end_face_bg248`.
 
 **Status.** Fixed (#643, closes #642).
+
+## BG-275
+
+**Symptom.** `blade_from_windio` built every web as thick as its skins alone: a web's core layers
+(foam, balsa, filler) were left out of its gauge, though `windio_layer_extents` puts them on the
+web. On published blades with sandwich webs the webs were a tenth or less of their stack in the
+geometry, and `section_solid_mesh` with the layer extents refused the stations with webs ("the
+extents make web ... thick ... apart in the geometry"). Public reproduction: a two-web blade written by `write_windio` whose webs
+are 1 mm skin, 20 mm (or 10 mm) foam, 1 mm skin (`tests/blade/test_windio_web_gauge.py`): the webs
+were 2 mm thick under 22 mm and 12 mm of layers. Found by a consumer's report on solid meshing.
+
+**Effect on results.** Every result that reads a windIO blade's web thickness was too thin: the web
+regions of a section cut, its areas and second moments and thin-wall integrals, the web shell
+elements' `ShellMesh.thickness`, the web-intercept and web-gap feasibility margins, and the faces
+where the webs meet the caps and cores. On the test blade at mid-span the web regions grow 11 and 6
+times, each cap region loses 1.4 % and the cores 1.3 to 3.0 % to the thicker webs, and the section's
+thin-wall area grows 39 %, `ixx` 19 %, `iyy` 21 %. Shell mesh nodes do not move. With one gauge for
+all webs, a blade whose webs differ had the thinner webs built at the thicker web's stack (without
+its core). Layer extents, and so stiffness taken from the layers, were right.
+
+**Affected versions.** 0.9.9 (the first windIO reader in the library) to 0.9.19. Parametric blades
+and blades given gauges by hand are not affected.
+
+**Root cause.** `_web_gauge` used the rule of the skin and cap gauges, where a core is a panel of its
+own (a sandwich core region in a bay) and so is not part of the skin's wall. A web has no core
+region: its core is a layer of its one wall. Nothing in the docs or decisions gives a reason for
+leaving it out; the docstring stated the rule for all three gauges.
+
+**Why the tests missed it.** The windIO web-layer tests checked the extents (12 mm on each web)
+and the gauge tests had no web with a core; no test compared a web's wall with the layers placed
+on it. The section solid mesh, the first reader that compares the two, refused, which is how it
+was found.
+
+**Similar code.** The skin and cap gauges leave cores out by design (cores are regions of their
+own) and are unchanged. The tip rib's default gauge (`windio._layer_thickness_at_z`) reads skin
+and trailing-edge layers only. `feasibility._web_gauges` and the section builder already took a
+gauge per web.
+
+**Fix.** Each web's gauge is the sum of every layer the file puts on that web, its core included,
+and only of webs the file lists (`_web_tables`). `shear_web_thickness` is a tuple, one gauge per web
+in the layout's order (leading to trailing edge by span-median chord fraction, `_webs_le_to_te`), so
+every web's wall equals the layers on it by construction. A web outside its span window no longer
+sets the cut's minimum-thickness scale (`loft_cut._live_gauges`): its gauge there can be its
+layers' taper to nothing, which scaled one test's section up by $10^{14}$. A station that builds no
+web takes a scalar where it was given a per-web list (`runner._live_web_thickness`). The gauges are
+geometric: a web's includes its core and carries no stiffness, which comes from the layers (U8).
+
+**Limit.** With `concept=` the concept's webs are not the file's, so no file web can be matched to
+a concept web; every web takes the thickest file web's gauge, core now included, and a thinner file
+web's layers fill less than their wall. This was the behaviour before, without the core.
+
+**Check that now catches it.** `test_the_web_walls_are_as_thick_as_the_layers_placed_on_them`
+compares each web's wall with the sum of the extents on it.
+
+**Test.** `tests/blade/test_windio_web_gauge.py`.
+
+**Status.** Fixed (#PRNUM).
 
 ## BG-280
 

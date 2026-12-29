@@ -127,6 +127,28 @@ the two.
 Test: `tests/validation/test_gmsh_solid_meshes.py` (`fuzz` workflow). The table is
 `python scripts/bench_solid_mesh.py --span`.
 
+**WISDEM.** The windIO reader is compared with WISDEM 4.3.0's on a made-up blade: chord, twist, pitch axis,
+reference axis, each layer's thickness, the span it covers and its two edges round the section. This is code
+to code: neither is a measurement. The blade has the cases where readers go wrong (tapers to zero, a web
+that starts late, a blunt trailing edge, a panel open at one row only, a panel whose edges meet between two
+rows). WISDEM's values are stored with the script that wrote them (`tests/data/windio_made_up`), so WISDEM is
+not needed to run the check.
+
+- *Where.* At the rows of the file's own tables. Between them windIO gives no rule, and WISDEM's PCHIP and
+  the kernel's straight lines differ by design.
+- *Tolerances.* $10^{-11}$ on values that both codes copy from a table. $2\times10^{-3}$ of the arc on a
+  layer's edges: the kernel keeps them on the skin's mid-line, and the outline's nearest point to it can be
+  a little off where the skin is thick and the outline turns.
+- *Left out.* The webs' positions. WISDEM works them out from the web's plane and leaves the twist out,
+  where windIO gives that plane in the root's frame, so the two differ and the kernel follows the file.
+- *No second reader.* Missing values and span positions given twice: WISDEM refuses both, so the test
+  compares the kernel with the file.
+
+The comparison found [BG-284](../d/D7_bug_log/blade.md#bg-284) and
+[BG-286](../d/D7_bug_log/blade.md#bg-286), fixed, and [BG-289](../d/D7_bug_log/blade.md#bg-289), open: at the tip
+a strip that has grown past the cap lacks the part beyond it, which a strict expected failure holds. Test:
+`tests/validation/test_windio_against_wisdem.py`.
+
 **Section tools on public blades.** PreComp, BECAS and VABS give stiffness, which
 needs materials the kernel does not have. Their geometric parts (area and inertia
 with unit modulus) on the public reference blades are the next comparison; it needs

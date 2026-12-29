@@ -21,9 +21,10 @@ the [loft bug log](../../d/D7_bug_log/blade.md).
 2. [In-memory objects](#in-memory-objects)
 3. [Loft cut versus station result](#loft-cut-versus-station-result)
 4. [Web freeze](#web-freeze)
-5. [Products](#products)
-6. [Examples](#examples)
-7. [See also](#see-also)
+5. [What the windIO reader decides](#what-the-windio-reader-decides)
+6. [Products](#products)
+7. [Examples](#examples)
+8. [See also](#see-also)
 
 ---
 
@@ -167,6 +168,26 @@ A web that does not intercept the inner skin at \(z\) is omitted. The same
 authored index may seed later. Local-chord stations continue to slide with
 \(c(z)\). Mapped loft identity follows \((1)\), not the catalogue LC table, when
 PA or LE is in force. Standing loft rules: [bug_log.md](../../d/D7_bug_log/blade.md).
+
+---
+
+## What the windIO reader decides
+
+`blade_from_windio` and `layer_extents_from_windio` follow the windIO 2 schema. Where the schema gives no
+rule, or the reader departs from it, this is what they do.
+
+| Question | What windIO says | What the kernel does |
+|---|---|---|
+| Values between two rows of a table (chord, twist, thickness, arcs) | No rule. It names PCHIP for the aerofoil shapes only. | Straight lines. Other readers differ: WISDEM fits a PCHIP to every table, so the two agree at the rows and not between them. |
+| Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695). Pass `arc_convention="with_base"` for the schema's rule. |
+| Where a width in metres starts on an open trailing edge | No rule | At the corner of its own side, whatever the convention (BG-226). |
+| A missing value in a thickness table | Not allowed | The layer stops beside it with its full thickness, and starts again after it. |
+| A span position given twice | Meant to be refused, but the schema's rule does not catch it | A step: both values are read, and the shell mesh has a row there (BG-273). |
+| Two rows closer together than the thickness, or the width in metres, that comes or goes between them | No rule | A step, not a taper (BG-273, BG-284). |
+
+Two of these are readings that another tool may make otherwise, so compare at the file's own rows when you
+check the kernel against one. [V7](../../v/V7_manufactured_and_independent.md) does so with WISDEM on a
+made-up blade.
 
 ---
 

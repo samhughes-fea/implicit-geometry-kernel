@@ -243,6 +243,9 @@ entries are from a retired repo-root log.
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#PRNUM) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | Fixed (#PRNUM) |
+| [BG-287](#bg-287) | The default arc convention leaves an open trailing edge's base out of the windIO arc, against the schema | Open (#695) |
+| [BG-289](#bg-289) | Part of a windIO layer is lost where its edge crosses from one partition to the next between two samples | Open (#698) |
+| [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Open (#699) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5696,8 +5699,8 @@ beside it. Two rows closer together than the width that comes or goes between th
 the outline, are a step and not a taper, as in BG-273: the layer stops with its width.
 
 **Limit.** Where a layer's edge crosses from one partition of the section to the next between two
-samples, its part on each partition still ends at a sample. windIO gives no rule for values between
-rows; the reader is linear.
+samples, its part on each partition still ends at a sample (BG-289). windIO gives no rule for values
+between rows; the reader is linear.
 
 **Test.** `tests/blade/test_windio_layers.py`,
 `test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says`: a layer that closes, one that
@@ -5733,3 +5736,51 @@ only choose the web.
 name BG-286.
 
 **Status.** Fixed (#PRNUM, closes #694).
+
+## BG-287
+
+**Symptom.** On an open trailing edge windIO's arc starts and ends at the middle of the base. A file whose
+widths do not show which way it measured is read with the base left out, `arc_convention="surface"` (#695).
+
+**Effect.** If such a file does follow the schema, its webs, caps and panels are placed up to half a base
+from where it says.
+
+**Root cause.** `detect_arc_convention` returns `"surface"` with no evidence. It was the only reading before
+the conventions were told apart (BG-080), and files exist whose widths show plainly that they leave the base
+out. The detection also ignores sections whose base is under 1 % of the arc.
+
+**Workaround.** Pass `arc_convention="with_base"`.
+
+**Not part of this entry.** Where a width in metres starts: the schema gives no rule and the reader takes the
+corner of its side (BG-226).
+
+**Status.** Open (#695). Changing the default moves results and needs the maintainer's decision.
+
+## BG-289
+
+**Symptom.** A windIO layer whose edge moves from one partition of the section into the next between two
+span samples is too narrow over that bay, with no error (#698). On the example of the issue, a strip that grows
+from 0.10 to 0.45 of the arc over a blade with stations at its ends only, the part on the spar cap is
+missing all along.
+
+**Root cause.** `windio_layer_extents` finds the partitions a layer covers at samples and joins them. The place
+where an edge crosses a partition's end is not a sample. The part on the partition it enters begins at the
+next sample that has it, or is dropped where that is the last; on the one it leaves, the edge runs straight
+to the next sample.
+
+**Workaround.** Pass more span samples (`zs`); the loss shrinks with their spacing.
+
+**Test.** `tests/validation/test_windio_against_wisdem.py`,
+`test_a_strip_that_grows_past_the_cap_keeps_its_width_at_the_tip`, a strict expected failure.
+
+**Status.** Open (#698).
+
+## BG-290
+
+**Symptom.** A windIO layer on a shear web whose arcs cover part of the web is placed on all of it, and the
+web's wall thickness counts it whole, with no error (#699).
+
+**Root cause.** The reader takes a web layer's window as the whole web and never reads the arcs that the
+layer gives on the web.
+
+**Status.** Open (#699).

@@ -48,8 +48,9 @@ names the shape and ``.regime`` the regime (plan TE5).
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Callable, Sequence
 
 import numpy as np
 
@@ -353,8 +354,9 @@ def trailing_edge_measures_of_surfaces(
         # (amendment 1, R6.22).
         xt = None
         cut_ends = None
+        suction, pressure = _piecewise_linear(up[:, 0], up[:, 1]), _piecewise_linear(lo[:, 0], lo[:, 1])
         if t_min > 0.0:
-            across = np.array([_normal_chord(up, lo, xs, ym, float(xx))[0] if xx > xm else np.inf
+            across = np.array([_normal_chord(suction, pressure, xs, ym, float(xx))[0] if xx > xm else np.inf
                                for xx in xs])
             thin = np.nonzero((xs > xm) & (across <= t_min))[0]
             if len(thin):
@@ -362,7 +364,7 @@ def trailing_edge_measures_of_surfaces(
                 if j == 0 or xs[j - 1] < xm:
                     xt = xm
                 else:
-                    f_t = lambda xx: _normal_chord(up, lo, xs, ym, xx)[0] - t_min
+                    f_t = lambda xx: _normal_chord(suction, pressure, xs, ym, xx)[0] - t_min
                     a_, b_ = float(xs[j - 1]), float(xs[j])
                     for _ in range(60):  # bisection: the chord is monotone over one sample
                         mid_ = 0.5 * (a_ + b_)
@@ -371,7 +373,7 @@ def trailing_edge_measures_of_surfaces(
             elif has_arc and face_height < t_min:
                 xt = float(xs[-1])
             if xt is not None:
-                cut_ends = _normal_chord(up, lo, xs, ym, float(xt))[1]
+                cut_ends = _normal_chord(suction, pressure, xs, ym, float(xt))[1]
         end = xs[-1] if xt is None else xt
         keep = (xs > xm) & (xs < end)
         pts = np.vstack([[xm, np.interp(xm, xs, ym)], np.column_stack([xs[keep], ym[keep]])])
@@ -414,10 +416,34 @@ def trailing_edge_measures_of_surfaces(
     )
 
 
-def _normal_chord(up, lo, xs, ym, x0: float):
+def _piecewise_linear(x: np.ndarray, y: np.ndarray) -> Callable[[float], float]:
+    """``np.interp`` on fixed ``x``, ``y`` for one point at a time, to the last bit.
+
+    A root search asks for thousands of single points, where a call into NumPy costs far more than
+    the interpolation. Where ``x`` falls anywhere, ``np.interp`` itself answers.
+    """
+    if len(x) < 2 or not (np.all(np.diff(x) >= 0.0) and np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
+        return lambda v: float(np.interp(v, x, y))
+    xl, yl, last = x.tolist(), y.tolist(), len(x) - 1
+
+    def at(v: float) -> float:
+        if v >= xl[last]:
+            return yl[last]
+        if v < xl[0]:
+            return yl[0]
+        j = bisect_right(xl, v) - 1
+        if xl[j] == v:
+            return yl[j]
+        return (yl[j + 1] - yl[j]) / (xl[j + 1] - xl[j]) * (v - xl[j]) + yl[j]
+
+    return at
+
+
+def _normal_chord(suction: Callable[[float], float], pressure: Callable[[float], float], xs, ym, x0: float):
     """The section's chord through the mid-line point at ``x0`` along the mid-line's normal.
 
-    Returns its length and its ends on the suction and pressure surfaces.
+    ``suction`` and ``pressure`` give each surface's height at a chordwise position
+    (:func:`_piecewise_linear`). Returns the chord's length and its ends on the two surfaces.
     """
     y0 = float(np.interp(x0, xs, ym))
     dx = max(1e-9, 1e-6 * float(xs[-1] - xs[0]))
@@ -425,20 +451,31 @@ def _normal_chord(up, lo, xs, ym, x0: float):
     slope = (float(np.interp(b, xs, ym)) - float(np.interp(a, xs, ym))) / max(b - a, 1e-300)
     n = np.array([-slope, 1.0]) / np.hypot(slope, 1.0)
 
-    def hit(side: np.ndarray, sign: float) -> np.ndarray:
-        g = lambda s_: float(np.interp(x0 + s_ * n[0], side[:, 0], side[:, 1])) - (y0 + s_ * n[1])
-        lo_, hi_ = 0.0, sign * max(1e-12, 2.0 * abs(g(0.0)) + 1e-9)
+    nx, ny = float(n[0]), float(n[1])
+
+    def hit(side: Callable[[float], float], sign: float) -> np.ndarray:
+        def g(s_: float) -> float:
+            return side(x0 + s_ * nx) - (y0 + s_ * ny)
+
+        lo_, g_lo = 0.0, g(0.0)
+        hi_ = sign * max(1e-12, 2.0 * abs(g_lo) + 1e-9)
         for _ in range(60):
-            if g(lo_) * g(hi_) <= 0.0:
+            if g_lo * g(hi_) <= 0.0:
                 break
             hi_ *= 2.0
         for _ in range(80):
             mid_ = 0.5 * (lo_ + hi_)
-            lo_, hi_ = (mid_, hi_) if g(lo_) * g(mid_) > 0.0 else (lo_, mid_)
+            if mid_ in (lo_, hi_):  # the two are neighbouring floats
+                break
+            g_mid = g(mid_)
+            if g_lo * g_mid > 0.0:
+                lo_, g_lo = mid_, g_mid
+            else:
+                hi_ = mid_
         s_ = 0.5 * (lo_ + hi_)
-        return np.array([x0 + s_ * n[0], y0 + s_ * n[1]])
+        return np.array([x0 + s_ * nx, y0 + s_ * ny])
 
-    pu, pl = hit(up, 1.0), hit(lo, -1.0)
+    pu, pl = hit(suction, 1.0), hit(pressure, -1.0)
     return float(np.linalg.norm(pu - pl)), (pu, pl)
 
 

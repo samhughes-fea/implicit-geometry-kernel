@@ -26,6 +26,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade import extents_on, resolve_insets, run_t
 from implicit_geometry_kernel.mesh.extent_checks import extent_problems
+from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
 )
@@ -154,7 +155,10 @@ class _WallExtents(_Mesher):
         self._wedge_open: list[tuple[float, float]] = []
         self.wedge_pairs = False
         self._medial_scale = lambda a, sd=0: 1.0
+        self._dropped: set[str] = set()
         self._skin_under_cap()
+        self._drop_faces()
+        self._given = self._given_areas()
         self._face_skin: dict[int, float] = {}
         self._fit_faces()
         self._snap_edges()
@@ -187,6 +191,25 @@ class _WallExtents(_Mesher):
             del out[j]
             i -= j < i
         return out
+
+    # --------------------------------------------------------------- what was given
+    def _given_areas(self) -> GivenAreas:
+        """Each layer's area on each run, from the stacks as given: before a face or an edge is moved."""
+        loop = self.loop
+        faces = [float(f.a) for f in self._faces]
+        breaks = [[*faces, *(float(loop.a0[k]) + x for p in placed for x in (p.x0, p.x1))]
+                  for k, placed in enumerate(self._placed)]
+
+        def stack(k: int, a: float) -> list[tuple[str, float]]:
+            x = self._on_run(k, a)
+            return [(lay.key, lay.law(x) if isinstance(lay, _ExtentLayer) and lay.law is not None else float(lay.thickness))
+                    for lay in self._stack_beside(k, a, 0)]
+
+        return GivenAreas(loop, self.h, breaks, stack)
+
+    def _check_layers(self, mesh: Any) -> None:
+        closing = [(self.wedge[0], self.wedge[2]), *self._wedge_open] if self.wedge_pairs else []
+        self._given.check(mesh, closing, self.order == 1)
 
     # --------------------------------------------------------------- extents on their runs
     def _source_t(self) -> dict[str, np.ndarray]:
@@ -284,9 +307,36 @@ class _WallExtents(_Mesher):
             self._of_cap |= {p.index for p in placed
                              if p.extent.layer in self.partial or deepest.get(p.index, 0.0) > limit}
 
+    def _drop_faces(self) -> None:
+        """Leave out a cap's end faces where the layers given beside them are not as deep as the section's (BG-293).
+
+        The section's cap has a face as deep as the section's own skin and cap. Where the
+        layers beside it are given and add up to other depths, they say where the cap ends:
+        a layer's edge is a step on the wall's own normal, as deep as the layers there.
+        """
+        eps = 4.0 * self.loop.tol
+        given: dict[str, bool] = {}
+        own: dict[str, bool] = {}
+        for (label, _part, _end), face in zip(self._face_ranges, self._faces):
+            # the cap's run can end a little off the face: the layers beside its end count as well
+            end = min((float(b) for b in self.loop.a0), key=lambda b: self._away(b, face.a))
+            for a in (face.a - eps, face.a + eps, end - eps, end + eps):
+                k = self.loop.run_index(a)
+                x = self._on_run(k, a)
+                off = _total(self._stack_beside(k, a, 0)) - _total(super().present(k, a % self.loop.length))
+                given[label] = given.get(label, True) and any(p.x0 <= x <= p.x1 for p in self._placed[k])
+                own[label] = own.get(label, True) and abs(off) <= _COINCIDENT
+        self._dropped = {label for label in given if given[label] and not own[label]}
+        keep = [q for q, (label, _part, _end) in enumerate(self._face_ranges) if label not in self._dropped]
+        self._faces = [self._faces[q] for q in keep]
+        self._face_ranges = [self._face_ranges[q] for q in keep]
+        self._face_order = sorted(range(len(keep)), key=lambda q: (float(self._faces[q].a) % self.loop.length, self._faces[q].depth))
+
     def _in_cap(self, k: int, a: float) -> bool:
-        """True where run ``k``'s cap is present at ``a``: between its end faces."""
+        """True where run ``k``'s cap is present at ``a``: between its end faces, or all along it where it has none."""
         L = self.loop.length
+        if any(key in self._dropped for key in self.loop.runs[k].layers):
+            return True
         return any((a - lo) % L <= (hi - lo) % L + _SUM_ROUNDOFF
                    for key in self.loop.runs[k].layers for lo, hi in self.partial.get(key, ()))
 

@@ -53,6 +53,7 @@ from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base
 from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
+from implicit_geometry_kernel.mesh.solid.overlaps import check_overlaps
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
@@ -723,6 +724,7 @@ class _Loop:
         #: the loop runs along the trailing edge's base: a closure, a pinched skin's end, or the two halves a bond parts it in
         self.on_base = any(bases) or any(r.kind == "trailing_edge_closure" for r in runs)
         self.tol = _SUM_ROUNDOFF * max(1.0, self.length)
+        self._corners: tuple[Any, Any, list[float]] | None = None
         self._fit(bows, bases)
         samples = np.vstack([self.at(np.linspace(a, b, 64, endpoint=False))[0] for a, b in zip(self.a0, self.a1)])
         x, y = samples[:, 0], samples[:, 1]
@@ -790,8 +792,11 @@ class _Loop:
 
     def corners(self) -> list[float]:
         """The run ends, and the points inside a run where the mid-line turns sharply, outside the tight bends."""
-        return [float(a) for a in self.a0] + [float(a) for a in self.breaks
-                                              if self.turn(a) >= _CORNER_TURN and not self.in_bend(float(a))]
+        # kept until the breaks or the bends are set again (#708)
+        if self._corners is None or self._corners[0] is not self.breaks or self._corners[1] is not self.bends:
+            self._corners = (self.breaks, self.bends, [float(a) for a in self.a0] + [
+                float(a) for a in self.breaks if self.turn(a) >= _CORNER_TURN and not self.in_bend(float(a))])
+        return list(self._corners[2])
 
     def in_bend(self, a: float) -> bool:
         """Whether ``a`` is in a bend tighter than the wall is thick, where its normal does not reach the inner face."""
@@ -1235,6 +1240,8 @@ def section_solid_mesh(
         # a section mesh that lacks a region is refused, not returned (BG-197)
         mesher._check_regions(mesh.region_areas(), areas_hold=extents is None)
         _check_elements(mesh)
+        mesher._check_layers(mesh)
+        check_overlaps(mesh, mesher.merge)
     if on_plane:
         mesh = replace(mesh, plane=str(getattr(jet, "plane", "normal")))
     record = collect_provenance(
@@ -2157,6 +2164,9 @@ class _Mesher:
         if self.fill:
             self._fill_cells()
         return self._result()
+
+    def _check_layers(self, mesh: Any) -> None:
+        """Nothing to check: the section's regions are the layers' own areas (:meth:`_check_regions`)."""
 
     def _check_regions(self, meshed: Mapping[str, float], *, areas_hold: bool = True) -> None:
         """Refuse a built mesh whose elements do not hold each of the section's regions (BG-197).

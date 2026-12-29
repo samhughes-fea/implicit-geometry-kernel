@@ -552,9 +552,14 @@ its deepest it lies more than half inside the skin's own depth. The cap's extent
 the cap's end faces, wherever their windows end. A web that stands on a cap is no end of
 it: the layers run on under the web, which stands on the wall's inner face (BG-276), as the
 cap does without extents (R5.7). A mesh where a layer has a hole, an arc
-inside its own window with no element of it between two that have one, is refused. An end
-face starts at the depth of the skin beside it, moved along its own line. An extent's end
-in the arc a slanted end face leans over takes the face's column.
+inside its own window with no element of it between two that have one, is refused. An extent's
+end in the arc a slanted end face leans over takes the face's column.
+
+That holds where the layers given beside the end faces are as deep as the section's own skin and
+cap, or where a run there has no layers given. Where they add up to other depths the section's
+face does not fit them: it starts and ends at the wrong depths, and crosses the columns beside it
+(BG-293, BG-302). There the cap has no end face of its own. Its layers end where their windows do,
+on the wall's normal, as every layer's edge does, and each layer has the area of (R14.14).
 
 **Webs.** A web whose layers end along it is a chain of straight bands, one for each
 stack. Two bands meet on one row of nodes that carries both sets of row lines; the
@@ -599,6 +604,11 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.4, the slivers | equations: a quarter ring of 2 and 5 elements, linear and quadratic, whose area error the slivers give to 1e-6 of itself, and the segment of one arc in closed form; a band that ends short and an edge across a corner give none; numerics: 60 mm linear elements pass the check and a cap 0.4 % short does not | `tests/mesh/test_solid_chords.py` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
 | Section 3.2, a bend tighter than the wall | numerics: a base rounded at 0.5, 0.8 and 1 times the skin's gauge, with elements from five gauges to a third of one: every Jacobian positive and every region's area held; equations: the inner corner of two straight walls joined by an arc is the plain corner's to round-off | `tests/mesh/test_solid_blunt_base.py::test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249`, `test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` |
+| Limit 13, equations | two unit squares that lap by 0, 1e-6 and 0.25 m, the last two refused | `test_the_overlap_of_two_squares_is_its_closed_form_bg293` |
+| Limit 14, equations | the area given to each layer of a ring is that of its annulus | `test_the_area_given_to_a_layer_of_a_ring_is_its_closed_form_bg302` |
+| Limit 14, numerics | a sound mesh passes, and with one layer's elements under another's name on one wall is refused | `test_a_layer_meshed_in_place_of_another_is_refused_bg302` |
+| Section 3.7, a cap's end, equations | a ring of 80.5 mm of layers on a skin of 0.5 to 80.5 mm and a cap of 0.5 to 80 mm: no overlap, and the ring's area | `test_the_layers_make_the_wall_beside_a_cap_whatever_the_sections_gauges_bg293` |
+| Section 3.7, a cap's end, equations | a 50 mm cap layer that runs 2 mm onto a skin of 15 mm: each has its window times its thickness there, for a cap of 5 and of 50 mm | `test_a_cap_layer_that_runs_onto_the_skin_leaves_the_skin_its_own_bg302` |
 | Limit 11 | a needle 40 um high on a 24 mm wall edge that bows 20 um: the edge is made straight, with one `clamp` event; under a triangle of its own height it keeps its bow. A mesh with one element turned over is refused | `test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`, `test_a_mesh_with_an_element_inside_out_is_refused_bg220` |
 | Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
 | Section 3.3, a wedge that ends on a blunt base | `mesh.solid.blunt.base_face` (the corners, $\mathbf{J}$ and $\mathbf{T}$); the wedge in `mesh.solid.blunt.wedge_on_base` and its last columns in `mesh.solid.section._Mesher._tail_columns`, the base's region in `_base_run`; the regions' side of it in `blade.solid_regions._nearer_side` |
@@ -607,7 +617,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.10) | `mesh.solid.layered._span_split` (a web's layer); a web's row lines by name in `mesh.solid.section._Mesher._webs` (`web_lines`), followed along the span in `mesh.solid.layered._build` |
 | (R14.12) | `mesh.solid.layered._wedge_columns`; a web's columns in `_build` (`web_out`) |
 | Section 3.5, a shell column that ends | `mesh.solid.layered._column_tracks` (the shell's columns along the span and what each closes onto); the closing in `_build` (`shut_cols`, `web_way`); the prisms in `_join_prisms` (R15); a web's columns numbered along the span by `mesh.solid.section._Mesher` (`web_column_ids`) |
-| (R14.13), (R14.14) | `mesh.solid.wall_extents._WallExtents` and `mesh.solid.web_extents._ExtentMesher` (`section_solid_mesh(extents=)`): the stack beside a place in `_stack_beside`, the end columns in `_snap_edges`, the rows in `_strip`, the cap's end faces in `_fit_faces`, a web's bands in `_pieced_web` and `_mesh_bands`, the wedge in `_wedge_ends`; each element's stack in `SectionSolidMesh.element_stack` and `wall_stacks` |
+| (R14.13), (R14.14) | `mesh.solid.wall_extents._WallExtents` and `mesh.solid.web_extents._ExtentMesher` (`section_solid_mesh(extents=)`): the stack beside a place in `_stack_beside`, the end columns in `_snap_edges`, the rows in `_strip`, the cap's end faces in `_drop_faces` and `_fit_faces`, a web's bands in `_pieced_web` and `_mesh_bands`, the wedge in `_wedge_ends`; each element's stack in `SectionSolidMesh.element_stack` and `wall_stacks` |
 | (R14.11) | `mesh.solid.layered._part_events` (the event and the two sub-layers), `_part_tracks` (a cap's parts along the span); the part that stops as rows of no thickness in `mesh.solid.section._Mesher` (`ghost_parts`), a web's junction line by `web_junctions` |
 
 ## 6. Limits
@@ -709,6 +719,21 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     off by an area of the order of the square of the radius, which does not fall with the element size.
     Section 3.4's check allows that on a long base and refuses the mesh where the base is not much longer
     than the wall is thick (BG-249).
+13. **No two elements cover the same material.** `section_solid_mesh` sums the elements' areas and
+    compares them with the area of their union. A sound mesh tiles the material and the two agree to
+    round-off, bounded by the coordinates' spacing times the length of all element sides times
+    $1 + \log_2$ of the number of elements. To that comes the square of the merge distance (0.001 of the element size):
+    points closer than that are one to the mesher, and two columns of a closing trailing edge can
+    cross within it. More is refused. A hole and an overlap can cancel in every layer's area, and
+    each element can still be the right way round (BG-293), so no other check sees them.
+14. **Layers that lost their place.** With layers (Section 3.7), `section_solid_mesh` compares each
+    layer's meshed area on each run with the area it was given, which (R14.14) gives from the
+    outline, the layer's window and its thickness, before any edge is moved. An edge of a layer
+    may lean by up to the wall's depth $D$, on a mitre or a cap's end face, so a step $\Delta t$ in
+    the layer's thickness allows $\Delta t\,D$; a straight-sided element over an arc of angle $b$
+    allows $b^2/8$ of its area. In the closing trailing edge, where the skins press the layers, a
+    layer may be smaller than given and never larger. Outside these the mesh is refused. A layer
+    in place of another over a whole wall is caught so (BG-302). This check does not see a hole that an overlap cancels; Limit 13 does.
 
 ## 7. Verification
 

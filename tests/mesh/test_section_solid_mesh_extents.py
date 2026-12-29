@@ -8,6 +8,7 @@ without them.
 
 import dataclasses
 from collections import Counter
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -18,7 +19,10 @@ from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.blade.hosts import piece_map, region_of
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import section_solid_mesh
+from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
 from implicit_geometry_kernel.mesh.solid.layer_cover import holes
+from implicit_geometry_kernel.mesh.solid.overlaps import check_overlaps, overlap_area
+from implicit_geometry_kernel.mesh.solid.section import _Loop
 from implicit_geometry_kernel.structure import GridThickness, LayerExtent, TableLaw
 from tests.test_shell_topology import _09_geo
 
@@ -524,3 +528,116 @@ def test_a_layer_whose_host_is_not_at_the_section_is_recorded(split_cap):
     mesh = section_solid_mesh(geo.section_at(z), element_size=0.05,
                               extents=[LayerExtent("ply", "no_such_wall", (0.0, 1.0), 0.002)])
     assert [e.data["host"] for e in mesh.provenance_record().events if "no wall" in e.message] == ["no_such_wall"]
+
+
+def _held(mesh, layer, run):
+    return sum(a for a, k, r in zip(mesh.element_areas(), mesh.layer, mesh.region) if k == layer and r == run)
+
+
+def _coated_circle(skin, cap):
+    """A circle whose thick layer P runs a little onto each cap's end, under a thin coat (BG-293)."""
+    th = np.linspace(0.0, 2.0 * np.pi, 81)
+    foil = Airfoil(np.c_[0.5 + 0.5 * np.cos(th), 0.5 * np.sin(th)], "circle")
+    geo = BladeGeometry([Station(z, 4.6, foil) for z in (0.0, 4.0)], "0B-LC-0R", skin, cap, pitch_axis=0.5,
+                        cap_windows=((0.35, 0.65),) * 2, trailing_edge="pinch")
+    cut = geo.section_at(2.0)
+    ext = []
+    for r in cut.shell_graph().loop:
+        bands = [("coat", 0.0, 1.0, 0.0005, 9)]
+        bands += ([("C", 0.015, 0.985, 0.08, 1), ("P", 0.0, 0.015, 0.08, 1), ("P", 0.985, 1.0, 0.08, 1)]
+                  if "cap" in r.name else [("P", 0.0, 1.0, 0.08, 1)])
+        ext += [LayerExtent(f"{n}{a}@{r.name}", r.name, (a, b), t, position=p, layer=n) for n, a, b, t, p in bands]
+    return cut, ext
+
+
+@pytest.mark.parametrize("skin, cap", [(0.0005, 0.08), (0.0005, 0.005), (0.0005, 0.0005), (0.04, 0.08), (0.0805, 0.005)])
+def test_the_layers_make_the_wall_beside_a_cap_whatever_the_sections_gauges_bg293(skin, cap):
+    # equations: every wall is a ring 80.5 mm deep, whose area is pi (R^2 - (R - t)^2)
+    cut, ext = _coated_circle(skin, cap)
+    mesh = section_solid_mesh(cut, element_size=0.3, regions="walls", extents=ext)
+    area, round_off = overlap_area(mesh)
+    assert abs(area) <= round_off
+    ring = np.pi * (2.3**2 - (2.3 - 0.0805) ** 2)
+    assert sum(mesh.element_areas()) == pytest.approx(ring, rel=1.5e-3)  # R14.3, on an outline of 80 sides
+
+
+@pytest.mark.parametrize("lap", [0.0, 1e-6, 0.25])
+def test_the_overlap_of_two_squares_is_its_closed_form_bg293(lap):
+    nodes = np.array([(0, 0), (1, 0), (1, 1), (0, 1), (1 - lap, 0), (2, 0), (2, 1), (1 - lap, 1)], float)
+    mesh = SimpleNamespace(nodes=nodes, elements=[(0, 1, 2, 3), (4, 5, 6, 7)], kinds=["Q4", "Q4"], region=["a", "b"])
+    area, round_off = overlap_area(mesh)
+    assert abs(area - lap) <= round_off
+    if lap:
+        with pytest.raises(ValueError, match=r"lie over each other.*'a' and 'b'.*BG-293"):
+            check_overlaps(mesh)
+    else:
+        check_overlaps(mesh)
+
+
+def test_layers_thicker_than_the_sections_whole_wall_do_not_move_a_caps_end_bg296():
+    cut = BladeGeometry([Station(z, 3.0, Airfoil.naca4("2430")) for z in (0.0, 2.0)], "0B-LC-0R", 0.002, 0.005, 0.0,
+                        pitch_axis=0.3, cap_windows=((0.2, 0.5),) * 2).section_at(1.0)
+    ext = [LayerExtent(f"a@{r.name}", r.name, (0.0, 1.0), 0.04, position=2, layer="a") for r in cut.shell_graph().loop]
+    ext += [LayerExtent(f"b@{r.name}", r.name, (0.0, 1.0), 0.02, position=1, layer="b")
+            for r in cut.shell_graph().loop if "cap" in r.name]
+    mesh = section_solid_mesh(cut, regions="walls", extents=ext)        # BG-297: an IndexError before
+    assert np.abs(mesh.nodes[:, :2]).max() < 3.0                        # no node leaves the 3 m chord
+    assert set(mesh.layer) == {"a", "b"}
+
+
+def _cap_layer_on_the_skin(cap, over=0.002):
+    """A 50 mm layer C that runs ``over`` past each cap onto the front skin, which has 15 mm of P (BG-302)."""
+    front = "skin_pressure_surface:leading_edge"
+    cut = BladeGeometry([Station(z, 3.0, Airfoil.naca4("4430"), pitch_axis=0.3) for z in (0.0, 6.0)], "0B-LC-0R", 0.0005,
+                        cap, pitch_axis=0.3, cap_windows=((0.3, 0.6),) * 2, trailing_edge="pinch").section_at(3.0)
+    ext = []
+    for r in cut.shell_graph().loop:
+        on = over / np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum() if r.name == front else 0.0
+        end = 1.0 if "cap" in r.name else on
+        for key, a, b, t, p in (("coat", 0.0, 1.0, 0.0005, 9), ("C", 0.0, end, 0.05, 5), ("P", end, 1.0, 0.015, 1)):
+            if b > a:
+                ext.append(LayerExtent(f"{key}@{r.name}", r.name, (a, float(b)), t, position=p, layer=key))
+    return cut, ext
+
+
+@pytest.mark.parametrize("cap", [0.005, 0.05])
+def test_a_cap_layer_that_runs_onto_the_skin_leaves_the_skin_its_own_bg302(cap):
+    cut, ext = _cap_layer_on_the_skin(cap)
+    front = "skin_pressure_surface:leading_edge"
+    mesh = section_solid_mesh(cut, regions="walls", extents=ext)
+    length = np.linalg.norm(np.diff(np.asarray(next(r for r in cut.shell_graph().loop if r.name == front).points)[:, :2],
+                                    axis=0), axis=1).sum()
+    # R14.14: less than on the bare wall by the wall's bend round the nose, 1.2 % here
+    assert _held(mesh, "C", front) == pytest.approx(0.05 * 0.002, rel=0.02)  # R14.3
+    assert _held(mesh, "P", front) == pytest.approx(0.015 * (length - 0.002), rel=0.015)  # R14.3
+
+
+def test_a_layer_meshed_in_place_of_another_is_refused_bg302():
+    cut, ext = _cap_layer_on_the_skin(0.05, 0.0)
+    mesh = section_solid_mesh(cut, regions="walls", extents=ext)
+    loop = _Loop(cut.shell_graph())
+    front = "skin_pressure_surface:leading_edge"
+    on_cap = ["cap" in r.name for r in loop.runs]
+    given = GivenAreas(loop, 0.03, [[] for _ in loop.runs],
+                       lambda k, a: [("C", 0.05) if on_cap[k] else ("P", 0.015), ("coat", 0.0005)])
+    given.check(mesh)
+    swapped = SimpleNamespace(region=mesh.region, layer=["C" if r == front and q == "P" else q for r, q in zip(mesh.region, mesh.layer)],
+                              element_areas=mesh.element_areas)
+    with pytest.raises(ValueError, match=rf"on '{front}'.*BG-302"):
+        given.check(swapped)
+
+
+def test_the_area_given_to_a_layer_of_a_ring_is_its_closed_form_bg302():
+    # a ring's layer between depths d and d + t under an outside radius R: pi ((R - d)^2 - (R - d - t)^2)
+    gauge, outer, inner = 0.05, 0.02, 0.03
+    th = np.linspace(0.0, 2.0 * np.pi, 721)
+    foil = Airfoil(np.c_[0.5 + 0.5 * np.cos(th), 0.5 * np.sin(th)], "circle")
+    geo = BladeGeometry([Station(z, 2.0, foil) for z in (0.0, 1.0)], "0A-LC-0R", gauge, 0.0, 0.0, pitch_axis=0.5,
+                        trailing_edge="pinch")
+    loop = _Loop(geo.section_at(0.5).shell_graph())
+    given = GivenAreas(loop, 0.05, [[] for _ in loop.runs], lambda k, a: [("in", inner), ("out", outer)])
+    got = {key: sum(p[3] for p in given._parts if p[1] == key) for key in ("in", "out")}
+    # (R14.14) on the line the lengths are measured on, an inscribed polygon of 720 sides
+    want = {"out": np.pi * (1.0 - (1.0 - outer) ** 2), "in": np.pi * ((1.0 - outer) ** 2 - (1.0 - gauge) ** 2)}
+    for key, area in want.items():
+        assert got[key] == pytest.approx(area, rel=1e-4)  # R14.3, on a polygon of 720 sides: 1 - pi^2 / (6 * 720^2)

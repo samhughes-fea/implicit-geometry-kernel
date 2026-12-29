@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-71 modules, 25,102 lines, 304 public names. ↑ [Module map](../D11_module_map.md)
+73 modules, 25,372 lines, 309 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -627,6 +627,16 @@ The area between a region's outline and the element edges laid on it (R14 Sectio
 | `mean_thickness` | function | Twice the area of a thin region over its perimeter [m]. |
 | `chord_area` | function | One region's area in its elements less the area under its outline, from the slivers [m²]. |
 
+## `implicit_geometry_kernel.mesh.solid.layer_areas`
+
+Refuse a layered section solid whose layers do not have the areas they were given (R14 Section 4, BG-302). Module, 127 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_areas.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `GivenAreas` | class | The area each layer was given on each run of the loop, read before any layer's edge is moved. |
+| `GivenAreas.misfits` | method | `(run, layer key, given area, meshed area, allowance)` of every layer that is off by more than its allowance. |
+| `GivenAreas.check` | method | Raise `ValueError` when a layer's meshed area is not the area it was given (`misfits`). |
+
 ## `implicit_geometry_kernel.mesh.solid.layer_cover`
 
 Every layer given on a wall is in the section solid mesh without a hole (R14 Section 3.7, BG-276). Module, 45 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_cover.py).
@@ -659,9 +669,18 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 | `LayeredSolidMesh.region_volumes` | method | Volume of each region, m^3. |
 | `layered_solid_mesh` | function | The blade's layered solid mesh on the stations and columns of its shell mesh (decision 0049; provisional, U5). |
 
+## `implicit_geometry_kernel.mesh.solid.overlaps`
+
+Refuse a section solid mesh whose elements cover the same material twice (R14 Section 4, BG-293). Module, 83 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/overlaps.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `overlap_area` | function | `(area covered more than once, round-off of that area)`, in square metres. |
+| `check_overlaps` | function | Raise `ValueError` when elements of a section solid mesh lie over each other. |
+
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,713 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,723 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -684,7 +703,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 686 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 736 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

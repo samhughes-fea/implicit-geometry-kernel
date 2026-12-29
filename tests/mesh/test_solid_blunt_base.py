@@ -214,22 +214,54 @@ def test_base_face_finds_the_corners_and_the_last_disc():
                      4.0, np.radians(30.0), 1e-3, depth) is None
 
 
-def test_a_fold_at_an_elements_corner_is_refused_bg249():
-    """A base rounded at 10 mm on 20 mm skins: with 8 mm elements two elements were folded at a corner and right at
-    every Gauss point, and the mesh was returned with no error. Elements as large as the wall are right."""
+def _rounded_base(base, r, skin):
+    """A 30 % section of 1 m chord with a straight base whose two corners are cut by tangent arcs of radius ``r``."""
     x = (1.0 - np.cos(np.linspace(0.0, np.pi, 81))) / 2.0
-    y = 5.0 * 0.3 * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4) + 0.03 * x
+    y = 5.0 * 0.3 * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1036 * x**4) + 0.5 * base * x
     d = np.array([x[-1] - x[-2], y[-1] - y[-2]])
     a = float(np.arctan2(d[0], -d[1]))                       # the angle of the outward normal beside the base
-    d, r = d / np.linalg.norm(d), 0.010
+    d = d / np.linalg.norm(d)
     cut_off = r * np.tan(0.5 * a)                            # the corner is cut by an arc tangent to both its sides
     centre = np.array([x[-1], y[-1]]) - cut_off * d - r * np.array([np.cos(a), np.sin(a)])
     s = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
     th = np.linspace(a, 0.0, 9)
     upper = np.r_[np.c_[x, y][s < s[-1] - cut_off], centre + r * np.c_[np.cos(th), np.sin(th)]]
     shape = Airfoil(np.r_[[[x[-1], 0.0]], upper[::-1], upper[1:] * [1.0, -1.0], [[x[-1], 0.0]]])
-    cut = BladeGeometry([Station(z, 1.0, shape, pitch_axis=0.3) for z in (0.0, 6.0)], "2D-F-LC-0R", 20e-3, 8e-3, 2e-3,
-                        web_positions=(0.18, 0.48), pitch_axis=0.3, trailing_edge="medial").section_at(3.0)
-    assert section_solid_mesh(cut, element_size=0.02, order=2, regions="walls").min_jacobians().min() > 0.0
+    return BladeGeometry([Station(z, 1.0, shape, pitch_axis=0.3) for z in (0.0, 6.0)], "2D-F-LC-0R", skin, 8e-3, 2e-3,
+                         web_positions=(0.18, 0.48), pitch_axis=0.3, trailing_edge="medial").section_at(3.0)
+
+
+def test_a_fold_at_an_elements_corner_is_refused_bg249(monkeypatch):
+    """Without the bend's own columns, 8 mm elements at a base rounded at 10 mm on 20 mm skins fold two elements at
+    a corner only: right at every Gauss point, and once returned with no error."""
+    from implicit_geometry_kernel.mesh.solid import section
+
+    monkeypatch.setattr(section, "tight_bends", lambda loop, turn: [])
     with pytest.raises(ValueError, match="2 elements .* inside out at a corner"):
-        section_solid_mesh(cut, element_size=0.008, order=2, regions="walls")
+        section_solid_mesh(_rounded_base(0.06, 0.010, 20e-3), element_size=0.008, order=2, regions="walls")
+
+
+@pytest.mark.parametrize("base,r,skin", [(0.06, 0.010, 20e-3), (0.06, 0.010, 12e-3), (0.03, 0.004, 4e-3), (0.06, 1e-5, 12e-3)],
+                         ids=["half the skin", "under the skin", "as the skin", "square"])
+def test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249(base, r, skin):
+    """No element folds, and every region has the section's area, with elements coarser and finer than the skin."""
+    cut = _rounded_base(base, r, skin)
+    for h in (0.02, 0.008, 0.004):
+        mesh = section_solid_mesh(cut, element_size=h, order=2, regions="walls")      # holds each region's area itself
+        assert mesh.min_jacobians().min() > 0.0
+
+
+def test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249():
+    """Two straight walls 90 degrees apart joined by an arc of the mid-line: the inner corner is the plain corner's."""
+    from implicit_geometry_kernel.blade import inner_corner
+
+    r, g = 0.004, 0.020                                       # mid-line radius under half the gauge
+    th = np.linspace(0.0, 0.5 * np.pi, 40)
+    arc = np.c_[r * np.sin(th), r * np.cos(th) - r]           # from (0, 0) along x, turning to -y at (r, -r)
+    line = np.vstack([[[-0.1, 0.0], [-0.02, 0.0], [-1e-3, 0.0]], arc, [[r, -r - 1e-3], [r, -r - 0.02], [r, -0.1]]])
+    before, after = line[:23], line[22:]
+    n = np.array([-1.0, -1.0]) / np.sqrt(2.0)
+    corner, back, ahead = inner_corner(before, after, n, g, g)
+    assert np.allclose(corner, [r - 0.5 * g, -0.5 * g], atol=1e-12)
+    assert min(back, ahead) > 0.0
+    assert inner_corner(before, after, n, 0.5 * r, 0.5 * r) is None          # a wall thinner than the bend's radius

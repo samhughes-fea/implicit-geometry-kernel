@@ -48,6 +48,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
+from implicit_geometry_kernel.mesh.solid.bends import TightBend, tight_bends
 from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base_face, wedge_on_base
 from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
 
@@ -637,17 +638,18 @@ def _spline(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> tupl
     return v, d1
 
 
-def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float, faces: Sequence[int] = ()) -> tuple[np.ndarray, list[int]]:
+def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float | np.ndarray, faces: Sequence[int] = ()) -> tuple[np.ndarray, list[int]]:
     """Second derivatives ``(edge, end, 2)`` of the cubic spline through ``(t, y)``, and the points it breaks at.
 
     A spline through points that crowd round a corner beside a long straight edge
     overshoots the edge. An edge the curve would leave by more than ``bow`` is kept
     straight, and the points on either side of it get splines of their own, until no
-    curved edge bows more than that. ``faces`` are edges (0 or -1, the run's ends) that are
+    curved edge bows more than that (``bow`` may be given for each edge). ``faces`` are edges (0 or -1, the run's ends) that are
     straight whatever the curve would do.
     """
     n = len(t)
     m = np.zeros((n - 1, 2, y.shape[1]))
+    bow = np.broadcast_to(np.asarray(bow, float), (n - 1,))
     straight = np.zeros(n - 1, bool)
     straight[list(faces)] = True
     todo = [(int(0 in faces), n - 1 - int(-1 in faces))]
@@ -658,8 +660,8 @@ def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float, faces: Sequence[i
         mm = _spline_second(t[i:j + 1], y[i:j + 1])
         h = np.diff(t[i:j + 1])
         off = np.linalg.norm(mm[:-1] + mm[1:], axis=1) * h * h / 16.0
-        k = int(np.argmax(off))
-        if off[k] <= bow:
+        k = int(np.argmax(off / bow[i:j]))
+        if off[k] <= bow[i + k]:
             m[i:j, 0], m[i:j, 1] = mm[:-1], mm[1:]
             continue
         straight[i + k] = True
@@ -718,17 +720,22 @@ class _Loop:
         # the curve would round off with the corner before it (BG-251)
         bonds = [np.asarray(b.points, float)[:, :2] for b in graph.branches if b.kind == "trailing_edge_bond"]
         bases = [base_edges(self._curve, k, bonds, bow, _CORNER_TURN, _TOL.gap) for k, bow in enumerate(bows)]
-        fits = [_edge_curvatures(t, p, bow, base) for t, p, bow, base in zip(self.tt, self._curve, bows, bases)]
         #: the loop runs along the trailing edge's base: a closure, a pinched skin's end, or the two halves a bond parts it in
         self.on_base = any(bases) or any(r.kind == "trailing_edge_closure" for r in runs)
-        self._m = [m for m, _ in fits]
-        #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
-        self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
-                                for q in ends], float)
         self.tol = _SUM_ROUNDOFF * max(1.0, self.length)
+        self._fit(bows, bases)
         samples = np.vstack([self.at(np.linspace(a, b, 64, endpoint=False))[0] for a, b in zip(self.a0, self.a1)])
         x, y = samples[:, 0], samples[:, 1]
         self.ccw = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) > 0.0
+        #: the run ends in a bend tighter than the wall is thick (BG-249)
+        self.bends: list[TightBend] = []
+        self.bends = tight_bends(self, _CORNER_TURN)
+        if self.bends:
+            # beside a tight bend a run is a crowd of points and a long edge, and the curve's bow over
+            # the edge puts the wall off by two thirds of it: at most the share of an area allowed
+            self._fit([self._bow_by_bends(k, bow) for k, bow in enumerate(bows)], bases)
+            self.bends = []
+            self.bends = tight_bends(self, _CORNER_TURN)
         self._dense_a = np.linspace(0.0, self.length, 4096, endpoint=False)
         self._dense = self.at(self._dense_a)[0]
         self.tol = _COINCIDENT * max(1.0, float(np.abs(samples).max()))
@@ -782,8 +789,35 @@ class _Loop:
         return float(np.arccos(np.clip(T0 @ T1, -1.0, 1.0)))
 
     def corners(self) -> list[float]:
-        """The run ends, and the points inside a run where the mid-line turns sharply."""
-        return [float(a) for a in self.a0] + [float(a) for a in self.breaks if self.turn(a) >= _CORNER_TURN]
+        """The run ends, and the points inside a run where the mid-line turns sharply, outside the tight bends."""
+        return [float(a) for a in self.a0] + [float(a) for a in self.breaks
+                                              if self.turn(a) >= _CORNER_TURN and not self.in_bend(float(a))]
+
+    def in_bend(self, a: float) -> bool:
+        """Whether ``a`` is in a bend tighter than the wall is thick, where its normal does not reach the inner face."""
+        L = self.length
+        return any(-b.back < (a - b.a + 0.5 * L) % L - 0.5 * L < b.ahead for b in self.bends)
+
+    def _bow_by_bends(self, k: int, bow: float) -> float | np.ndarray:
+        """The bow allowed to each edge of run ``k``: less within a wall of a tight bend at one of its ends."""
+        ends = self.a0[[k, (k + 1) % len(self.runs)]]
+        s = (self.a1[k] - self.a0[k]) * self.tt[k]
+        g = float(self.gauge[k])
+        near = [reach for end, reach in zip(ends, (s[:-1], s[-1] - s[1:])) if any(b.a == end for b in self.bends)]
+        return np.where(np.min(near, axis=0) < g, 1.5 * _REGION_AREA * g, bow) if near else bow
+
+    def _fit(self, bows: Sequence[float | np.ndarray], bases: Sequence[Sequence[int]]) -> None:
+        """The runs' curves, none of which leaves an edge of its outline by more than its ``bows``."""
+        fits = [_edge_curvatures(t, p, bow, base) for t, p, bow, base in zip(self.tt, self._curve, bows, bases)]
+        self._m = [m for m, _ in fits]
+        #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
+        self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
+                                for q in ends], float)
+
+    def bend_at(self, a: float) -> TightBend | None:
+        """The tight bend whose run end ``a`` is, if any."""
+        return next((b for b in self.bends if abs((b.a - float(a) + 0.5 * self.length) % self.length - 0.5 * self.length)
+                     <= self.tol), None)
 
     def is_corner(self, a: float) -> bool:
         """True where ``a`` is a run end or a break of a run's curve."""
@@ -803,6 +837,9 @@ class _Loop:
         if side and self.is_corner(a):
             P, T = self.at(a, side)
             return P[0], self.outward(T)[0], 1.0
+        bend = self.bend_at(a)
+        if bend is not None and bend.column is not None:
+            return bend.column
         if self.is_corner(a):
             P, T0 = self.at(a, -1)
             _, T1 = self.at(a, +1)
@@ -2018,6 +2055,8 @@ class _Mesher:
             quadratic element folds over, so outside the middle third the edge is straight.
             """
             def make() -> tuple | None:
+                if d > 0.0 and self.loop.in_bend(a):
+                    return None                 # its normal has crossed the bend's before the inner face
                 p = self.column_point(a, d)
                 e = self.nodes[last] - self.nodes[first]
                 along = float((p - self.nodes[first]) @ e) / max(float(e @ e), _TINY)
@@ -2393,7 +2432,9 @@ class _Mesher:
         L = self.loop.length
         over = [way * ((f.a_inner - f.a + 0.5 * L) % L - 0.5 * L) for f in self._faces
                 if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= self.merge]
-        return max([0.0, *(x for x in over if x > self.merge)])
+        # and none between a tight bend's inner corner and its run end, where the normals cross (BG-249)
+        near = [b.ahead if way > 0 else b.back for b in self.loop.bends if abs((b.a - a + 0.5 * L) % L - 0.5 * L) <= self.merge]
+        return max([0.0, *near, *(x for x in over if x > self.merge)])
 
     def _wedge(self, stations: list[float]) -> tuple[list[float], list[int], list[float], list[bool],
                                                        dict[int, tuple[int, bool]]]:

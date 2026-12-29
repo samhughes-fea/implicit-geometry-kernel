@@ -117,6 +117,18 @@ property of the construction, not of the mesh. It vanishes on a smooth skin
 ($\theta = 0$), where the mitre is the common normal. For a wall 10 mm deep on a
 radius of 1 m turning through 90° it is 50 µm.
 
+Where a mid-line bends smoothly at a run end through a radius less than half the wall's gauge $g$
+from it, or the outline does through a radius less than $g$, the normals of the bend cross
+before they reach the inner face and (R14.2) has nothing to say there. The inner face has a
+corner of its own: the point $\mathbf{C}$ where the offsets of the two runs at $n = -g/2$
+cross. Let $\mathbf{C}$ be at distances $b$ and $f$ along the two mid-lines, measured from the run
+end to the points whose normals pass through it. No column stands between them except the run
+end's own (at a sharp corner of the mid-line the mitre's), which runs from $\mathbf{C}$ to the outer face on the bisector, so its mid point is
+half-way between the two ends and its $c$ is $g$ over their distance (BG-249). The curve of a run beside such a bend may
+leave a straight edge by $e = \tfrac{3}{2}\epsilon_A g$ at most: a bow $e$ moves an area
+$\tfrac{2}{3} e L$ of a strip whose area is $g L$, so its share is within the area check's own
+$\epsilon_A$ (3.4).
+
 At a pinched trailing edge the mitre at $n = g/2$ is the outline's own tip only where both
 skins run to it at their constant offset; where the mid-lines meet at a small angle it lies
 outside the section. The tip node is therefore the outline's own vertex farthest along
@@ -563,12 +575,14 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 |---|---|
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
+| Section 3.2, a bend tighter than the wall | `blade.inner_corner` (the point and the two distances); `mesh.solid.bends.tight_bends` (its columns); the regions' side of it in `blade.solid_regions._end_columns` |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
 | Section 3.4, the slivers and the check of the areas | `mesh.solid.chords.chord_area`; `_Mesher._check_regions` |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
 | Section 3.4, the slivers | equations: a quarter ring of 2 and 5 elements, linear and quadratic, whose area error the slivers give to 1e-6 of itself, and the segment of one arc in closed form; a band that ends short and an edge across a corner give none; numerics: 60 mm linear elements pass the check and a cap 0.4 % short does not | `tests/mesh/test_solid_chords.py` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
+| Section 3.2, a bend tighter than the wall | numerics: a base rounded at 0.5, 0.8 and 1 times the skin's gauge, with elements from five gauges to a third of one: every Jacobian positive and every region's area held; equations: the inner corner of two straight walls joined by an arc is the plain corner's to round-off | `tests/mesh/test_solid_blunt_base.py::test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249`, `test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` |
 | Limit 11 | a needle 40 um high on a 24 mm wall edge that bows 20 um: the edge is made straight, with one `clamp` event; under a triangle of its own height it keeps its bow. A mesh with one element turned over is refused | `test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`, `test_a_mesh_with_an_element_inside_out_is_refused_bg220` |
 | Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
 | Section 3.3, a wedge that ends on a blunt base | `mesh.solid.blunt.base_face` (the corners, $\mathbf{J}$ and $\mathbf{T}$); the wedge in `mesh.solid.blunt.wedge_on_base` and its last columns in `mesh.solid.section._Mesher._tail_columns`, the base's region in `_base_run`; the regions' side of it in `blade.solid_regions._nearer_side` |
@@ -673,10 +687,12 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     triangle that a curved wall edge would turn inside out does not come to that: the edge's
     mid-side node is put on the middle of its chord first, a `clamp` event with the distance
     it moved, so that one edge of the wall is straight where (R14.1) would bow it (BG-220).
-12. **A bend tighter than the wall.** Where a trailing-edge base is rounded with a radius less
-    than the wall's thickness, elements finer than the wall fold at the bend and the mesh is
-    refused, because the normals the columns stand on cross before the inner face (BG-249). Elements as large as the
-    wall is thick have no column in the bend and are right.
+12. **A corner rounded a little, on a thick wall.** Where the outline's corner at a trailing-edge base has a
+    radius of about half the wall's gauge or less, the mid-line has a sharp corner and the column at it is
+    the mitre (R14.2), whose outer end is outside the round corner. The closure and the skins are then
+    off by an area of the order of the square of the radius, which does not fall with the element size.
+    Section 3.4's check allows that on a long base and refuses the mesh where the base is not much longer
+    than the wall is thick (BG-249).
 
 ## 7. Verification
 

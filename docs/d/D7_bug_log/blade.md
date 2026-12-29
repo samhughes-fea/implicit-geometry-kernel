@@ -245,7 +245,7 @@ entries are from a retired repo-root log.
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
-| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
+| [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Fixed (#PRNUM3): a column to the inner corner; a fold is refused since #PRNUM2 |
 | [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
@@ -5892,8 +5892,21 @@ thickness.
 that are inside out at a Gauss point. 0.9.15 to 0.9.17 refuse the section. The regions' areas are off
 by up to 1.2 % for the closure on the folded meshes.
 
-**Status.** Open (#659). The intended fix puts the bend's columns through the point where the inner
-faces of its two sides meet.
+**Fix.** A bend tighter than the wall has one column, from the outline to the point where the inner
+faces of its two sides cross, and none on the normals that cross before it (`blade.inner_corner`,
+`mesh.solid.bends`, R14 Section 3.2). `SectionCut.solid_regions` parts the closure from the skins on the
+same line. The curve through a base's mid-line also bowed off the straight base beside such a bend by up to
+0.5 mm on a 12 mm skin; it is held to 0.23 % of the gauge there. Of the 288 meshes 274 build, none
+folded. The other 14 have 20 mm skins on bases of 30 and 60 mm whose corners are rounded at half the skin's
+thickness or less: the mid-line has a sharp corner there, the mesh fills the round one, and the area
+check refuses it (R14 Limit 12). A square base corner (radius near zero) had the same fold at elements of a
+third of the skin and finer, and meshes now. The corner of a sharp wedge, where the runs turn by
+150 degrees or more, keeps its columns on the medial axis.
+
+**Tests of the fix.** `test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249` (numerics),
+`test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` (equations).
+
+**Status.** Fixed (#PRNUM3, closes #659).
 
 ## BG-272
 

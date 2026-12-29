@@ -17,7 +17,8 @@ silent on which member has the ground where two meet.*
 3. **The web covers the whole width of the cap:** refused with an error where the cap is asked for
    no wider than the web. Before, the cap disappeared from the section with no error. Where the
    cavity has trimmed a wider cap to less than the web (near the tip, or where an aft web's bay
-   closes), the cap has run out: the web takes its place, as before, and a `clamp` event says so.
+   closes), the cap has run out: the web takes its place, as before, and a `clamp` event
+   (`section.assembly.web_on_cap`) names the web and gives the cap's width and area that gave way.
 
 The regions still tile the section (0042).
 
@@ -117,5 +118,13 @@ depth under a cap: a file that asks for whole caps and full-depth webs would be 
   stops as in (R14.11), and the rows under the web become the web's own. A shell column that a
   web's foot crosses along the span is a column of the solid at no station (R14 Section 3.5). Both
   were found by the span mesh's own tests, whose limits have not changed.
+- Of 160 span chunks of the catalogue (40 layouts; root, inboard, mid and tip), 77 build as a
+  layered solid before and after, and none is newly refused. One more builds, the tip of `5C-F`,
+  where the old section put a web's foot on another part of the cap from one station to the next.
+  The solid's volumes move in 33 of the 77, all mid and tip chunks: a cap by +0.3 to +4.3 %, a web
+  by −5.3 to −53 %, the total by at most 16 parts in a million. No chunk uses the `clamp` event.
+  The 53 % is the aft web of `5C` at the tip. It is 21.8 mm high between the skins at z = 10 m and
+  14.8 mm at z = 12 m, and the two caps are 4.8 mm thick each. What it loses is the 9.6 mm that
+  stood inside them, and the caps gain it.
 - Anything stored from a cap's or a web's area or stiffness on one of the 18 layouts has to be
   computed again; see the migration notes.

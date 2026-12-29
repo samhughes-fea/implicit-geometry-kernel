@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-82 modules, 14,773 lines, 374 public names. ↑ [Module map](../D11_module_map.md)
+82 modules, 14,778 lines, 374 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -181,7 +181,7 @@ Web anchor geometry helpers for MultiCellSection. Module, 401 lines, [source](..
 
 ## `implicit_geometry_kernel.section.assembly.web_on_cap`
 
-Which member has the ground where a web meets a spar cap (R5.7, decision 0060). Module, 124 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_on_cap.py).
+Which member has the ground where a web meets a spar cap (R5.7, decision 0060). Module, 129 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_on_cap.py).
 
 | Name | Kind | Summary |
 |---|---|---|

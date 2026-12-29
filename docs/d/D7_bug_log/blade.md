@@ -264,6 +264,7 @@ entries are from a retired repo-root log.
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
+| [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6384,3 +6385,37 @@ cap, and no test read the order of the loop's runs.
 cut of the skin is judged against the length of the side.
 
 **Status.** Open (#727).
+
+## BG-313
+
+**Symptom.** `section_at` stopped with `ValueError: a bond point is not a vertex of its strip` at a few cuts of a
+blade, and so did any table or mesh with a row there (#729).
+
+**Effect.** An error, no wrong number. It needs a cap that ends within a millionth of the skin half-ring's length of a
+web's foot, about a micrometre at a chord of 1 m, so few cuts of a blade meet it.
+
+**Affected versions.** `main` since cf8ae9af (#719). No release.
+
+**Reproduction.** Layout `1B-F-LC-0R` on a NACA 0024 of 1 m chord, skin 4 mm, cap 8 mm, pitch axis 0.3, the web at
+0.3498156014 of the chord: `section_at` anywhere.
+
+**Root cause.** The fix of BG-231 leaves out a skin vertex that close to a cut. The end of a cap is a vertex of the
+skin of its own, and the cap's bond names that vertex by its coordinates. Where the cap ends a hair short of a web's
+foot the vertex was left out and the bond still named it.
+
+**Fix.** The end of the bond moves onto the cut with its vertex (`_ending_at_the_cuts` in
+`section/midlines/skin_split_footprints.py`). The cap's own points do not move.
+
+**Why the tests missed it.** The test of BG-231 for a cap's end reads the skin's arcs and not the bond. The
+comparison before that change was merged cut two blades at 60 places each with one reading of the caps, and none
+had a cap ending that close to a web.
+
+**The same fault elsewhere.** Not found. A bond is the only record that names skin vertices when the skin is cut at the caps' ends:
+the cut at the webs' feet comes before the bonds are made, the webs' feet are the cuts themselves, and the cells are
+polygons of their own.
+
+**Check that now catches it.**
+`tests/section/test_web_foot_skin_vertex.py::test_a_cap_that_ends_a_hair_from_a_webs_foot_stays_bonded_to_the_skin_bg313`
+(numerics: the cap's end on the skin against the web's foot, to 20 nm, the round-off of placing the web).
+
+**Status.** Fixed (#733, closes #729).

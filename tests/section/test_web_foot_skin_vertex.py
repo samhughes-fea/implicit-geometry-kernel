@@ -78,3 +78,34 @@ def test_a_caps_end_beside_a_vertex_takes_its_place_bg231(offset):
     # the cut itself has not moved to the vertex
     assert min(abs(a[0, 0] - (0.3 + offset)) for a in arcs) < 1e-12
     assert split(0.3 + 1e-5)[1] == pytest.approx(1e-5, rel=1e-6)
+
+
+@pytest.mark.parametrize("past", [1e-8, 1e-7, 5e-7, 9e-7, 3e-6, -5e-7])
+def test_a_cap_that_ends_a_hair_from_a_webs_foot_stays_bonded_to_the_skin_bg313(past):
+    """The skin vertex at the cap's end gives way to the cut at the web's foot, and the cap's
+    bond with it: the cut raised "a bond point is not a vertex of its strip". A numerics check."""
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+
+    stations = [Station(z, 1.0, Airfoil.naca4("0024"), pitch_axis=0.3) for z in (0.0, 2.0)]
+
+    def cut(web):
+        blade = BladeGeometry(stations, "1B-F-LC-0R", 0.004, spar_cap_thickness=0.008, shear_web_thickness=0.004,
+                              pitch_axis=0.3, trailing_edge="pinch", web_positions=(web,))
+        return blade.section_at(1.0)
+
+    def suction_feet(section):
+        cap = next(w for w in section.walls_of("cap") if w.side == "suction")
+        skin = {w.label: w.points[:, :2] for w in section.walls_of("skin")}
+        return np.vstack([skin[host][on_skin] for host, (_on_cap, on_skin) in cap.bonds.items()])
+
+    # the cap's aft end on the skin does not depend on the web, which stands plumb here
+    end = suction_feet(cut(0.42))[:, 0].max()
+    foot = max(cut(0.42).walls_of("web")[0].points[[0, -1], :2], key=lambda p: p[1])
+    section = cut(0.42 + end - foot[0] + past)
+    foot = max(section.walls_of("web")[0].points[[0, -1], :2], key=lambda p: p[1])
+    feet = suction_feet(section)
+    # to the solve tolerance of the skin's half loop, about one chord long
+    assert np.linalg.norm(feet - foot, axis=1).min() == pytest.approx(3e-6 if past == 3e-6 else 0.0, abs=2e-8)
+    shortest = min(np.linalg.norm(np.diff(w.points[:, :2], axis=0), axis=1).min() for w in section.walls)
+    assert shortest > (2.9e-6 if past == 3e-6 else 1e-4)
+    assert section.shell_graph().loop and section.mid_surface().segments

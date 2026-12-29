@@ -5456,7 +5456,13 @@ root row's.
 
 **Fix.** `partition_shares` measures every skin element of a bay whose two rows do not have the same
 partitions at eight levels of the bay, on the layout it stands on (R9 Section 3.23). The gallery bay carries its caps within 2 %.
-Test: `tests/mesh/test_shell_share_levels.py`.
+Where the pieces of a cap join inside the bay, a layer on part of the cap is taken at its covered share
+of the whole cap (R9 Section 3.25). On `2C-F-PA-0R` a layer on the first quarter of the cap covers
+0.241, 0.248 and 0.251 of the section's cap area in that bay at `h` = 0.4, 0.2 and 0.1 m.
+Tests: `tests/mesh/test_shell_share_levels.py` and
+`tests/blade/test_host_pieces.py::test_a_layer_on_part_of_the_cap_covers_that_part_of_the_section`.
+The second counted only the elements named after the pieces before, which do not hold the whole cap in
+such a bay; it now counts every element against cuts of the bay, with the same tolerance.
 
 **Status.** Fixed (#662, closes #628).
 

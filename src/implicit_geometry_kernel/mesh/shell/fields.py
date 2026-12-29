@@ -813,6 +813,19 @@ def _node_t_in_bay(geo, cache: dict, part: str, xyz: np.ndarray, z_inside: float
     return _node_t_on(geo, cache, part, np.array([xyz[0], xyz[1], inside]))
 
 
+def _t_where_whole(bays, bay: int, region: str, xyz: np.ndarray) -> float:
+    """A node's ``t`` on ``region`` where its own row has the region in pieces, or ``nan``.
+
+    It is read on the level of the bay nearest the node's row that has the region whole: a region laid
+    anew where its pieces join need not begin where the first piece did (BG-240).
+    """
+    for z in sorted(bays.levels(bay), key=lambda level: abs(level - float(xyz[2]))):
+        run = bays.cut(z)[2].get(region)
+        if run is not None:
+            return float(_project_t(np.asarray(run.points, float), xyz[:2]))
+    return float("nan")
+
+
 def _mesh_stations(mesh) -> tuple[float, ...]:
     """The mesh's span stations, or its distinct node ``z`` if it records none."""
     if getattr(mesh, "stations", ()):
@@ -1097,6 +1110,8 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
     and ``z`` are :func:`element_tz`'s; a centroid off the mid-surface takes its nodes' mean
     ``t`` in place.
     """
+    from implicit_geometry_kernel.mesh.shell.partition_shares import _Bays
+
     order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
     by_host: dict = {}
     for k in order:
@@ -1108,6 +1123,8 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
     rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
     reach = _row_reach(mesh)
     shared = tuple(getattr(mesh, "partition_shares", ()) or ())
+    bays = _Bays(mesh, geo)
+    in_bay = tuple(getattr(mesh, "bay", ()))
     for i, part in enumerate(mesh.partition):
         # An element beside a strip too narrow for elements of its own covers the strip,
         # and takes the layers of the strip's partition at the strip's share of it (R9.42).
@@ -1138,6 +1155,15 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                 continue
             nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
             ok = np.isfinite(nt)
+            # Where the region is in pieces on one of the element's rows and whole further along its
+            # bay, the bay has no mesh line at the layer's edge either (BG-240).
+            merged = False
+            bay = int(in_bay[i]) if len(in_bay) == len(mesh.elements) else -1
+            if name != part and region_of(name) == name and not ok.all() and 0 <= bay < bays.stations.size - 1:
+                for off in np.flatnonzero(~ok):
+                    nt[off] = _t_where_whole(bays, bay, name, nodes[conn[off]])
+                merged = bool(np.isfinite(nt[~ok]).any())
+                ok = np.isfinite(nt)
             if name == part:
                 if not np.isfinite(t[i]):
                     if not ok.any():
@@ -1162,10 +1188,11 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                 if along is not None:
                     ze = float(min(max(ze, e.z_range[0]), e.z_range[1]))
                     on_span = 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
-                # A region's layer has no mesh line on a piece, so it is taken at its covered share.
-                if region or span or (e.name in moved and len(e_nt) >= 2):
+                # A region's layer has no mesh line on a piece, so it is taken at its covered share;
+                # nor on a piece's element where, further along its bay, the region is whole (BG-240).
+                if region or span or merged or (e.name in moved and len(e_nt) >= 2):
                     share = _covered_share(e, e_nt, nz_ok, ze) if len(e_nt) >= 2 else float(e.contains(t_on, ze))
-                    if region or not span:
+                    if region or merged or not span:
                         share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 else:
                     share = 1.0 if bool(e.contains(t_on, ze)) else 0.0

@@ -1387,7 +1387,11 @@ the layer at the covered share (R9.38). A layer given on a piece itself stands
 for that layer there: the region's extent of the same layer key is not added to it. A fibre
 rule that needs only the place's own frame (a direction) is read on a piece as anywhere; one
 that follows paths on its host (geodesic tows) is refused where the layer reaches a piece,
-because a path is not carried from one piece to the next. The
+because a path is not carried from one piece to the next. In a bay where the pieces join and
+the region is whole again (Section 3.23), an element covers the whole region at its share, and
+the layer at the covered share (R9.38). The place on the whole region of a node on a row that has the
+pieces is read on the bay's nearest level that has the region whole: a cap laid anew where its
+pieces join need not begin where the first piece did, so (R9.43) at the row is not that place. The
 section's layer report (`layer_assignment`, `point_layers`) reads the same map, for
 a layer hosted on a skin's region; a cut does not split a cap (BG-239).
 

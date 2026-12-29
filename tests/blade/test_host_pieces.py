@@ -8,6 +8,7 @@ import pytest
 
 from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.blade.hosts import extents_on, piece_map, region_of
+from implicit_geometry_kernel.blade.loft.parallel_cuts import shell_graph_at
 from implicit_geometry_kernel.mesh import shell_mesh
 from implicit_geometry_kernel.mesh.shell.fields import assign_layer_extents
 from implicit_geometry_kernel.structure import AlongDirection, GeodesicFrom, LayerExtent
@@ -52,6 +53,12 @@ def _area(mesh, i):
     return 0.5 * float(np.linalg.norm(np.cross(c[2] - c[0], c[-1] - c[1])))
 
 
+def _width(geo, z):
+    """The cap's arc length in the section at ``z``, over its pieces or whole."""
+    runs = [np.asarray(r.points, float)[:, :2] for r in shell_graph_at(geo, z).loop if region_of(r.name) == CAP]
+    return sum(float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1))) for p in runs)
+
+
 def test_a_layer_on_the_cap_reaches_every_element_of_the_caps_pieces(split_cap):
     geo, mesh, pieces = split_cap
     got = assign_layer_extents(mesh, geo, [LayerExtent("ply", CAP, (0.0, 1.0), 0.002)])
@@ -65,13 +72,21 @@ def test_a_layer_on_the_cap_reaches_every_element_of_the_caps_pieces(split_cap):
 
 
 @pytest.mark.parametrize("window", [(0.0, 0.25), (0.25, 0.75)])
-def test_a_layer_on_part_of_the_cap_covers_that_part_of_the_pieces(split_cap, window):
+def test_a_layer_on_part_of_the_cap_covers_that_part_of_the_section(split_cap, window):
+    """The cap's pieces join inside a bay, so the cap there is on more elements than the pieces' own (BG-240).
+
+    The layer's area over every element of the bay is held against the cap's own area, from 65 cuts of
+    the bay: a numerics check. The tolerance is for the cap's taper across one 0.4 m bay, since a share
+    is of an element's (t, z) area and the areas here are in metres.
+    """
     geo, mesh, pieces = split_cap
     got = assign_layer_extents(mesh, geo, [LayerExtent("ply", CAP, window, 0.002)])
-    whole = sum(_area(mesh, i) for i in pieces)
-    covered = sum(_area(mesh, i) * got.layer_shares[i][0] for i in pieces if got.layers[i])
-    # The share is of each element's (t, z) area, the areas here are in metres: they agree to the cap's taper.
-    assert covered / whole == pytest.approx(window[1] - window[0], abs=0.03)  # R9.25
+    for bay in sorted({mesh.bay[i] for i in pieces}):
+        covered = sum(_area(mesh, i) * got.layer_shares[i][0] for i in range(len(mesh.elements))
+                      if mesh.bay[i] == bay and got.layers[i])
+        z = np.linspace(mesh.stations[bay] + 1e-6, mesh.stations[bay + 1] - 1e-6, 65)
+        section = np.trapezoid([_width(geo, float(q)) for q in z], z)
+        assert covered / section == pytest.approx(window[1] - window[0], abs=0.03)  # R9.25
 
 
 def test_a_direction_rule_on_the_cap_gives_its_pieces_the_angle_it_gives_them_hosted_on_the_piece(split_cap):

@@ -15,6 +15,7 @@ import ctypes
 import ctypes.util
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -176,12 +177,29 @@ def _bind(lib) -> None:
     lib.GEOSisValid_r.restype = ctypes.c_char
     lib.GEOSDistance_r.argtypes = [p, p, p, ctypes.POINTER(ctypes.c_double)]
     lib.GEOSDistance_r.restype = ctypes.c_int
+    lib.GEOSGeomTypeId_r.argtypes = [p, p]
+    lib.GEOSGeomTypeId_r.restype = ctypes.c_int
+    for end in ("XMin", "XMax", "YMin", "YMax"):
+        bound = getattr(lib, f"GEOSGeom_get{end}_r")
+        bound.argtypes = [p, p, ctypes.POINTER(ctypes.c_double)]
+        bound.restype = ctypes.c_int
+    lib.GEOSPrepare_r.argtypes = [p, p]
+    lib.GEOSPrepare_r.restype = p
+    lib.GEOSPreparedGeom_destroy_r.argtypes = [p, p]
+    lib.GEOSPreparedCovers_r.argtypes = [p, p, p]
+    lib.GEOSPreparedCovers_r.restype = ctypes.c_char
+    lib.GEOSMaximumInscribedCircle_r.argtypes = [p, p, ctypes.c_double]
+    lib.GEOSMaximumInscribedCircle_r.restype = p
+    lib.GEOSGeomGetStartPoint_r.argtypes = [p, p]
+    lib.GEOSGeomGetStartPoint_r.restype = p
     lib.GEOSPointOnSurface_r.argtypes = [p, p]
     lib.GEOSPointOnSurface_r.restype = p
     lib.GEOSGetNumGeometries_r.argtypes = [p, p]
     lib.GEOSGetNumGeometries_r.restype = ctypes.c_int
     lib.GEOSGetGeometryN_r.argtypes = [p, p, ctypes.c_int]
     lib.GEOSGetGeometryN_r.restype = p
+    lib.GEOSBoundary_r.argtypes = [p, p]
+    lib.GEOSBoundary_r.restype = p
     lib.GEOSCovers_r.argtypes = [p, p, p]
     lib.GEOSCovers_r.restype = ctypes.c_char
     for name in ("GEOSArea_r", "GEOSLength_r"):
@@ -352,6 +370,8 @@ OVERLAY_AREA_RTOL: float = DEFAULT_TOLERANCES.coincident
 #: first operand's boundary length: far above round-off in the coordinates (1e-16 of them)
 #: and far below the coincidence tolerance (1e-9).
 OVERLAY_REDO_GRID: float = 1.0e-12
+#: A polygon no wider than this part of its largest coordinate is round-off (256 units in the last place).
+_ROUND_OFF_WIDTH = 256.0 * sys.float_info.epsilon
 _PAIR = {"GEOSDifference_r": "GEOSIntersection_r", "GEOSIntersection_r": "GEOSDifference_r"}
 
 
@@ -368,6 +388,42 @@ def _overlay(h, op_name: str, ga, gb, grid: float):
     return getattr(_GEOS_C, op_name)(h, ga, gb)
 
 
+def _tested_area(h, part, floor: float) -> float:
+    """The area of ``part``, or 0 where it is ``floor`` or less or the part is no wider than round-off.
+
+    A part whose width is a few units in the last place of its own coordinates has no point
+    that is inside it for certain, and no test of one means anything.
+    """
+    area = _measure(h, part, "GEOSArea_r")
+    if area <= floor:
+        return 0.0
+    size = max(abs(_measure(h, part, f"GEOSGeom_get{end}_r")) for end in ("XMin", "XMax", "YMin", "YMax"))
+    return area if 2.0 * area > _ROUND_OFF_WIDTH * size * _measure(h, part, "GEOSLength_r") else 0.0
+
+
+def _inner_point(h, part, holds: Callable[[Any], bool]) -> bool:
+    """True where ``holds`` is true of a point inside ``part``.
+
+    The point is GEOS's point on the surface, which can lie on the part's own edge to
+    round-off, where covering says nothing. A true answer is therefore asked again of the
+    centre of the part's largest circle, which is as far inside as a point can be.
+    """
+    point = _GEOS_C.GEOSPointOnSurface_r(h, part)
+    try:
+        if point and not holds(point):
+            return False
+    finally:
+        _destroy(h, point)
+    half = _measure(h, part, "GEOSArea_r") / _measure(h, part, "GEOSLength_r")
+    circle = _GEOS_C.GEOSMaximumInscribedCircle_r(h, part, half / 8.0)
+    centre = _GEOS_C.GEOSGeomGetStartPoint_r(h, circle) if circle else None
+    try:
+        return not centre or holds(centre)
+    finally:
+        _destroy(h, centre)
+        _destroy(h, circle)
+
+
 def _misplaced(h, result, ga, gb, in_b: bool, floor: float) -> float:
     """Area of the parts of ``result`` whose inner point is not where the overlay says.
 
@@ -379,30 +435,61 @@ def _misplaced(h, result, ga, gb, in_b: bool, floor: float) -> float:
     wrong = 0.0
     for k in range(max(_GEOS_C.GEOSGetNumGeometries_r(h, result), 0) if result else 0):
         part = _GEOS_C.GEOSGetGeometryN_r(h, result, k)  # owned by ``result``
-        area = _measure(h, part, "GEOSArea_r")
-        if area <= floor:
+        area = _tested_area(h, part, floor)
+        if not area:
             continue
-        point = _GEOS_C.GEOSPointOnSurface_r(h, part)
-        try:
-            if not point or _GEOS_C.GEOSCovers_r(h, ga, point) != b"\x01" \
-                    or (_GEOS_C.GEOSCovers_r(h, gb, point) == b"\x01") != in_b:
-                wrong += area
-        finally:
-            _destroy(h, point)
+        if _inner_point(h, part, lambda q: _GEOS_C.GEOSCovers_r(h, ga, q) != b"\x01"
+                        or (_GEOS_C.GEOSCovers_r(h, gb, q) == b"\x01") != in_b):
+            wrong += area
+    return wrong
+
+
+def _well_inside(h, geom, point) -> bool:
+    """True where ``geom`` covers ``point`` and its edge is further off than round-off."""
+    if _GEOS_C.GEOSCovers_r(h, geom, point) != b"\x01":
+        return False
+    edge = _GEOS_C.GEOSBoundary_r(h, geom)
+    gap = ctypes.c_double()
+    try:
+        size = max(abs(_measure(h, geom, f"GEOSGeom_get{end}_r")) for end in ("XMin", "XMax", "YMin", "YMax"))
+        return bool(_GEOS_C.GEOSDistance_r(h, edge, point, ctypes.byref(gap))) and gap.value > _ROUND_OFF_WIDTH * size
+    finally:
+        _destroy(h, edge)
+
+
+def _left_out(h, common, ga, gb, floor: float) -> float:
+    """Area of the parts of the second operand whose inner point is in the first and not in ``common``.
+
+    ``common`` is the intersection. Where the intersection leaves such a part out and the
+    difference keeps it, the areas add up, and an inner point of the difference need not
+    lie in the part (BG-261). A point on the first operand's own edge says nothing: a web
+    whose centre stands on a cap's face is in the intersection to round-off only.
+    """
+    wrong = 0.0
+    for k in range(max(_GEOS_C.GEOSGetNumGeometries_r(h, gb), 0)):
+        part = _GEOS_C.GEOSGetGeometryN_r(h, gb, k)  # owned by ``gb``
+        area = _tested_area(h, part, floor)
+        if not area:
+            continue
+        if _inner_point(h, part, lambda q: (not common or _GEOS_C.GEOSCovers_r(h, common, q) != b"\x01")
+                        and _well_inside(h, ga, q)):
+            wrong += area
     return wrong
 
 
 def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
-    """One overlay, checked in two ways and redone on a fine grid if a check fails.
+    """One overlay, checked in three ways and redone on a fine grid if a check fails.
 
     GEOS can return a valid, wrong result for two polygons that touch along an edge, with
     no error (BG-225): 3.12.1 gives an empty difference for one pair, and 3.12.1 and
     3.14.1 alike give the whole first operand as the intersection of another pair that
-    shares one edge and nothing else. Two checks stand on every overlay. The difference
+    shares one edge and nothing else. Three checks stand on every overlay. The difference
     and the intersection of the same operands must add up to the first operand's area
     (:data:`OVERLAY_AREA_RTOL`). And an inner point of every part of the intersection
     must lie in both operands, and of every part of the difference in the first alone,
-    which catches a difference and an intersection that are wrong together. Where a check
+    which catches a difference and an intersection that are wrong together. An inner point of
+    every part of the second operand that lies in the first must lie in the intersection,
+    which catches a piece that both leave out (BG-261). Where a check
     fails, both overlays are redone with snap rounding on a grid of
     :data:`OVERLAY_REDO_GRID` times the first operand's boundary length, the redo is
     recorded as a ``clamp`` event, and a result that still fails raises.
@@ -423,7 +510,8 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
         gap = abs(_measure(h, out, "GEOSArea_r") + _measure(h, other, "GEOSArea_r") - whole)
         if gap > slack:
             return gap
-        return _misplaced(h, out, ga, gb, cut, slack) + _misplaced(h, other, ga, gb, not cut, slack)
+        return (_misplaced(h, out, ga, gb, cut, slack) + _misplaced(h, other, ga, gb, not cut, slack)
+                + _left_out(h, out if cut else other, ga, gb, slack))
 
     try:
         out = run(op_name, _GRID)
@@ -450,8 +538,8 @@ def _binary(op_name: str, a: bytes, b: bytes) -> bytes:
 def _overlay_redone(op_name: str, gap: float, grid: float) -> None:
     from implicit_geometry_kernel.provenance import emit_event
 
-    emit_event("clamp", "geos.lib", "overlay redone on a precision grid: its difference and intersection "
-               "misplaced part of the first operand", operation=op_name.replace("GEOS", "").replace("_r", "").lower(),
+    emit_event("clamp", "geos.lib", "overlay redone on a precision grid: it left out or misplaced "
+               "part of its operands", operation=op_name.replace("GEOS", "").replace("_r", "").lower(),
                area_missed_m2=gap, grid_m=grid, geos=geos_version())
 
 
@@ -482,9 +570,47 @@ def difference(a: bytes, b: bytes) -> bytes:
 
 
 def _union(h, geom):
-    if _GRID > 0.0:
-        return _GEOS_C.GEOSUnaryUnionPrec_r(h, geom, _GRID)
-    return _GEOS_C.GEOSUnaryUnion_r(h, geom)
+    """The union, tested at an inner point of every polygon of ``geom`` and redone on a fine grid if one is outside.
+
+    GEOS 3.14.1 leaves a whole polygon out of the union of twelve that share edges, with no
+    error (BG-261).
+    """
+    out = _GEOS_C.GEOSUnaryUnionPrec_r(h, geom, _GRID) if _GRID > 0.0 else _GEOS_C.GEOSUnaryUnion_r(h, geom)
+    gap = _uncovered(h, out, geom)
+    if gap > 0.0:
+        grid = max(_GRID, OVERLAY_REDO_GRID * _measure(h, geom, "GEOSLength_r"))
+        _destroy(h, out)
+        out = _GEOS_C.GEOSUnaryUnionPrec_r(h, geom, grid)
+        again = _uncovered(h, out, geom)
+        if again > 0.0:
+            _destroy(h, out)
+            raise RuntimeError(f"GEOS {geos_version()} returned a union that leaves out {again:.3e} m2 of its "
+                               f"polygons, also on a precision grid of {grid:.1e} m (BG-261)")
+        _overlay_redone("union", gap, grid)
+    return out
+
+
+def _uncovered(h, out, geom) -> float:
+    """Area of the polygons of ``geom`` whose inner point the union ``out`` does not hold."""
+    if not out:
+        return 0.0
+    floor = OVERLAY_AREA_RTOL * _measure(h, geom, "GEOSArea_r")
+    prepared = _GEOS_C.GEOSPrepare_r(h, out)
+
+    def left_out(g) -> float:
+        if _GEOS_C.GEOSGeomTypeId_r(h, g) > 3:  # a collection: its members are owned by it
+            return sum(left_out(_GEOS_C.GEOSGetGeometryN_r(h, g, k))
+                       for k in range(_GEOS_C.GEOSGetNumGeometries_r(h, g)))
+        area = _tested_area(h, g, floor)
+        if not area:
+            return 0.0
+        return area if _inner_point(h, g, lambda q: _GEOS_C.GEOSPreparedCovers_r(h, prepared, q) != b"\x01") else 0.0
+
+    try:
+        return left_out(geom)
+    finally:
+        if prepared:
+            _GEOS_C.GEOSPreparedGeom_destroy_r(h, prepared)
 
 
 def unary_union(wkbs: bytes | list[bytes]) -> bytes:

@@ -246,6 +246,8 @@ entries are from a retired repo-root log.
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
+| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
+
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
 web-vs-cap, IEA 10 keep-set and TE-oml). Freeze rules in the next section.
@@ -1100,7 +1102,6 @@ and holds that fraction. The cap edge, still placed on the live section, then
 passes the frozen web anchor. The anchors now use the same arc placement as the
 webs, so at 113.3 m the cap stays forward of the forward web and aft of the aft
 web. **Fixed.**
-
 
 ## BG-038
 
@@ -2022,7 +2023,6 @@ Workaround: None. Figures show the artifact but underlying geometry is usable fo
 
 The current `te_blunt_eps` threshold and hysteresis logic was tuned for reference blades and fails in the cylindrical -> airfoil transition zone. A robust solution must handle both cases.
 
-
 ## BG-083
 
 **Symptom.** Spar caps in reference blades (windIO files) often have thickness that varies both along the span $z$ (tapered caps) and along the contour $s$ (thicker in the middle, thinner at edges). The current `windio_layer_extents()` reader only supports thickness that varies with $z$ via `SpanLaw`, not the full $(t, z)$ variation that `ThicknessField` supports. On IEA 15 MW, IEA 22 MW and NREL 5 MW, the spar cap thickness is given as a table over both nondimensional arc position and span, but the reader collapses this to $z$-only variation.
@@ -2052,7 +2052,6 @@ Workaround: None. Current figures and analysis use $z$-only thickness, which und
 4. **Bi-directional** - $h(t, z)$ via `ThicknessField` (spar caps, some core inserts)
 
 The kernel's `ThicknessField` ABC supports all four; the windIO reader currently only implements 1 and 2.
-
 
 ## BG-084
 
@@ -2119,7 +2118,6 @@ Workaround: None. Current triangular mesh is valid but suboptimal for shell elem
 
 Current sub-partition representation (`SubPartition`) captures the geometry but the mesher lacks a transition-band-specific strategy.
 
-
 ## BG-085
 
 **Symptom.** Web-skin junctions are modelled as sharp kinks with no bond flange, fillet or adhesive representation. The `foot_sub_partitions()` function (decision 0016, L5 complete) can build sub-partitions for bond flanges, wedges and web feet, but these are **not integrated into the default section build** - callers must manually invoke `foot_sub_partitions()` and pass the result to the mesher. On IEA 15 MW and IEA 22 MW, the web foot appears as a sharp junction between web and skin panels with no distinct constitutive region for the bonded joint.
@@ -2168,7 +2166,6 @@ Workaround: Callers must manually invoke `foot_sub_partitions()` and pass bands 
 
 **Design note.** The sub-partition machinery correctly separates **geometry** (where the band lies) from **constitution** (what material it is). The gap is that geometry is built but constitution is deferred to downstream tools. This is correct per decision 0001 (geometry only) but should be documented as a consumer adapter gap.
 
-
 ---
 
 ## Known geometry gaps (not logged as bugs)
@@ -2207,7 +2204,6 @@ The kernel's "sharp" TE should be treated as a **limiting case** of truncated TE
 
 This moves TE handling from **classification** (what type is this?) to **enforcement** (all TEs must be manufacturable). The `te_blunt` logic then only distinguishes blunt vs. truncated.
 
-
 ## BG-086
 
 **Title.** Internal structure rotation: reference vs parametric blades.
@@ -2239,7 +2235,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 3. For parametric blades: apply twist-based rotation to structure positions
 4. Verify with cross-section figures that webs are correctly aligned
 
-
 ## BG-087
 
 **Title.** Cross-section frame misalignment.
@@ -2265,7 +2260,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 2. Ensure all components use consistent frame
 3. Add frame annotation to cross-section figures for debugging
 
-
 ## BG-088
 
 **Title.** Web twisting without core.
@@ -2284,7 +2278,6 @@ These are explicit arc positions, not parametric rules. Cross-section figures sh
 1. Audit core and web generation code paths
 2. Ensure both use same twist transformation
 3. Verify with cross-section figures
-
 
 ## BG-089
 
@@ -3110,7 +3103,6 @@ the angle between them.
 through the skin (as a run end's column runs along the mitre), or the web's row line
 end on a foot of its own beside the junction. Found while joining web sub-layers that
 stop along the span; example blade/36 shows the line and R14 lists it under Limits.
-
 
 **Status.** Open.
 
@@ -4376,8 +4368,6 @@ mid-bay `t/c` against their `rthick`.
 
 **Status.** Fixed (closes #573).
 
-
-
 ## BG-181
 
 **Symptom.** A blade read from a windIO file without `cap_id` had one spar-cap gauge that
@@ -4441,7 +4431,6 @@ cap where their file has none.
 
 **Status.** Fixed (closes #577).
 
-
 ## BG-183
 
 **Symptom.** Where a windIO file gives a spar cap on one side only, the section has a cap
@@ -4462,7 +4451,6 @@ region graph and both meshers.
 `xfail(strict=True)`.
 
 **Status.** Open (#582).
-
 
 ## BG-213
 
@@ -5645,6 +5633,14 @@ is not straight there.**
 
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
 
+**Why the tests missed it.** The bonded sections in the tests had straight sides at the trailing edge,
+and the area check allows a thin region three wall elements.
+
+**The same fault elsewhere.** A pinched edge ended on the outline's tip already. The layered solid
+closes its own way and is not changed.
+
+**Caught now by** the test below, against the section's own regions (numerics).
+
 **Affects.** 0.9.19 and earlier: the bond's area, so the section's stiffness and mass, by up to a fifth
 of the bond.
 
@@ -5676,11 +5672,23 @@ the closure stays a wall of its own. An element beside the base that spans a sho
 takes the name of the region that holds its middle; it took the run of its middle station, which
 put up to 16 mm2 of a skin under the closure's name with the walls' sum right.
 Of 112 sections 24 to 50 % thick with a base 1 to 2 skins high, bonded and pinched, 103 matched
-the section before (B) and 110 do after it. The other two, 50 % thick with a base 1.1 and 1.2
-skins high, are up to 3.3 mm2 off a region, as before (R14 Limit 9).
+the section before (B) and 110 do after it. (C) The other two, 50 % thick with a base 1.1 and
+1.2 skins high, were up to 3.3 mm2 off a region: a skin there ends with the base's mid-line, or
+half of it under a bond, and the loop's curve rounded off the corner before that short edge.
+`mesh.solid.blunt.base_edges` finds such an edge, and the curve breaks at its corner. The last disc on the base was also read
+10 % too wide where a side stands more than 30 degrees off the base's normal, because a side's edge
+near the disc's start was taken for the base's own. All 112 match.
 
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`
 and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
+
+**Why the tests missed it.** The trial sections were 12 to 24 % thick, and the area check allows a
+trailing skin three wall elements, more than the 12 mm2 that was missing.
+
+**The same fault elsewhere.** The layered solid, and any mesh with prescribed columns, still closes a
+pinched base onto one corner (R14 Limit 9).
+
+**Caught now by** the tests below, against the section's own regions (numerics).
 
 **Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
 
@@ -5873,3 +5881,41 @@ its window where the live feet and the absent webs together make the graph's web
 **Test.** `tests/blade/test_windio_web_span_windows.py`.
 
 **Status.** Fixed (#685, closes #683).
+
+## BG-261
+
+**Symptom.** `SectionCut.solid_regions` refused a thin section with "the section's solid regions
+overlap": a trailing-edge skin and the spar cap across the hollow shared 4.2 mm2. The long fuzzer
+drew the blade (`3D-F-PA-10R`, 4 mm skins, a web in the tail of a 0.52 m chord), on GEOS 3.14.1.
+
+**Root cause.** A GEOS overlay that is wrong with no error. The piece both walls held was to be taken
+off the skin. GEOS's difference gave the skin back whole, and its intersection of the same operands
+was empty. The two checks of BG-225 passed: the areas add up, and the one inner point tested in the
+difference is not in the piece left out.
+
+**Fix.** `geos.lib` also tests an inner point of each part of the second operand: where it lies in
+the first, it must lie in the intersection. An overlay that fails is redone on the fine grid, as
+before. A union has an inner point of each of its polygons tested too, and is redone the same way.
+Where the inner point GEOS gives lies on the part's own edge, to round-off, the centre of the part's
+largest circle is asked as well, and a part no wider than the round-off of its coordinates is not
+tested, so that a right overlay is not refused. A point of the second operand counts as in the
+first only where it is further from the first's edge than round-off: the centre of a short web can
+stand on a cap's face. The tests cost no measurable time.
+
+**Why the tests missed it.** The long fuzzers run after a merge, not on a pull request. The change of
+BG-246 to which material a wall keeps across a narrow hollow first made this overlay.
+
+**The same fault elsewhere.** Every difference and intersection of the kernel goes through this one
+function. A union had no check, and had the fault: of 400 sections at random stations of the example
+blade in the 40 layouts, one (`5A-F-LC-0R`) was refused because the union of its walls left a whole
+trailing skin out (396 mm2), and the trailing-edge bond took part of it.
+
+**Caught now by** `tests/geos/test_checked_overlay.py::test_a_difference_and_an_intersection_that_miss_the_same_piece_are_redone_bg261`
+(numerics), `::test_the_regions_of_a_thin_section_with_a_web_in_its_tail_do_not_overlap_bg261`
+(numerics), `::test_a_wall_the_union_leaves_out_is_put_back_bg261` (numerics) and
+`::test_a_point_on_a_pieces_own_edge_does_not_refuse_a_right_overlay_bg261` (numerics).
+
+**Affects.** The overlay: main after #643, no release. The union: 0.9.19, and earlier releases by the
+same code. The section was refused; no result was wrong.
+
+**Status.** Fixed (#PRNUM2, closes #665).

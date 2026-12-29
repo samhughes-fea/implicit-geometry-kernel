@@ -238,7 +238,8 @@ def test_a_web_ends_where_its_layers_end():
 
 
 def test_a_web_with_no_layers_keeps_its_span():
-    from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
+    from implicit_geometry_kernel.blade.windio_nd import (WEB_END_GAUGE, WEB_END_SHARE,
+                                                          end_webs_with_their_layers)
 
     doc = _web_layers_end_doc(0.6)
     structure = doc["components"]["blade"]["structure"]
@@ -247,7 +248,11 @@ def test_a_web_with_no_layers_keeps_its_span():
     narrowed = end_webs_with_their_layers(structure)
     fore, aft = narrowed["webs"]
     assert "end_nd_span" not in fore
-    assert (aft["start_nd_span"], aft["end_nd_span"]) == (0.0, 0.6)
+    # the aft layer fades from 10 mm at 0.6 to nothing at 0.65: the web ends where it is
+    # the end gauge thick, the smaller of 1 mm and 5 % of its thickest stack (BG-279)
+    gauge = min(WEB_END_GAUGE, WEB_END_SHARE * 0.010)
+    assert aft["start_nd_span"] == 0.0
+    assert aft["end_nd_span"] == pytest.approx(0.6 + 0.05 * (1.0 - gauge / 0.010), rel=1e-12)
 
 
 @pytest.mark.parametrize("make_doc", [_webs_ending_doc, _web_layers_end_doc])
@@ -261,7 +266,10 @@ def test_a_web_end_is_one_mesh_row(make_doc):
     # strict: the row at the end keeps its own section, with the web on it (BG-147)
     mesh = shell_mesh(geo, h=0.4, method="partition", sub_partitions=extents, strict=True)
     rows = np.asarray(mesh.stations)
-    assert np.count_nonzero(np.abs(rows - 0.6 * SPAN) < 1e-3) == 1
+    # the aft web ends at 0.6 of the span, or (a layer fading to nothing) where it is the end gauge thick
+    end = min(w.z1 for w in geo.region_graph.webs)
+    assert 0.6 * SPAN <= end < 0.65 * SPAN
+    assert np.count_nonzero(np.abs(rows - end) < 1e-3) == 1
     nodes = np.asarray(mesh.nodes, float)
     for quad in (e for e in mesh.elements if len(e) == 4):
         p = nodes[list(quad)]

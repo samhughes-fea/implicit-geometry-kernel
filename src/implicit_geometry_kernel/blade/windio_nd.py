@@ -289,27 +289,94 @@ def _positive_range(table: tuple[np.ndarray, np.ndarray] | None) -> tuple[float,
     return float(grid[live[0]]), float(grid[live[-1]])
 
 
-def end_webs_with_their_layers(structure: Mapping[str, Any]) -> dict[str, Any]:
+#: Total thickness of its layers at which a web whose layers taper to nothing starts and
+#: ends (BG-279), for a web whose thickest stack is at least ``WEB_END_GAUGE / WEB_END_SHARE``.
+#: A wall cannot reach zero: the section is built at a scale set by its thinnest wall, so
+#: the sliver of taper below it is left out, with a ``clamp`` event.
+WEB_END_GAUGE = 1.0e-3
+#: A thinner web starts and ends where its layers reach this share of its thickest stack,
+#: so a web of any size keeps the same share of its taper and always reaches its end gauge.
+WEB_END_SHARE = 0.05
+
+
+def _crossing(grid: np.ndarray, total: np.ndarray, level: float, first: bool) -> float | None:
+    """The first (or last) position where the piecewise-linear ``total`` reaches ``level``."""
+    above = np.flatnonzero(total >= level)
+    if above.size == 0:
+        return None
+    i = int(above[0] if first else above[-1])
+    j = i - 1 if first else i + 1
+    if j < 0 or j >= grid.size or total[j] >= level or grid[j] == grid[i]:
+        return float(grid[i])
+    w = (level - total[j]) / (total[i] - total[j])
+    return float(grid[j] + w * (grid[i] - grid[j]))
+
+
+def _stack_range(tables: list[tuple[np.ndarray, np.ndarray]], end_gauge: float):
+    """``(lo, hi, lost)``: where a web's layers together are at least ``end_gauge`` thick,
+    and the share of their thickness integral left outside; ``None`` where that is no span."""
+    grid = np.unique(np.concatenate([g for g, _ in tables]))
+    total = sum(np.interp(grid, g, v, left=0.0, right=0.0) for g, v in tables)
+    lo = _crossing(grid, total, end_gauge, True)
+    hi = _crossing(grid, total, end_gauge, False)
+    if lo is None or hi is None or hi <= lo:
+        return None
+    whole = float(np.trapezoid(total, grid))
+    cut = np.concatenate(([lo], grid[(grid > lo) & (grid < hi)], [hi]))
+    kept = float(np.trapezoid(np.interp(cut, grid, total), cut))
+    return lo, hi, (1.0 - kept / whole) if whole > 0.0 else 0.0
+
+
+def end_webs_with_their_layers(structure: Mapping[str, Any], *,
+                               end_gauge: float | None = None) -> dict[str, Any]:
     """``structure`` with each web's span narrowed to where its layers have thickness.
 
     A web with no layer carries nothing, so where the file gives a web layers, the web
-    starts where the first of them begins and ends where the last ends: the first and
-    last grid points with positive thickness, as the layer extents do (BG-142). A web
-    the file gives no layer keeps its span. The narrowed span is written as the web's
+    starts where the first of them begins and ends where the last ends (BG-142). Where
+    they grow from nothing or fade to nothing, the web starts and ends where their
+    total reaches an end gauge, found between the table's rows, so the taper above it
+    is kept; the sliver below is left out with a ``clamp`` event that gives its share
+    of the web's layers (BG-279). The end gauge is ``end_gauge`` where given (an error
+    if the layers never reach it), else the smaller of ``WEB_END_GAUGE`` and
+    ``WEB_END_SHARE`` of the web's thickest stack. A web the file gives no
+    layer keeps its span. The narrowed span is written as the web's
     ``start_nd_span`` / ``end_nd_span`` (on its anchor too when the anchor carries
     one); ``structure`` is unchanged.
     """
+    from implicit_geometry_kernel.provenance import emit_event
+
     webs = [w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)]
     if not webs:
         return dict(structure)
     anchors = _anchors_by_name(structure)
-    lived: dict[str, list[tuple[float, float]]] = {}
+    tables: dict[str, list[tuple[np.ndarray, np.ndarray]]] = {}
     for layer in structure.get("layers") or ():
         if not isinstance(layer, Mapping) or layer.get("web") in (None, ""):
             continue
-        r = _positive_range(_nd_table(layer.get("thickness")))
-        if r is not None:
-            lived.setdefault(str(layer["web"]), []).append(r)
+        table = _nd_table(layer.get("thickness"))
+        if table is not None and _positive_range(table) is not None:
+            tables.setdefault(str(layer["web"]), []).append(
+                (np.asarray(table[0], float), np.asarray(table[1], float)))
+    lived: dict[str, list[tuple[float, float]]] = {}
+    for name, tabs in tables.items():
+        if end_gauge is None:
+            grid = np.unique(np.concatenate([g for g, _ in tabs]))
+            peak = float(np.max(sum(np.interp(grid, g, v, left=0.0, right=0.0) for g, v in tabs)))
+            gauge = min(WEB_END_GAUGE, WEB_END_SHARE * peak)
+        else:
+            gauge = float(end_gauge)
+        stack = _stack_range(tabs, gauge)
+        if stack is None:
+            raise ValueError(
+                f"web {name!r}: its layers are never {gauge * 1e3:.3g} mm thick together over a span, "
+                "so it has no start and end; give its layers thickness over a span, or a smaller end gauge")
+        lo, hi, lost = stack
+        lived[name] = [(lo, hi)]
+        # a step is read as a taper over a coincident distance (BG-273): no taper is lost there
+        if lost > _TOL.coincident:
+            emit_event("clamp", "blade.windio_nd",
+                       "a web starts or ends where its layers reach the end gauge; the taper below is left out",
+                       web=name, end_gauge=gauge, start=lo, end=hi, lost_share=lost)
     spans: dict[str, tuple[float, float]] = {}
     for web in webs:
         name = str(web.get("name", ""))

@@ -251,7 +251,7 @@ entries are from a retired repo-root log.
 | [BG-275](#bg-275) | The windIO reader leaves a sandwich web's core out of the web's thickness | Fixed (#686) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#PRNUM) |
-| [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
+| [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Fixed (#PRNUM) |
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#PRNUM) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | Fixed (#PRNUM) |
 | [BG-287](#bg-287) | The default arc convention leaves an open trailing edge's base out of the windIO arc, against the schema | Open (#695) |
@@ -6123,12 +6123,37 @@ thickness and ends it at the last. Where the layers grow from zero or fade to ze
 the web and its layers are missing over the taper, with no error. With the rows 0, 0, 4, 4, 0, 0 mm
 at 0, 0.2, 0.4, 0.6, 0.8 and 1.0 of the span the web runs from 0.4 to 0.6 (#680).
 
+**Affected versions.** 0.9.18 and 0.9.19 (BG-142 narrowed webs to their layers in 0.9.18; before it
+a web kept the span its own tables give).
+
+**Effect on results.** Blades read from windIO whose web layers taper to nothing have less web: the
+section cuts, shell mesh, solid mesh and region areas have no web over the taper, and the cut has one
+web fewer there. In the example above half the web's span was missing. Blades whose web layers step
+are not changed.
+
 **Root cause.** `end_webs_with_their_layers` narrows a web to the rows where its layers' tables are
 positive (BG-142), as the layer extents did before BG-273. A web cannot simply run to the zero row:
-its wall would have no thickness there, and the reader's floor for a missing gauge would put a full
-wall at that row.
+its wall would have no thickness there, and the cut is built at a scale set by its thinnest wall.
 
-**Status.** Open (#680).
+**Why the tests missed it.** The tests of BG-142 had layers that stop at a row with full thickness,
+or fade over a short last interval, and checked the web's end against that row.
+
+**Similar code.** The layer extents had the same rule and were fixed by BG-273. Skin and cap gauges
+are tables read at each position and reach zero where the file does.
+
+**Fix.** A web starts and ends where its layers together reach an end gauge, found between the
+file's rows by the same linear law as the layers: the smaller of 1 mm (`WEB_END_GAUGE`) and 5 %
+(`WEB_END_SHARE`) of the web's thickest stack, so a web of any size keeps the same share of its taper
+and always reaches its gauge. The sliver below it is left out with a `clamp` event that gives its
+share of the web's layers (0.13 % of the web in the example). A web still never runs past the span its
+own tables give. An end gauge passed in that the layers never reach is an error, not a fall back to
+the rows. Until BG-288 is fixed, `section_solid_mesh` with the layer extents refuses a station just
+past such a start where a web ply is thinner than a thousandth of the element size.
+
+**Test.** `tests/blade/test_windio_web_taper.py`; the BG-142 tests in
+`tests/blade/test_windio_web_layers.py` now expect the end where a fading layer is the end gauge thick.
+
+**Status.** Fixed (#PRNUM, closes #680).
 
 ## BG-284
 

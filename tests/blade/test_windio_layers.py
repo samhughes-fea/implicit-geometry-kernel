@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
@@ -364,7 +365,7 @@ def test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says(prism
     assert np.allclose((min(e.z_range[0] for e in extents), max(e.z_range[1] for e in extents)), span, rtol=0.0, atol=1e-7)
     length = {run.name: np.linalg.norm(np.diff(np.asarray(run.points)[:, :2], axis=0), axis=1).sum()
               for run in prism.section_at(1.0).shell_graph().loop}
-    area = sum(length[e.host] * np.trapezoid([np.ptp(e.t_window(z)) for z in zs], zs)
+    area = sum(length[e.host] * trapezoid([np.ptp(e.t_window(z)) for z in zs], zs)
                for e in extents for zs in [np.linspace(*e.z_range, 401)])
     outline = np.linalg.norm(np.diff(np.asarray(prism.oml_polyline(1.0))[:, :2], axis=0), axis=1).sum()
     assert area == pytest.approx(opening * 5.0 * outline, rel=BAND_ON_THE_MID_LINE)

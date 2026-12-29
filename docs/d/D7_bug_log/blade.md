@@ -283,7 +283,7 @@ entries are from a retired repo-root log.
 | [BG-299](#bg-299) | A layered section solid cuts the inner skin at every step in core thickness, too soft in torsion, with no error | **Open** (#709) |
 | [BG-295](#bg-295) | A leaning web that crosses the end of a spar cap folds the section solid | **Open** (#715) |
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
-| [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, with no error | **Open** (#717) |
+| [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 
@@ -6960,14 +6960,18 @@ has a column at the corner only, and the web's side is put on it.
 **Why the tests missed it.** The region check allows 2 % of a region's area, and no test compares a
 web beside a cap's end with the section more closely.
 
-**The same fault elsewhere.** The rule is the section mesher's, so `layered_solid_mesh` has it too.
+**In the 3D span mesh.** `layered_solid_mesh` puts the web's side on the same corner at every station, with no
+error. On the leaning web above, meshed over 0.5 m of a straight blade, the web's volume is up to 2.0 % too
+large, for a cap's end within about a millimetre of the place where the web's side meets it. It needs its own
+cure: a side that is on the end face at one station only has no partner at the next. This part stays open when
+the section mesh is cured.
 
 **Affects.** 0.9.19 and `main`, run. The area and shear stiffness of a web beside a cap's end.
 
 **Check.** None. The elements do not lie over each other and no layer moves, so the checks written for
 BG-293 and BG-302 do not see it either.
 
-**Status.** Open (#717).
+**Status.** Open in `section_solid_mesh` and open in `layered_solid_mesh` (#717).
 
 ## BG-305
 

@@ -353,12 +353,11 @@ class WindIOImportReport:
 
 
 def _is_listed_base(p: np.ndarray, first: bool) -> bool:
-    from implicit_geometry_kernel.blade.windio_arc import _is_base_segment
+    from implicit_geometry_kernel.blade.windio_arc import _base_pieces
 
     if len(p) < 4:
         return False
-    a, b, c = (p[2], p[1], p[0]) if first else (p[-3], p[-2], p[-1])
-    return _is_base_segment(a, b, c)
+    return _base_pieces(p if first else p[::-1]) > 0
 
 
 def _airfoil_note(name: str, x: np.ndarray, y: np.ndarray) -> AirfoilImportNote:

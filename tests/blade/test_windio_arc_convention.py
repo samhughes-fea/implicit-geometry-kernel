@@ -16,7 +16,7 @@ from implicit_geometry_kernel.blade import (
     windio_import_report,
 )
 from implicit_geometry_kernel.blade.loft.loft_tables import side_curves
-from implicit_geometry_kernel.blade.windio_arc import section_arc_loop
+from implicit_geometry_kernel.blade.windio_arc import _arc_lengths, _te_corner_arcs, resolve_arc_widths, section_arc_loop
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
 #: A flatback: the base is 10 % of the chord, so the conventions differ by about 5 % of arc.
@@ -234,3 +234,66 @@ def test_the_report_names_point_order_rescaling_and_a_listed_base():
 def test_a_forced_convention_is_reported_as_set_by_the_caller():
     report = windio_import_report(_doc("with_base"), arc_convention="surface")
     assert report.arc.convention == "surface" and report.arc.reason == "set by the caller"
+
+
+# --- the corner of a blunt base (BG-298) --------------------------------------------------------
+
+def _tail(*last, half=0.065):
+    """One surface from the leading edge to a tail ``half`` high, ending in the points ``last``."""
+    x = np.linspace(0.0, 0.999, 60)
+    return np.vstack([np.column_stack([x, np.interp(x, [0.0, 0.3, 1.0], [0.0, 0.15, half])]), last])
+
+
+def _corner(side):
+    """Height at which the reader sees the base of a section with the surface ``side`` above and below start; 0 without a base."""
+    x, y = side.T
+    pts, arc, _ = section_arc_loop(x, y, -y, arc_convention="with_base")
+    suction, pressure = _te_corner_arcs(x, y, -y)
+    assert suction == pytest.approx(1.0 - pressure)
+    return float(np.interp(suction, arc, pts[:, 1]))
+
+
+@pytest.mark.parametrize("drop", [0.0, 5e-5, 1e-4, 2e-4, 1e-3, 0.01])
+def test_a_short_last_piece_does_not_hide_the_corner_of_a_base(drop):
+    """BG-298: the piece before the base is 4e-5 of the chord long and drops by ``drop``; from 2e-4 on the turn into
+    the base was looked for behind it only, and the corner was put in the middle of the base."""
+    side = _tail((0.99996, 0.065), (1.0, 0.065 - drop), (1.0, 0.0))
+    assert 0.065 - drop - 1e-12 <= _corner(side) <= 0.065 + 1e-12
+    # one arc convention leaves out what the other counts, all of the base and nothing else
+    surface, with_base = _arc_lengths(side[:, 0], side[:, 1], -side[:, 1])
+    assert 2.0 * (0.065 - drop) - 1e-12 <= with_base - surface <= 2.0 * 0.0651
+
+
+@pytest.mark.parametrize("points", [12, 40, 400])
+def test_a_round_end_has_no_corner_however_finely_it_is_drawn(points):
+    a = np.linspace(0.5 * np.pi, 0.0, points)
+    assert _corner(_tail(*np.column_stack([0.999 + 0.065 * np.cos(a), 0.065 * np.sin(a)]))) == 0.0
+
+
+def test_a_sharp_end_and_a_tail_that_slopes_in_have_no_corner():
+    assert _corner(_tail((1.0, 0.0), half=0.0)) == 0.0
+    # most of the tail's height is in the sloping pieces, not in the last one
+    assert _corner(_tail((0.9994, 0.045), (0.9998, 0.02), (1.0, 0.0))) == 0.0
+
+
+def test_a_strip_keeps_its_width_where_blended_outlines_end_in_a_short_piece():
+    """BG-298: beside a section with an upright base, one whose base leans leaves a very short steep piece before the
+    base of every section between them. The strip lost half the base's height there."""
+    x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 60)))
+    y = np.interp(x, [0.0, 0.05, 0.3, 1.0], [0.0, 0.07, 0.15, 0.065])
+    foils = []
+    for corner in (1.0, 0.99995):
+        up = np.vstack([np.column_stack([x[x < 0.999], y[x < 0.999]]), (corner, 0.065), (1.0, 0.0)])
+        foils.append(Airfoil(np.vstack([up[::-1], up[1:] * (1.0, -1.0)])))
+    chord, width = 2.0, 0.3
+    short_piece = chord * 1e-4  # the reader may take either end of the short piece as the corner
+    blade = BladeGeometry([Station(z, chord, foil, pitch_axis=0.3) for z, foil in zip((0.0, 10.0), foils)],
+                          "0A-LC-0R", 0.004, pitch_axis=0.3, trailing_edge="pinch")
+    band = {"name": "te", "start_nd_arc": {"grid": [0.0, 1.0], "values": [0.0, 0.0]},
+            "width": {"defines": ["end_nd_arc"], "grid": [0.0, 0.05, 0.1, 0.2, 1.0], "values": [width] * 5}}
+    (got,) = resolve_arc_widths({"anchors": [band]}, blade, np.array([[0.0, 0.0], [1.0, 10.0]]),
+                                arc_convention="with_base")["anchors"]
+    for g, end in zip(got["end_nd_arc"]["grid"], got["end_nd_arc"]["values"]):
+        x_up, upper, x_lo, lower = side_curves(blade.interpolate(10.0 * g)[-1])
+        length = chord * _arc_lengths(x_up, upper, lower, x_lo)[1]
+        assert end * length - width == pytest.approx(chord * 0.065, abs=short_piece)  # half the base, then the width

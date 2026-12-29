@@ -61,17 +61,45 @@ def _check_convention(arc_convention: str) -> str:
     return arc_convention
 
 
-def _is_base_segment(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> bool:
-    """Whether ``b -> c`` (``c`` the trailing-edge end point) is a blunt base listed as
-    points rather than the last piece of a surface: it is steeper than 45 degrees and
-    turns more than 20 degrees from ``a -> b``. A round end is as steep but turns
-    little at each point; a sharp trailing edge is not steep."""
-    before, last = b - a, c - b
-    n0, n1 = float(np.linalg.norm(before)), float(np.linalg.norm(last))
-    if n0 <= 0.0 or n1 <= 0.0:
-        return False
-    turn = float(np.arccos(np.clip(float(before @ last) / (n0 * n1), -1.0, 1.0)))
-    return bool(turn > np.radians(20.0) and abs(last[1]) > abs(last[0]))
+#: A base's corner is where the outline turns by more than this many degrees, seen over ``_CORNER_REACH`` on either side.
+_CORNER_DEG = 20.0
+#: The length the turn at a corner is seen over, as a share of the half base's own length. Longer than the pieces that
+#: blending two aerofoils' points leaves at the end, and short beside a round end: a semicircle turns by the share in
+#: radians (6 degrees), and a corner counts as round where its radius is over 0.1 / radians(20) = 0.29 of the half base.
+_CORNER_REACH = 0.1
+#: The most of the half base that may lie beyond its last piece, in short pieces beside the corner. A tail that draws
+#: more of its base in sloping pieces is read as a surface that closes, as its points say.
+_CORNER_SLACK = 0.5
+
+
+def _toward(pts: np.ndarray, reach: float) -> np.ndarray:
+    """The step from ``pts[0]`` to the point ``reach`` further along the polyline (its end, if that is nearer)."""
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    return np.array([np.interp(reach, s, pts[:, k]) for k in (0, 1)]) - pts[0]
+
+
+def _base_pieces(pts: np.ndarray) -> int:
+    """How many of the first pieces of ``pts`` are half a blunt base rather than surface; 0 without a base.
+
+    ``pts`` runs from the trailing-edge end point (the base's middle) onto one surface. The base is among the
+    pieces next to the end that are steeper than 45 degrees, its last piece is at least ``_CORNER_SLACK`` of it, and
+    it starts at the corner: the point where the outline turns most, if by more than ``_CORNER_DEG``. The turn is seen over a length (``_CORNER_REACH``), not between two
+    neighbouring pieces, so that a very short piece beside the corner does not hide it (BG-298). A round end is as
+    steep but turns little over that length; a sharp trailing edge is not steep.
+    """
+    step = np.abs(np.diff(pts[:, :2], axis=0))
+    gentle = np.flatnonzero((step[:, 1] <= step[:, 0]) & (step[:, 0] > 0.0))
+    steep = int(gentle[0]) if gentle.size else 0
+    if steep == 0:
+        return 0
+    reach, turns = _CORNER_REACH * float(np.linalg.norm(pts[steep] - pts[0])), []
+    for i in range(1, steep + 1):
+        if float(np.linalg.norm(pts[i] - pts[1])) > _CORNER_SLACK * float(np.linalg.norm(pts[i] - pts[0])):
+            break
+        out, back = _toward(pts[i::-1], reach), _toward(pts[i:], reach)
+        turns.append(np.pi - abs(np.arctan2(out[0] * back[1] - out[1] * back[0], float(out @ back))))
+    k = int(np.argmax(turns))
+    return k + 1 if turns[k] > np.radians(_CORNER_DEG) else 0
 
 
 def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
@@ -84,13 +112,13 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
 
     The arc runs along the two surfaces only, never along a blunt base. Where the base
     is open (the surfaces end apart) it is not among the points. Where the section
-    lists it (each surface runs on down the base to a common end point, a corner
-    before the last segment) those two segments have no arc length: the arc is 0 all
+    lists it (each surface runs on down the base to a common end point, from a
+    corner before it) those segments have no arc length: the arc is 0 all
     along the suction half of the base and 1 all along the pressure half.
 
     With ``arc_convention="with_base"`` (windIO 2) the base is part of the arc: an
     open base gets the mid-point of its two ends as the first and last point, so
-    the arc starts and ends there, and a listed base keeps its two segments' length.
+    the arc starts and ends there, and a listed base keeps its segments' length.
     On a closed sharp trailing edge the two conventions agree.
 
     ``x`` is the upper side's x; ``x_lower`` (default ``x``) the lower side's, for
@@ -109,10 +137,8 @@ def section_arc_loop(x: np.ndarray, upper: np.ndarray, lower: np.ndarray, *,
         i_le += 1
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     if not with_base and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
-        if _is_base_segment(pts[2], pts[1], pts[0]):
-            seg[0] = 0.0
-        if _is_base_segment(pts[-3], pts[-2], pts[-1]):
-            seg[-1] = 0.0
+        seg[:_base_pieces(pts[: i_le + 1])] = 0.0
+        seg[len(seg) - _base_pieces(pts[i_le:][::-1]):] = 0.0
     cum = np.concatenate([[0.0], np.cumsum(seg)])
     return pts, cum / cum[-1], i_le
 
@@ -122,13 +148,11 @@ def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
     """Unit-chord arc length of the section under each convention: ``(surface, with_base)``."""
     lengths = []
     for convention in ARC_CONVENTIONS:
-        pts, _arc, _ = section_arc_loop(x, upper, lower, arc_convention=convention, x_lower=x_lower)
+        pts, _arc, i_le = section_arc_loop(x, upper, lower, arc_convention=convention, x_lower=x_lower)
         seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
         if convention == "surface" and len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= 1e-9:
-            if _is_base_segment(pts[2], pts[1], pts[0]):
-                seg[0] = 0.0
-            if _is_base_segment(pts[-3], pts[-2], pts[-1]):
-                seg[-1] = 0.0
+            seg[:_base_pieces(pts[: i_le + 1])] = 0.0
+            seg[len(seg) - _base_pieces(pts[i_le:][::-1]):] = 0.0
         lengths.append(float(seg.sum()))
     return lengths[0], lengths[1]
 
@@ -156,13 +180,9 @@ def _te_corner_arcs(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
     trailing edge, the two ends of an open base (whose middle is arc 0), and the corners
     of a base the section lists, whose halves need not be equal (BG-226).
     """
-    pts, arc, _ = section_arc_loop(x, upper, lower, arc_convention="with_base", x_lower=x_lower)
+    pts, arc, i_le = section_arc_loop(x, upper, lower, arc_convention="with_base", x_lower=x_lower)
     if len(pts) >= 7 and np.linalg.norm(pts[0] - pts[-1]) <= _TOL.coincident:
-        su = float(arc[1]) if _is_base_segment(pts[2], pts[1], pts[0]) else 0.0
-        pr = float(arc[-2]) if _is_base_segment(pts[-3], pts[-2], pts[-1]) else 1.0
-        if su > 0.0 or pr < 1.0:
-            return su, pr
-        return 0.0, 1.0
+        return float(arc[_base_pieces(pts[: i_le + 1])]), float(arc[-1 - _base_pieces(pts[i_le:][::-1])])
     return float(arc[1]), float(arc[-2])
 
 

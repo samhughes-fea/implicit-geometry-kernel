@@ -247,6 +247,7 @@ entries are from a retired repo-root log.
 | [BG-289](#bg-289) | Part of a windIO layer is lost where its edge crosses from one partition to the next between two samples | Open (#698) |
 | [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Fixed (#PRNUM): refused |
 | [BG-292](#bg-292) | A trailing-edge strip also covers an open base that the windIO file gives no layer, and nothing says so | Open (#702) |
+| [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5824,3 +5825,38 @@ entry.
 **Affected versions.** In some form since 0.9.9.
 
 **Status.** Open (#702). What the base should carry moves results and needs the maintainer's decision.
+
+## BG-298
+
+**Symptom.** A windIO strip given by its width from a blunt trailing edge ends half a base too short over part of
+the span, where the arcs count the base (#710). Whether it does depends on the number of points the aerofoils
+are read with. Nothing is reported.
+
+**Root cause.** `_is_base_segment` took a piece for the base where it turns by more than 20 degrees from the one
+piece before it. Blending two aerofoils whose tails differ a little leaves a piece of some 1e-5 of the chord
+before the corner that drops steeply. The turn into the base is then split between its two ends, or lies behind
+it, and the corner was put in the middle of the base.
+
+**Why the tests missed it.** The BG-226 tests used one aerofoil at both stations, so no outline was blended, and an
+open base, whose middle the reader adds itself. The comparison with WISDEM leaves the base out of the arcs. The check on
+published blades read the aerofoils with the default number of points, where the last piece does not drop
+enough; the fault showed with another number.
+
+**Fix.** `_base_pieces` sees the turn over a length on either side of a point, a tenth of the half base, and takes
+the point where it is largest. The length has to be longer than the pieces blending leaves, and short beside a
+round end: a semicircle turns by 6 degrees over it, so a round end still has no corner. A tail whose height
+is mostly in sloping pieces before the last one is read as before, as a surface that closes. That limit is a choice:
+such a tail changes from surface to base at one station. The arc map, the arc lengths, the width reader and the import
+report all use it.
+
+**Same test elsewhere.** The section solid's blunt end looks at the turn over a length already, and the shell mesh takes
+the whole steep run at the trailing edge. `Airfoil._corners` compares neighbouring points: a 45 degree piece can hide a
+corner from it, and the curve then leaves the points by up to 0.03 % of the chord in the cases tried. Not changed.
+
+**Affected versions.** 0.9.19. Before it every width was measured from the middle of the base (BG-226).
+
+**Test.** `tests/blade/test_windio_arc_convention.py::test_a_short_last_piece_does_not_hide_the_corner_of_a_base` and
+`::test_a_strip_keeps_its_width_where_blended_outlines_end_in_a_short_piece`; `::test_a_round_end_has_no_corner_however_finely_it_is_drawn`
+for the ends without one.
+
+**Status.** Fixed (#PRNUM, closes #710).

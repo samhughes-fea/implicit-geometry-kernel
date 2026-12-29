@@ -241,6 +241,10 @@ entries are from a retired repo-root log.
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
 | [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
+| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
+| [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
+| [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
+| [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5681,3 +5685,191 @@ and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 **Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
 
 **Status.** Fixed (#656, closes #655).
+
+## BG-274
+
+**Symptom.** `SectionSolidMesh.thickness_velocities` is wrong, with no error, where the two trailing-edge
+skins are pressed into the wedge, pinched or bonded. The layers fill a fixed depth there, so a ply that
+thickens pushes its neighbours thinner; the rates let the pressed layers grow as if there were room. On a
+NACA 0012 of 1 m chord with 9 mm skins of two plies, for the inner ply's thickness, the area of the outer
+ply changes by 0.002 m where a mesh built again has -0.034 m, and that of the inner ply by 1.863 m where
+it has 1.907 m. The element size makes no difference. The node where the two skins meet takes one skin's
+rate instead of sliding along the mid-line. Found by a consumer whose section analysis reads these
+rates: its thickness derivatives of a skin of six plies are 39 % off in the flapwise shear stiffness, 10 % in
+the torsional and 7 % in the chordwise bending stiffness, and right within 0.4 % with the rates of meshes
+built again. The script is in #675.
+
+**Affected versions.** 0.9.19 and `main` at 79cf376. Rates per sub-layer came with 0.9.16; the versions
+before 0.9.19 were not run. No mesh, area or stored value is affected.
+
+**Root cause.** A pressed node stands at `scale * c`, with `c` its depth in the full stack of thickness
+`T` and `scale = d / T` (`node_scale`), `d` the depth there is. The method differentiates `c` and holds
+`scale`, which falls as `T` grows: the term `- scale * c / T` for each unit of `T` is left out. It is what
+keeps the nodes on the mid-line at rest. At the node where the skins meet both inner faces move, and the
+rate along the outward normal of one of them does not keep the other.
+
+**Why the tests missed it.** `test_sub_layer_thickness_velocities_add_up_to_the_layers` does take the area
+rates of a skin's sub-layers, but compares them with the skin's length, not with a mesh built again, and
+allows 2 % for the wall's curvature. The lost area is about 2 % of that length here. A whole layer's area
+hardly depends on the pressed interfaces.
+
+**Similar code.** `node_positions`, `node_velocities` and the span rates also place a node at
+`node_scale * depth`. Whether they hold the scale where the depth or the thickness changes is not known yet.
+
+**Fix.** Not known in full yet. The missing term, tried in the consumer, takes the bending stiffness's
+derivative from 7 % off to 2 %, and from 14 % to 3 % for another ply. The node where the skins meet needs
+a rate that keeps both normals.
+
+**Status.** Open (#675).
+
+## BG-277
+
+**Symptom.** Quads of the shell mesh lean 30 to 50 degrees off square, in short rows, at the span positions
+where the number of columns round the section changes. The mesh is valid: no cell is folded and every
+region is covered. A consumer found it on a tapered blade and took it for a fault of its own.
+
+**How to recognise it.** `mesh.quality.class_quality(mesh)` has `over_30_degrees` above 0 in the classes
+`in_change` and `beside_change`, and 0 in `plain`.
+
+**Reproduce.** A made-up blade 2 m long: NACA 00xx sections, chord 0.30 m to 0.08 m, layout `2D-F-LC-0R`,
+skin of 14, 10 and 6 plies of 0.25 mm with ends at 0.8 m and 1.3 m, caps and webs 3 mm, pinched trailing
+edge, `h` = 0.02 m. Angles are the worst corner's distance from 90 degrees.
+
+| Call | Elements | Quads over 30 degrees | Worst | Quads longer than 4 to 1 |
+|---|---|---|---|---|
+| `shell_mesh(geo, h=h)`, the default | 4167 | 41 | 45 | 598 |
+| `column_shell_mesh(geo, h=h, counts="span")` | 5356 | 0 | 9 | 678 |
+| the same with a row every 0.02 m (`zs`) | 4792 | 0 | 6 | 862 |
+| `counts="width"`, rows closing in with the chord | 6471 | 47 | 56 | 176 |
+| `counts="span"`, rows closing in with the chord | 8599 | 0 | 13 | 176 |
+
+`tests/mesh/test_shell_known_bad_meshes.py` holds a smaller blade of the same kind that meshes in seconds.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main`. Versions 0.9.12 and 0.9.17 were run on this blade and have
+no such quad: they kept one column count along the span.
+
+**Root cause.** Since 0.9.18 the column count of a region follows its width along the span (decision 0052,
+rule 2), so that columns do not become slivers towards the tip. A count changes inside one bay, by an
+all-quad pattern with three quads on one edge of the narrow row. The corners of that pattern cannot all
+be near 90 degrees: at best 30 degrees off away from a mesh line and 45 degrees off at one (R9,
+Section 3.29). The columns beside it take the rest of the shift.
+
+**What avoids it.** `column_shell_mesh(geo, h=h, counts="span")`: one count from root to tip. Here it costs 29 %
+more elements with the mesher's own rows. Its columns narrow with the chord, so quads get long near the
+tip. Rows that close in with the chord, given with `zs`, cure that length. They do not cure the lean: without
+`counts="span"` they made the worst quad worse. Both together cost about twice the default's elements.
+`shell_mesh(geo, h=h, transitions="pentagon")` is for consumers with a five-node element.
+
+**Why the tests missed it.** The mesh tests hold the scaled Jacobian, folds and edge lengths. A quad 45 degrees off
+square has a scaled Jacobian of 0.71 and passes them. The pattern's floor was known and recorded in
+issue 615, but as a limit on web quality and not as a fault a user would meet with the defaults.
+
+**Similar code.** Webs change count by the same pattern. The layered solid follows the shell's columns.
+
+**Check that catches it now.** `test_shell_known_bad_meshes.py` (numerics): the default's leaning quads are all
+in a count change, `counts="span"` has none, and closing rows alone do not cure it.
+
+**Fix.** Not known yet. Wider patterns that spread a change over two bays are designed and not built.
+
+**Status.** Open (#615).
+
+## BG-278
+
+**Symptom.** At a span position where the skin loses plies, the trailing edge of the shell mesh jumps aft within
+one bay, and the quads of the two trailing-edge panels are skewed there. With `trailing_edge="pinch"` the
+jump is on the mesh's outer edge. With `trailing_edge="medial"`, the default, the outer edge is straight and the
+same jump is inside the mesh, on the line where the two skins meet and the bond starts. It is easy to
+miss there.
+
+**How to recognise it.** Do not judge by the outer edge. `class_quality(mesh)` reports `step_max` for the
+`plain` class (R9.50), and `mesh.quality.outline_step(mesh)` gives it per element: it is high in the two
+trailing-edge panels in the bay before the ply end. The measure has a blind spot: it needs a bay on
+both sides without a count change, so measure a mesh with `counts="span"`. By hand: take the aft-most node of
+the panel `skin_suction_surface:trailing_edge` on every row, and compare its move from row to row with the
+length of the bay.
+
+**Reproduce.** `tests/mesh/test_shell_known_bad_meshes.py`: a made-up blade 0.6 m long, NACA 0020, chord 0.30 m to
+0.09 m, skin 3 mm inboard of 0.35 m and 2 mm outboard.
+
+| Skin | Bay before the end | Jump | Outer edge, pinch | Outer edge, medial | Line where the skins meet, both |
+|---|---|---|---|---|---|
+| Steps at the end | 20 mm | 2.2 mm | 6 degrees | 0 | 6 degrees |
+| Steps at the end | 5 mm | 2.2 mm | 24 degrees | 0 | 24 degrees |
+| Thins over 100 mm | 20 mm or 5 mm | none in one bay | 1 degree | 0 | 1 degree |
+
+**Affected versions.** The jump was measured, equal in size, in 0.9.12, 0.9.17, 0.9.19 and `main`, with both
+trailing-edge options. The versions between follow the same rule and were not all run.
+
+**Root cause.** The shell lies on the mid-surface of each wall, half a skin inside the outline. The two
+mid-surfaces meet where the section has just room for both halves. For a loss of thickness $\Delta t$ on
+each side and a trailing edge of half angle $\beta$ that point moves aft by $\Delta t / (2 \sin \beta)$, about twice the loss here.
+The definition says the loss happens at one point of the span, so the mesh has it in one bay. The jump
+does not depend on the element size, so a finer mesh makes the step steeper.
+
+**What avoids it.** Let the skin thin over a length in the blade's definition, as plies that end one after
+another do. The meeting line then leans by the jump over that length. This changes the blade's definition; it
+is not a fix in the kernel. A regular row beside a ply end no longer makes the bay very short (BG-234).
+
+**The ply thickness of the bond.** The bond ends where the section is two plies thick, by
+`BladeGeometry(trailing_edge_ply_thickness=)`, 1 mm by default. Where the skin is thinner than two of those plies
+there is no bond, and the jump is on the outer edge again, as with a pinch. Give the real ply thickness.
+A bond that ends inside the span can also stop the mesher (issue 669).
+
+**windIO blades.** Values at grid points are joined by straight lines, so a table whose values fall from one grid
+point to the next has a skin that thins over that interval and no step. A blade meets the step by default
+where a layer's own table stops with thickness left, because the reader ends the layer there, or where
+two grid points a hair apart hold different values.
+
+**Why the tests missed it.** The catalogue's test blades have a constant skin, and the tests of ply ends measure walls
+and layers, not the shape of the quads.
+
+**Similar code.** A cap's ends or a web's foot do not move with the skin's thickness in this way. Whether the
+layered solid has the same step is not known yet.
+
+**Check that catches it now.** `test_shell_known_bad_meshes.py` (equations): the jump equals the closed form within 5 % on
+both trailing-edge options, grows steeper with refinement, is not on the outer edge with a bond, and is gone when
+the skin thins over a length.
+
+**Fix.** Not known yet. The mesher follows the definition. Spreading the jump over several bays would put the mesh off
+the mid-surface of the blade as defined.
+
+**Status.** Open (#679).
+
+## BG-280
+
+**Symptom.** Where a web nearer the leading edge is outside its span window and a web aft of it is
+live, `section_at` built no web, or the wrong one, with no error. Public reproduction: the two-web
+blade of `tests/blade/test_windio_web_span_windows.py` with the fore web from 40 % of the span to the tip
+and the aft web along the whole span. Inboard of 40 % the section had no web, the shell mesh no web
+element (none of 12 at 0.4 m elements) and the section's solid regions no web region; outboard both
+webs were right.
+
+**Effect on results.** A silent wrong section: a web missing over part of the span, with its area,
+stiffness share and mass, and the cells it closes. Blades whose webs start and end together, or
+whose leading web is the longest, are not affected.
+
+**Affected versions.** 0.9.9 to 0.9.19 by the code (the windIO web feet and the drop of a web by its
+span window are both in 0.9.9); reproduced on 0.9.19.
+
+**Root cause.** A `web_positions` callable gives the feet of the live webs only (the windIO reader's
+does), so the layout at that `z` holds one web, the aft web, at position 0. The section then drops
+the webs outside their window by their index in the region graph (BG-066): index 0, the fore web,
+which is the aft web's place in the shortened layout. Every index after an absent web was off by
+one in the same way, also in `feasibility_margins`.
+
+**Why the tests missed it.** The span-window tests (BG-066, BG-132, BG-142) end or start the aft
+web, the last in the list, so the shortened layout's indices still matched the graph's.
+
+**Similar code.** `feasibility._web_feet` and `mesh.shell.spanwise._web_fraction_pairs` read the
+same feet and now get the full list too. A layout given chord fractions by span table already
+holds every web.
+
+**Fix.** `_web_feet_at` gives a stand-in foot, at the web's own chord fraction, for each web outside
+its window where the live feet and the absent webs together make the graph's webs
+(`_feet_with_absent_webs`), so every index names its own web and the section drops the absent one.
+
+**Check that now catches it.** `test_a_live_web_aft_of_a_web_that_starts_later_is_built_bg280`.
+
+**Test.** `tests/blade/test_windio_web_span_windows.py`.
+
+**Status.** Fixed (#685, closes #683).

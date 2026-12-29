@@ -21,10 +21,14 @@ cover. The ones a caller is most likely to meet:
 Defects that are logged and not yet fixed, with their effect on results. The
 [D manual](../d/index.md) holds every bug log.
 
-Three are open; the [D7 index](../d/D7_bug_index.md#open-defects) keeps this list.
+The ones a caller is most likely to meet are below; the [D7 index](../d/D7_bug_index.md#open-defects) keeps
+the whole list. If a shell mesh has badly shaped elements, start at
+[Find out why a shell mesh looks wrong](U3_how_to/bad_shell_mesh.md).
 
 | Defect | Effect | Issue |
 |---|---|---|
+| [BG-277](../d/D7_bug_log/blade.md#bg-277) | The default shell mesh has quads 30 to 50 degrees off square where a column count changes along the span; `column_shell_mesh(counts="span")` has none | #615 |
+| [BG-278](../d/D7_bug_log/blade.md#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge, or inside it with a bond | #679 |
 | [BG-097](../d/D7_bug_log/blade.md#bg-097) | Partition-mesher lines born mid-span, or held near the ring start, change order, so some windIO blades meshed with their layers raise `PartitionMeshError` | #277 |
 | [BG-096](../d/D7_bug_log/blade.md#bg-096) | The windIO pressure-side cap band lands about 1 % of the cap width off its own partition | #268 |
 | [SG-043](../d/D7_bug_log/section.md#sg-043) | A spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot | #242 |

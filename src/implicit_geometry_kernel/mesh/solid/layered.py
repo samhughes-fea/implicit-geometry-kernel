@@ -1835,6 +1835,11 @@ def _build(geo: Any, shell: Any, h: float | None, order: int, rows_per_layer: in
                     f"{list(ref[0])} (junction on {ref[1]}) at z = {Z[b]:.6g}: its mid-line is in another sub-layer "
                     "there, or a loop station has moved across a row line. Sub-layers of a web that stop must leave "
                     "the mid-line in the sub-layer (or on the line) it is in")
+    for k in range(K):      # a side of a leaning web still stands on a cap's outer corner here (BG-303)
+        try:
+            meshers[k]._check_regions(meshes[k].region_areas(), kind="web")
+        except ValueError as wrong:
+            raise ValueError(f"layered_solid_mesh: at z = {Z[k]:.6g} {wrong}") from None
     base_hits = base_me.web_hit_names
     base_feet = base_me.web_foot_names
     base_rows = {name: len(d) for name, d in zip(base_me.column_names, base_me._col_named)}

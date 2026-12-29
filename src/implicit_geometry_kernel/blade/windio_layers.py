@@ -41,6 +41,7 @@ from implicit_geometry_kernel.blade.windio_nd import (
     _anchors_by_name,
     _grid_to_z,
     _nd_table,
+    _refuse_missing_values,
     _refuse_part_web_layers,
     _web_start_end,
     resolve_nd_arc_table,
@@ -300,7 +301,7 @@ def _live_pieces(zt: np.ndarray, t: np.ndarray, step: np.ndarray | None = None) 
     thickness, or fades to one, starts or ends at that row, and its piece has the
     row (BG-273). Two rows closer together than the thickness that comes or goes
     between them are a step, not a ramp: the layer starts or ends at the row that has it,
-    with its thickness there. So it does beside a missing value and at the table's own ends
+    with its thickness there. So it does at the table's own ends
     (BG-227). A table of one value holds along the whole span. ``step`` is true between the two
     rows of a span position given twice: the layer is there on both sides in two pieces, so the mesh
     has a row at the step.
@@ -575,8 +576,7 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         layer starts, stops and bends where the file says (BG-286). Its edges and its thickness are
         linear between the file's rows: a layer whose edges meet narrows to nothing where
         they do (BG-284), and one that grows from a row of zero thickness, or fades to one,
-        reaches that row (BG-273). It stops with its full thickness where the table ends, beside a
-        missing value, at a span position given twice, and between two rows closer
+        reaches that row (BG-273). It stops with its full thickness where the table ends, at a span position given twice, and between two rows closer
         together than the thickness that comes or goes there.
     outer_first:
         windIO lists a wall's layers from the outer mould line inwards; their stack
@@ -590,8 +590,10 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     Raises
     ------
     ValueError
-        For a layer that covers only part of its web (BG-290).
+        For a layer that covers only part of its web (BG-290), or a table with a missing
+        value (BG-306).
     """
+    _refuse_missing_values(structure)
     _refuse_part_web_layers(structure)
     layers = list(structure.get("layers") or [])
     anchors = _anchors_by_name(structure)

@@ -45,7 +45,13 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.airfoil import Airfoil
 from implicit_geometry_kernel.blade.stations import Station
-from implicit_geometry_kernel.blade.windio_nd import _apart, _refuse_part_web_layers
+from implicit_geometry_kernel.blade.windio_nd import (
+    _apart,
+    _gaps,
+    _raise_gaps,
+    _refuse_missing_values,
+    _refuse_part_web_layers,
+)
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: The windIO major versions this reader takes.
@@ -145,6 +151,23 @@ def _blade(doc: Mapping[str, Any]) -> Mapping[str, Any]:
         raise ValueError(f"{_label(doc)} has no components.blade") from None
 
 
+def _structure(doc: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The blade's ``structure``, refused where a table the reader takes has a missing value (BG-306)."""
+    structure = _blade(doc).get("structure") or {}
+    _refuse_missing_values(structure)
+    return structure
+
+
+def _refuse_missing_shape_values(outer: Mapping[str, Any], axis: Mapping[str, Any]) -> None:
+    """Refuse an outer shape with a missing value in a table the reader takes (BG-306)."""
+    gaps = [f"{name}: {gap}" for name, block in (
+        *((f"reference_axis {k}", axis.get(k)) for k in "xyz"),
+        *((k, outer.get(k)) for k in ("chord", "twist", "section_offset_y", "rthick"))) for gap in _gaps(block)]
+    rows = [r.get("spanwise_position", 0.0) for r in outer.get("airfoils") or ()]  # none at all is refused below
+    gaps += [f"airfoils spanwise_position: {gap}" for gap in _gaps({"values": rows})]
+    _raise_gaps(gaps)
+
+
 def windio_version(doc: Mapping[str, Any]) -> str:
     """The document's windIO version, refusing anything but 2.x."""
     blade = _blade(doc)
@@ -216,7 +239,7 @@ def _offset_table(z_of_s: np.ndarray, axis: Mapping[str, Any]) -> Table:
 
 def _airfoils(doc: Mapping[str, Any], needed: list[str]) -> dict[str, Airfoil]:
     entries = {str(a.get("name")): a for a in doc.get("airfoils") or []}
-    missing = []
+    missing, gaps = [], []
     foils: dict[str, Airfoil] = {}
     for name in dict.fromkeys(needed):
         coords = (entries.get(name) or {}).get("coordinates") or {}
@@ -224,11 +247,17 @@ def _airfoils(doc: Mapping[str, Any], needed: list[str]) -> dict[str, Airfoil]:
         if not x or not y or len(x) != len(y):
             missing.append(name)
             continue
+        holes = [f"aerofoil {name!r}, coordinates {k}: {gap}" for k, v in (("x", x), ("y", y))
+                 for gap in _gaps({"values": v})]
+        if holes:
+            gaps += holes
+            continue
         foils[name] = Airfoil(np.column_stack([np.asarray(x, float), np.asarray(y, float)]), name)
     if missing:
         raise ValueError(
             f"{_label(doc)} names aerofoils with no coordinates: {', '.join(missing)}. "
             "Add their coordinates to the file's airfoils list; the reader does not invent a section.")
+    _raise_gaps(gaps)
     return foils
 
 
@@ -250,14 +279,15 @@ def read_windio_outer_shape(source: str | Path | Mapping[str, Any]) -> WindIOOut
     Raises
     ------
     ValueError
-        For a windIO 1.x file, a file with fewer than two aerofoil positions, or an
-        aerofoil named without coordinates.
+        For a windIO 1.x file, a file with fewer than two aerofoil positions, an
+        aerofoil named without coordinates, or a missing value in a table (BG-306).
     """
     doc = read_windio_document(source)
     version = windio_version(doc)
     blade = _blade(doc)
     outer = blade["outer_shape"]
     axis = blade["reference_axis"]
+    _refuse_missing_shape_values(outer, axis)
     s_grid, z_vals = _curve(axis["z"])
     z_of_s = np.column_stack([s_grid, z_vals])
     rows = list(outer.get("airfoils") or [])
@@ -401,7 +431,7 @@ def windio_import_report(source: str | Path | Mapping[str, Any], *,
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
-    structure = _blade(doc).get("structure") or {}
+    structure = _structure(doc)
     if arc_convention == "auto":
         arc = _detect(structure, shape)
     else:
@@ -666,8 +696,9 @@ def windio_gauges(structure: Mapping[str, Any], z_of_s: np.ndarray, *, skin_id=N
     the pair ``(suction, pressure)`` at every ``z``, the floor standing in for a side
     with no cap layer (BG-181). Every layer counts only
     over its own grid. A layer that covers only part of its web is refused with a
-    ``ValueError`` (BG-290).
+    ``ValueError`` (BG-290), and so is a table with a missing value (BG-306).
     """
+    _refuse_missing_values(structure)
     _refuse_part_web_layers(structure)
     layers = list(structure.get("layers") or [])
     cap_names = frozenset(cap_sides or ())
@@ -804,7 +835,7 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
     # a web ends where its layers end (BG-142)
-    structure = end_webs_with_their_layers(_blade(doc).get("structure") or {})
+    structure = end_webs_with_their_layers(_structure(doc))
     # the outer shape alone, on which the file's arcs are placed (web feet, cap edges),
     # and arcs the file gives as a width in metres (BG-139)
     oml = _oml_blade(shape)
@@ -901,7 +932,7 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
-    structure = _blade(doc).get("structure") or {}
+    structure = _structure(doc)
     conv = _resolve_convention(arc_convention, structure, shape, None)
     structure = resolve_arc_widths(structure, geo, shape.z_of_s, arc_convention=conv)
     return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)

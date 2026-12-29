@@ -5,9 +5,9 @@ meaning from the file. The stored values and the script that wrote them are in
 ``tests/data/windio_made_up``; WISDEM is not needed here.
 
 The two are compared at the rows of the file's own tables. Between rows windIO gives no rule:
-WISDEM fits a PCHIP and the kernel draws straight lines, so they differ there by design. A missing
-value and a span position given twice have no second reader (WISDEM refuses both), so those two
-cases are checked against the file itself.
+WISDEM fits a PCHIP and the kernel draws straight lines, so they differ there by design. A span
+position given twice has no second reader (WISDEM refuses it), so that case is checked against the
+file itself. Both readers refuse a missing value.
 """
 
 import copy
@@ -177,18 +177,14 @@ def test_the_tapers_and_the_late_web_run_where_the_file_says(read):
         assert np.allclose(_span(extents, name), span, rtol=0.0, atol=1e-6), name
 
 
-def test_a_missing_value_and_a_position_given_twice(read):
-    """No second reader: WISDEM refuses both. A layer stops beside a missing value, and steps at a position given twice."""
+def test_a_position_given_twice(read):
+    """No second reader: WISDEM refuses it. A layer steps there, with both values."""
     doc, _, blade, _ = read
     structure = copy.deepcopy(_structure(doc))
-    layers = {layer["name"]: layer for layer in structure["layers"]}
-    layers["skin_outer"]["thickness"] = {"grid": [0.0, 0.3, 0.5, 0.7, 1.0], "values": [0.004, 0.004, None, 0.002, 0.002]}
-    layers["skin_inner"]["thickness"] = {"grid": [0.0, 0.4, 0.4, 1.0], "values": [0.004, 0.004, 0.002, 0.002]}
-    structure["layers"] = [layers["skin_outer"], layers["skin_inner"]]
+    layer = next(layer for layer in structure["layers"] if layer["name"] == "skin_inner")
+    layer["thickness"] = {"grid": [0.0, 0.4, 0.4, 1.0], "values": [0.004, 0.004, 0.002, 0.002]}
+    structure["layers"] = [layer]
     extents, skipped = windio_layer_extents(structure, blade, read_windio_outer_shape(doc).z_of_s)
     assert skipped == ()
-    outer, inner = ([e for e in extents if e.layer == name] for name in ("skin_outer", "skin_inner"))
-    assert [_thickness(outer, 40.0 * s) for s in (0.2, 0.299, 0.4, 0.5, 0.6, 0.701, 0.9)] == \
-        pytest.approx([0.004, 0.004, 0.0, 0.0, 0.0, 0.002, 0.002], abs=ROUNDING)
-    assert [_thickness(inner, 40.0 * s) for s in (0.2, 0.399, 0.401, 0.9)] == \
+    assert [_thickness(extents, 40.0 * s) for s in (0.2, 0.399, 0.401, 0.9)] == \
         pytest.approx([0.004, 0.004, 0.002, 0.002], abs=ROUNDING)

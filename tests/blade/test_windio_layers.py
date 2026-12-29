@@ -272,7 +272,6 @@ RAMPS = ([0.0, 0.2, 0.4, 0.6, 0.8, 1.0], [0.0, 0.0, 0.002, 0.002, 0.0, 0.0])
     ([0.0, 0.2, 0.2, 0.6, 0.6, 1.0], [0.0, 0.0, 0.002, 0.002, 0.0, 0.0], [(1.0, 3.0)]),   # a position given twice: a step
     ([0.0, 0.6, 0.6001, 1.0], [0.02, 0.02, 0.0, 0.0], [(0.0, 3.0)]),                      # 20 mm gone within 0.5 mm: a step
     ([0.2, 0.8], [0.002, 0.002], [(1.0, 4.0)]),                                           # the table's own ends
-    ([0.0, 0.2, 0.4, 0.6, 1.0], [0.002, 0.002, None, 0.002, 0.002], [(0.0, 1.0), (3.0, 5.0)]),   # a missing value
 ])
 def test_a_layer_reaches_the_row_where_its_thickness_is_zero(prism, few_probes, grid, thickness, spans):
     """BG-273: it began at its first row with thickness and ended at its last."""

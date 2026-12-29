@@ -50,11 +50,72 @@ def _apart(grid: np.ndarray) -> np.ndarray:
     return out
 
 
+def _gaps(block: Any) -> list[str]:
+    """The rows of a ``grid``/``values`` table with no value or no position (``null`` or not a finite number)."""
+    if not isinstance(block, Mapping):
+        return []
+    try:
+        values, grid = (None if block.get(k) is None else np.asarray(block[k], float) for k in ("values", "grid"))
+    except (TypeError, ValueError):
+        return []  # not a table of numbers: refused where it is read
+    out = []
+    if values is not None and values.size and values.ndim:
+        for i in np.flatnonzero(~np.isfinite(values.reshape(len(values), -1)).all(axis=1)):
+            at = "" if grid is None or not i < grid.size else f" (grid {grid.reshape(-1)[i]:g})"
+            out.append(f"no value in row {i + 1}{at}")
+    if grid is not None and grid.ndim:
+        out += [f"no grid position in row {i + 1}" for i in np.flatnonzero(~np.isfinite(grid.reshape(-1)))]
+    return out
+
+
+def _raise_gaps(gaps: Sequence[str]) -> None:
+    """Refuse a file whose tables have the ``gaps`` listed, each naming its table and row (BG-306)."""
+    if gaps:
+        raise ValueError(
+            "a windIO table must have a value in every row, and these do not: " + "; ".join(gaps)
+            + ". windIO gives no rule for a missing value, so fill it in or take the row out (BG-306)")
+
+
+#: The tables the reader takes from a row of ``structure``.
+_ROW_TABLES = ("thickness", "thickness_table", "start_nd_arc", "end_nd_arc", "width")
+
+
+def _refuse_missing_values(structure: Mapping[str, Any]) -> None:
+    """Refuse a ``structure`` with a missing value in any table the reader takes (BG-306).
+
+    Those are the thickness, arcs and widths of the layers, webs, anchors (the webs' own too) and
+    ribs, and the offsets of the web planes.
+
+    Raises
+    ------
+    ValueError
+        Naming every such table and its rows.
+    """
+    gaps: list[str] = []
+
+    def look(rows: Any, kind: str) -> None:
+        for i, row in enumerate(rows if isinstance(rows, Sequence) else (rows,)):
+            if not isinstance(row, Mapping):
+                continue
+            who = f"{kind} {str(row.get('name', i + 1))!r}"
+            plane = row.get("plane_intersection")
+            tables = [(key, row.get(key)) for key in _ROW_TABLES]
+            tables.append(("plane_intersection offset", plane.get("offset") if isinstance(plane, Mapping) else None))
+            gaps.extend(f"{who}, {key}: {gap}" for key, block in tables for gap in _gaps(block))
+            look(row.get("anchors") or (), f"{who}, anchor")
+
+    for key, kind in (("layers", "layer"), ("webs", "web"), ("anchors", "anchor"),
+                      ("ribs", "rib"), ("bulkheads", "bulkhead"), ("transverse", "transverse member")):
+        look(structure.get(key) or (), kind)
+    _raise_gaps(gaps)
+
+
 def _nd_table(block: Any) -> tuple[np.ndarray, np.ndarray] | None:
     if not isinstance(block, Mapping):
         return None
     if "values" not in block:
         return None
+    _raise_gaps(_gaps(block))  # for a caller that did not check the whole structure
     values = np.asarray(block["values"], float).reshape(-1)
     if values.size == 0:
         return None

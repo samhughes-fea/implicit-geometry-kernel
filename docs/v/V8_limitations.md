@@ -63,7 +63,7 @@ when an input moves a little. None emits a structured event yet (API review G4,
 
 ## 4. Open modelling gaps
 
-Logged as BG-082 to BG-089 on 7 December 2026. They are gaps in what the kernel
+Logged as BG-082 to BG-089 on 7 December 2026, and BG-307 on 29 December. They are gaps in what the kernel
 represents rather than errors in what it builds; each line says what a result
 misses. The entries' own text is the evidence.
 
@@ -77,6 +77,7 @@ misses. The entries' own text is the evidence.
 | [BG-087](../d/D7_bug_log/blade.md#bg-087) Cross-section frame | Consistent frames in cross-section figures | Seen in figures; likely the same cause as BG-086 |
 | [BG-088](../d/D7_bug_log/blade.md#bg-088) Web twist without the core | Cores that follow their webs' twist | Core regions out of line with the webs on some sections |
 | [BG-089](../d/D7_bug_log/blade.md#bg-089) Close-up span bounds | Figure axes only | None on results |
+| [BG-307](../d/D7_bug_log/blade.md#bg-307) Aerofoils blended at the same chord fraction | windIO's pairing of points at the same share of the surface length | The outline between two aerofoils of a windIO file is not quite the file's, mostly between the root cylinder and the first aerofoil: up to 6 % in area and 9 % in the wall's flapwise second moment from a circle to a NACA 0040 |
 
 The geometry gaps listed under BG-085 in the bug log (root blend laws, cap edge
 taper, core chamfers, staggered ply drops, trailing-edge adhesive) are of the same

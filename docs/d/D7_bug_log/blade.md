@@ -250,7 +250,8 @@ entries are from a retired repo-root log.
 | [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
 | [BG-300](#bg-300) | Layer edges of a windIO file drift along a section whose trailing edge is closed | Fixed (#PRNUM) |
 | [BG-301](#bg-301) | A symmetric blunt base goes to the pressure side's wall when the aerofoil has many points | Open (#712) |
-| [BG-306](#bg-306) | A missing value in a windIO thickness table gives the wall a placeholder thickness | Open (#721) |
+| [BG-306](#bg-306) | A missing value in a windIO thickness table gave the wall a placeholder thickness | Fixed (#PRNUM) |
+| [BG-307](#bg-307) | The windIO reader blends aerofoils at the same chord fraction, not at the same share of the surface | Open (#722) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5650,7 +5651,7 @@ also reach zero at the zero row.
 
 **Fix.** The table is read as pieces (`_live_pieces`), each with the zero row it grows from or fades
 to. Two rows closer together than the thickness that comes or goes between them are a step, not a
-taper, and so are a missing value, the table's own ends (BG-227) and a position given twice, whose
+taper, and so are the table's own ends (BG-227) and a position given twice, whose
 first value `_nd_table` moves inboard by 1e-8 of the span. A layer with thickness on both sides of
 such a position is two extents that meet there, so the mesh has a row on the step, and a cut on it
 keeps the one that begins there (`blade.hosts.extents_at`). A layer's arc window often closes
@@ -5935,8 +5936,33 @@ missing, and caps of 40 mm as 5 mm.
 **Root cause.** The layers of a wall are added row by row, so the sum is missing in both bays beside the gap, and
 `_gauge_law` takes the placeholder for a number that is not above zero.
 
-**Workaround.** Fill the value in. windIO does not allow a missing one.
+**Fix.** A table with a value or a span position that is missing (`null`) or not a finite number is refused, and the error
+names every such table and row (`_refuse_missing_values`, and `_refuse_missing_shape_values` for the outer shape). The check
+covers every table the reader takes, not only thickness: the reference axis, chord, twist, `section_offset_y`, `rthick`, the
+aerofoils' positions and coordinates, the thickness, arcs and widths of layers, webs, anchors and ribs, and the web planes'
+offsets. A function that reads part of a bare `structure` refuses the gap it meets, by its row. A layer no longer stops beside
+a missing value (BG-227), because no such file is read.
 
-**Affected versions.** 0.9.19 and `main`; earlier ones not checked.
+**Test.** `tests/blade/test_windio_missing_values.py`.
 
-**Status.** Open (#721). To be decided: refuse such a table by name, or read the wall as the layers are read.
+**Affected versions.** 0.9.19; earlier ones not checked.
+
+**Status.** Fixed (#PRNUM, closes #721).
+
+## BG-307
+
+**Symptom.** Between two aerofoil positions the outline of a windIO blade is not the one the file defines, with no error
+and no warning (#722).
+
+**Evidence.** Halfway from a circle to a NACA 0040, with `rthick` straight between them, windIO's rule gives an area 5.5 %
+smaller than the kernel's, a wall 2.3 % shorter, and a flapwise second moment of a uniform wall 8.0 % smaller. At the aerofoils
+the outlines are the same. The difference is small between two aerofoils of similar shape.
+
+**Root cause.** The loft pairs the points of two aerofoils at the same chord fraction (R3 Section 3.9). windIO's schema
+(`outer_shape.surface`) pairs them at the same share of the surface length and says the other way gives very different shapes for
+thick aerofoils. The reader does follow the schema in letting `rthick` place the blend. The schema does not name the curve
+over `rthick`; WISDEM uses a PCHIP, at the same chord fraction.
+
+**Affected versions.** Every version that reads windIO.
+
+**Status.** Open (#722). Changing the reader's default moves results and needs the maintainer's decision.

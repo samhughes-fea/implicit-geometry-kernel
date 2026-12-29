@@ -273,7 +273,8 @@ class _WallExtents(_Mesher):
             k = self.loop.run_index(tip, side)
             way = np.diff(np.array([*points, end]), axis=0)
             length = np.linalg.norm(way, axis=1)
-            if len(way) > 1 and way[0] @ way[1] < 0.0 and not self.loop.on_base:
+            ahead = -side * self.loop.at(tip, side)[1][0]
+            if len(way) > 1 and way[0] @ ahead < 0.0 and not self.loop.on_base:
                 # the tail's first column stands behind the corner's own foot
                 length[0] *= -1.0
             for lay in self._stack_beside(k, tip, side):

@@ -24,7 +24,7 @@ _FROM = 0.62
 _SUCTION, _PRESSURE = "skin_suction_surface:trailing_edge", "skin_pressure_surface:trailing_edge"
 
 
-def _section(half_angle, base=0.0, skin=0.006):
+def _section(half_angle, base=0.0, skin=0.006, droop=0.0):
     slope = np.tan(np.radians(half_angle))
     top = 0.5 * base + (1.0 - _STRAIGHT) * slope
     u = np.linspace(0.0, 1.0, 60)[:, None]
@@ -32,7 +32,9 @@ def _section(half_angle, base=0.0, skin=0.006):
     nose = (1 - u) ** 3 * P[0] + 3 * u * (1 - u) ** 2 * P[1] + 3 * u**2 * (1 - u) * P[2] + u**3 * P[3]
     x = np.linspace(_STRAIGHT, 1.0, 25)[1:]
     side = np.vstack([nose, np.column_stack([x, top - (x - _STRAIGHT) * slope])])
-    foil = Airfoil(np.vstack([side[::-1], (side * [1, -1])[1:]]))
+    ring = np.vstack([side[::-1], (side * [1, -1])[1:]])
+    ring[:, 1] -= np.tan(np.radians(droop)) * np.maximum(ring[:, 0] - 0.5, 0.0) ** 2     # the tail turns down by ``droop``
+    foil = Airfoil(ring)
     blade = BladeGeometry([Station(z, 1.0, foil, pitch_axis=_AXIS) for z in (0.0, 6.0)], "2D-F-LC-0R", skin, 0.008, 0.002,
                           web_positions=(0.18, 0.4), pitch_axis=_AXIS, trailing_edge="pinch")
     return blade.section_at(3.0)
@@ -229,3 +231,15 @@ def test_stacks_deeper_than_half_the_base_close_beside_it_bg285():
     got = _areas(_mesh(cut, extents), _FROM)
     want = [_counted(6.0, 0.016, [0.004] * 3, [0.004] * 3, at, of) for of in ("halves", "suction")]
     assert min(max(abs(got[key] - count[key]) for key in count) for count in want) < 4.0e-7
+
+
+def test_the_area_check_holds_at_a_base_that_leans_back_bg285():
+    """Equations: both sides run down to a base square to the chord, so it meets one side at less than a right angle.
+
+    The skins' mid-lines meet 16 mm before the base. The check adds the outline's length past there on each side; it
+    took that length off the side the base leans over, and refused the mesh.
+    """
+    cut = _section(2.0, base=0.003, skin=0.004, droop=14.0)
+    stack = (0.0004, 0.0036)
+    mesh = section_solid_mesh(cut, extents=_extents(cut, stack, stack)[0], element_size=0.03)
+    assert mesh.min_jacobians().min() > 0.0

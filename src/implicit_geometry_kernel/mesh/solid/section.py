@@ -1647,6 +1647,17 @@ class _Mesher:
                                            margin_m=float(snap - moved))
                                 a_o = float(b)
                         face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
+                        for k, b in enumerate(loop.a0):
+                            off = (a_o - b + 0.5 * L) % L - 0.5 * L
+                            outside = loop.runs[k - 1 if off < 0.0 else k]
+                            if (_MERGE * self.h < abs(off) < loop.gauge_at(a_o) and self._on_web_face(junctions.get(k), outer, inner)
+                                    and (off < 0.0) == (end == r_lo) and label not in outside.layers):
+                                # the face stands under the web outside the cap's own run, whose layers
+                                # start on the run end: the face's column is the run end's (BG-252)
+                                emit_event("clamp", "mesh.solid.section", "cap end face moved onto the run end",
+                                           layer=label, a_face=face.a, a_run_end=float(b), moved_m=abs(float(off)),
+                                           margin_m=0.0)
+                                face = dataclasses.replace(face, a=float(b), outer=self.column_point(float(b), face.depth))
                         ends.append(face.a)
                         ends_at.append(face)
                     found.append((label, ends, ends_at))

@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.blade import extents_on, resolve_insets, run_t
-from implicit_geometry_kernel.mesh.extent_checks import extent_problems
+from implicit_geometry_kernel.mesh.extent_checks import extent_problems, extents_at
 from implicit_geometry_kernel.mesh.solid.section import (
     _COINCIDENT, _MERGE, _SUM_ROUNDOFF, _TINY, _Layer, _Mesher, _split_layers,
 )
@@ -35,10 +35,6 @@ __all__ = ["extent_thickness", "on_partitions", "window_on"]
 
 #: where this package's extents report a clamp from
 _WHERE = "mesh.solid.wall_extents"
-
-
-def _reaches(e: Any, z: float) -> bool:
-    return e.z_range is None or e.z_range[0] - _COINCIDENT <= z <= e.z_range[1] + _COINCIDENT
 
 
 def on_partitions(extents: Sequence[Any], geo: Any, z: float) -> Callable[[str], list[tuple[Any, float, float]]]:
@@ -75,7 +71,7 @@ def extent_thickness(extents: Sequence[Any], geo: Any, z: float) -> Callable[[st
     The extent of that key on that host whose window is nearest ``t``; ``default`` (the
     run's own layer) where the host has none of the key.
     """
-    here = on_partitions(resolve_insets([e for e in extents if _reaches(e, z)], geo, (z,)), geo, z)
+    here = on_partitions(resolve_insets(extents_at(extents, z), geo, (z,)), geo, z)
 
     def thickness(host: str, key: str, t: float, default: float) -> float:
         found = []
@@ -120,7 +116,7 @@ class _WallExtents(_Mesher):
         self.extents = tuple(extents)
         problems = extent_problems(self.extents)
         z = float(cut.z)
-        resolved = resolve_insets([e for e in self.extents if _reaches(e, z)], _OneGraph(self.graph), (z,))
+        resolved = resolve_insets(extents_at(self.extents, z), _OneGraph(self.graph), (z,))
         problems = problems or extent_problems(resolved)
         if problems:
             raise ValueError("section_solid_mesh: " + "; ".join(problems))
@@ -187,7 +183,10 @@ class _WallExtents(_Mesher):
                     raise ValueError(f"layer extent {e.name!r} has a negative thickness")
                 return th
 
-            out.append(_Placed(index[e.name], e, float(np.interp(w0, t, x)), float(np.interp(w1, t, x)), thickness))
+            x0, x1 = float(np.interp(w0, t, x)), float(np.interp(w1, t, x))
+            if max(thickness(float(q)) for q in (x0, *x[(x > x0) & (x < x1)], x1)) <= _COINCIDENT:
+                continue  # it fades to nothing here (BG-273)
+            out.append(_Placed(index[e.name], e, x0, x1, thickness))
         return out
 
     def _split_of(self, p: _Placed, thickness: float, at: int, stack: tuple[tuple[str, float], ...]) -> list[_Layer]:

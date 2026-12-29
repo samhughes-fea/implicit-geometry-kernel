@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-274, BG-276 to BG-278, BG-280 to BG-283, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-310, BG-312, BG-313, BG-316, BG-319, BG-321, BG-322, BG-325 | 55 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-283, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-310, BG-312, BG-313, BG-316, BG-319, BG-321, BG-322, BG-325 | 57 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -68,6 +68,8 @@ A shell mesh that looks wrong: start at
 - [BG-305](D7_bug_log/blade.md#bg-305): a skin gauge deeper than a blunt base turns the trailing edge of a layered section solid into a point past the blade, with no error (#718).
 - [BG-319](D7_bug_log/blade.md#bg-319): the section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error (#734).
 - [BG-276](D7_bug_log/blade.md#bg-276): a web inside a cap's width cuts or overlaps the cap's layers in the layered section solid, with no error (#682).
+- [BG-279](D7_bug_log/blade.md#bg-279): a windIO web whose layers taper to nothing starts and ends at their first and last rows with thickness, with no error (#680).
+- [BG-289](D7_bug_log/blade.md#bg-289): a windIO layer whose edge crosses a partition's end between two span samples is too narrow there, with no error (#698).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).
 
 [BG-082](D7_bug_log/blade.md#bg-082) to [BG-089](D7_bug_log/blade.md#bg-089) and

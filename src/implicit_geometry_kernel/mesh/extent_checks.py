@@ -11,7 +11,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-__all__ = ["extent_problems"]
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
+
+__all__ = ["extent_problems", "extents_at"]
 
 
 def extent_problems(extents: Sequence[Any]) -> list[str]:
@@ -36,3 +38,28 @@ def extent_problems(extents: Sequence[Any]) -> list[str]:
         problems += [f"layer {a.layer!r} overlaps itself on {a.host!r} ({a.name!r}, {b.name!r})"
                      for b in extents[k + 1:] if a.layer == b.layer and a.band.overlaps(b.band)]
     return problems
+
+
+def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
+    """The ``extents`` whose span window holds ``z``: the rule of the section cut (``blade.hosts.extents_at``).
+
+    Kept here because ``mesh`` enters ``blade`` through its door. Where a layer is two extents that
+    meet at ``z``, only the one that begins there is kept (BG-273).
+
+    Parameters
+    ----------
+    extents : collections.abc.Sequence of LayerExtent
+        The extents.
+    z : float
+        Span position in metres.
+
+    Returns
+    -------
+    list of LayerExtent
+        The extents at ``z``, in their order.
+    """
+    tol = DEFAULT_TOLERANCES.coincident
+    here = [e for e in extents if e.z_range is None or e.z_range[0] - tol <= z <= e.z_range[1] + tol]
+    begun = {(e.host, e.layer) for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
+    return [e for e in here if e.z_range is None or (e.host, e.layer) not in begun
+            or z <= e.z_range[0] + tol or z < e.z_range[1] - tol]

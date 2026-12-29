@@ -14,7 +14,7 @@ import pytest
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import solid_regions
 from implicit_geometry_kernel.mesh import section_solid_mesh
-from implicit_geometry_kernel.mesh.solid.blunt import base_face
+from implicit_geometry_kernel.mesh.solid.blunt import base_edges, base_face
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 #: A mesh's area of a region may differ from the section's by this, m2: the round-off of the
@@ -73,11 +73,13 @@ def test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251(t
 
 @pytest.mark.parametrize("kind, thickness, base, skin", [("medial", 0.3, 3.6e-3, 3e-3), ("medial", 0.4, 7.2e-3, 6e-3),
                                                          ("medial", 0.5, 3.6e-3, 3e-3), ("pinch", 0.5, 3.0e-3, 3e-3),
-                                                         ("medial", 0.3, 4.5e-3, 3e-3), ("pinch", 0.4, 4.5e-3, 3e-3)])
+                                                         ("medial", 0.3, 4.5e-3, 3e-3), ("pinch", 0.4, 4.5e-3, 3e-3),
+                                                         ("medial", 0.5, 3.3e-3, 3e-3), ("pinch", 0.5, 7.2e-3, 6e-3)])
 def test_a_short_wide_wedge_is_found_from_the_base_bg251(kind, thickness, base, skin):
     """The walls of a thick section close only a few millimetres before a base about one skin high, between two
     samples or at an angle past the facing rule. These sections were refused, or a skin was 12 mm2 short. On the
-    last two a hollow reaches the base, and there is no wedge."""
+    last four a hollow reaches the base and there is no wedge; on the last two of them the mid-line's corners
+    at the base were rounded off."""
     cut = _cut(kind, thickness, base, skin)
     mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
     assert np.all(mesh.min_jacobians() > 0.0)
@@ -173,6 +175,21 @@ def test_a_cap_that_ends_under_a_web_outside_its_own_run_has_its_area_bg252(thic
     assert len(caps) == 2
     for name, area in caps.items():
         assert abs(areas[name] - area) <= 2.0 * AREA, name
+
+
+@pytest.mark.parametrize("bonded", [True, False])
+def test_base_edges_finds_a_skins_end_along_the_base_bg251(bonded):
+    """Two skins that share the middle of a base each end with half of it, if a bond leaves there; without the bond
+    the shared point is no corner. A skin that ends with the whole base has a corner at both ends of it."""
+    upper = np.array([(0.0, 2.0), (4.0, 1.5), (8.0, 1.0), (8.0, 0.0)])
+    lower = upper[::-1] * (1.0, -1.0)
+    front = np.array([(0.0, -2.0), (-2.0, 0.0), (0.0, 2.0)])
+    bonds = [np.array([(8.0, 0.0), (9.0, 0.0)])] if bonded else []
+    found = [base_edges([upper, lower, front], k, bonds, 0.1, np.pi / 6.0, 1e-9) for k in range(3)]
+    assert found == ([[-1], [0], []] if bonded else [[], [], []])
+    whole = [np.vstack([upper[:3], lower[1:2]]), lower[1:], front]
+    assert base_edges(whole, 0, [], 0.1, np.pi / 6.0, 1e-9) == [-1]
+    assert base_edges(whole, 0, [], 3.0, np.pi / 6.0, 1e-9) == []      # no longer than what counts as a stub
 
 
 def test_base_face_finds_the_corners_and_the_last_disc():

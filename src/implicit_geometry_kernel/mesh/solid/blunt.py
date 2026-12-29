@@ -5,17 +5,18 @@ a sharp edge that is one vertex of the outline. On a blunt one the outline ends 
 face, the base, between two corners, and the medial axis of the outline forks there: it
 runs to the centre of the last disc inside the section, which touches both sides and the
 base, and from there to each corner. :func:`base_face` finds the two corners, that centre
-and the point where the disc touches the base, from the outline alone.
+and the point where the disc touches the base, from the outline alone. :func:`base_edges`
+finds the edges of the loop's mid-line that lie along a base.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 import numpy as np
 
-__all__ = ["BaseFace", "base_face", "wedge_on_base"]
+__all__ = ["BaseFace", "base_edges", "base_face", "wedge_on_base"]
 
 #: The golden section's share: the search for the last disc keeps this share of its bracket a step.
 _GOLDEN = 0.6180339887498949
@@ -130,6 +131,29 @@ def base_face(ring: np.ndarray, near: np.ndarray, ray: np.ndarray, reach: float,
         return None
     touch = first + s * chord
     return BaseFace(first, second, touch + r * inward, touch)
+
+
+def base_edges(curves: Sequence[np.ndarray], k: int, bonds: Sequence[np.ndarray], short: float, corner: float,
+               gap: float) -> list[int]:
+    """The end edges (0, -1) of the loop's run ``k`` that lie along a blunt base.
+
+    A pinched skin ends with the base's whole mid-line, between two corners; under a bond that
+    leaves the middle of the base each skin ends with a half of it, from a corner to the bond.
+    ``curves`` are the runs' points in the loop's order and ``bonds`` the bonds' points. An edge
+    no longer than ``short`` is no base; a corner is a turn of ``corner`` or more; points within
+    ``gap`` are one.
+    """
+    y = curves[k]
+    out: list[int] = []
+    if len(y) < 4:
+        return out
+    for end, near, far, z in ((0, 1, 2, curves[k - 1][::-1]), (-1, -2, -3, curves[(k + 1) % len(curves)])):
+        a, b, c = y[near] - y[end], y[far] - y[near], y[end] - z[1]
+        la, lb, lc = (float(np.linalg.norm(v)) for v in (a, b, c))
+        bonded = any(float(np.linalg.norm(p[q] - y[end])) <= gap for p in bonds for q in (0, -1))
+        if la > short and float(a @ b) <= np.cos(corner) * la * lb and (bonded or float(a @ c) <= np.cos(corner) * la * lc):
+            out.append(end)
+    return out
 
 
 def wedge_on_base(loop: Any, base: BaseFace, tip: float, reach: float, merge: float,

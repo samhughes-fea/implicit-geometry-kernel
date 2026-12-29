@@ -48,7 +48,7 @@ import numpy as np
 
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
-from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_face, wedge_on_base
+from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base_face, wedge_on_base
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
 from implicit_geometry_kernel.provenance import emit_event
@@ -636,18 +636,20 @@ def _spline(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray) -> tupl
     return v, d1
 
 
-def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float) -> tuple[np.ndarray, list[int]]:
+def _edge_curvatures(t: np.ndarray, y: np.ndarray, bow: float, faces: Sequence[int] = ()) -> tuple[np.ndarray, list[int]]:
     """Second derivatives ``(edge, end, 2)`` of the cubic spline through ``(t, y)``, and the points it breaks at.
 
     A spline through points that crowd round a corner beside a long straight edge
     overshoots the edge. An edge the curve would leave by more than ``bow`` is kept
     straight, and the points on either side of it get splines of their own, until no
-    curved edge bows more than that.
+    curved edge bows more than that. ``faces`` are edges (0 or -1, the run's ends) that are
+    straight whatever the curve would do.
     """
     n = len(t)
     m = np.zeros((n - 1, 2, y.shape[1]))
     straight = np.zeros(n - 1, bool)
-    todo = [(0, n - 1)]
+    straight[list(faces)] = True
+    todo = [(int(0 in faces), n - 1 - int(-1 in faces))]
     while todo:
         i, j = todo.pop()
         if j - i < 2:
@@ -711,7 +713,13 @@ class _Loop:
         # a line of no gauge has no wall to put out of place
         bows = [_BOW * g if g > 0.0 else np.inf for g in self.gauge]
         self._curve = [_without_stubs(t, p, bow) if np.isfinite(bow) else p for t, p, bow in zip(self.tt, self.pts, bows)]
-        fits = [_edge_curvatures(t, p, bow) for t, p, bow in zip(self.tt, self._curve, bows)]
+        # a skin that ends with a blunt base's mid-line, or half of it, ends with a short edge that
+        # the curve would round off with the corner before it (BG-251)
+        bonds = [np.asarray(b.points, float)[:, :2] for b in graph.branches if b.kind == "trailing_edge_bond"]
+        bases = [base_edges(self._curve, k, bonds, bow, _CORNER_TURN, _TOL.gap) for k, bow in enumerate(bows)]
+        fits = [_edge_curvatures(t, p, bow, base) for t, p, bow, base in zip(self.tt, self._curve, bows, bases)]
+        #: the loop runs along the trailing edge's base: a closure, a pinched skin's end, or the two halves a bond parts it in
+        self.on_base = any(bases) or any(r.kind == "trailing_edge_closure" for r in runs)
         self._m = [m for m, _ in fits]
         #: arc coordinates inside a run where its curve breaks (the ends of an edge kept straight)
         self.breaks = np.array([a + t[q] * (b - a) for a, b, t, (_, ends) in zip(self.a0, self.a1, self.tt, fits)
@@ -937,14 +945,15 @@ def _ray_hits(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.
 
 
 def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, gap: float,
-                  enough: float = np.inf) -> float:
+                  enough: float = np.inf, own: np.ndarray | None = None) -> float:
     """Distance along ``d`` from ``o`` (on the outer ring) to the medial axis of the ring (A, B).
 
     The point where the distance to the far side (edges facing the ray) equals the
     distance travelled; found by bisection on ``[0, gap]``. A caller that only asks whether
     the depth reaches ``enough`` gets ``enough`` back when it does, from one evaluation:
     the discs that touch the ring at ``o`` are nested, so where the disc of radius
-    ``enough`` meets no far edge no smaller one does.
+    ``enough`` meets no far edge no smaller one does. ``own`` marks the edges that can be the
+    start's own side; without it any edge near the start is taken for one.
     """
     E = B - A
     L2 = np.maximum(np.einsum("ij,ij->i", E, E), _TINY)
@@ -956,6 +965,8 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
         # the edges through the start point are at distance t along the ray: skip
         # those within reach of the start
         near = np.linalg.norm(A + u[:, None] * E - o, axis=1) <= 0.999 * t
+        if own is not None:
+            near &= own
         return float(np.min(np.where(near, np.inf, dist), initial=np.inf)) - t
 
     if enough < gap and f(enough) > 0.0:
@@ -2505,12 +2516,15 @@ class _Mesher:
             # the wedge is the outline's: it runs from where each side of the base first has a
             # whole wall to itself. The loop's own thin stretch need not: a base's mid-line is
             # a short edge of the loop that the samples above can miss
-            ends = self._base_wedge(base, tip, stack_depth, medial, edge)
+            # where the loop runs along the base and the last disc on it is wider than a wall, a
+            # hollow reaches the base and there is no wedge, however thin the samples are across it
+            wide = float(np.linalg.norm(base.touch - base.centre)) > max(stack_depth(tip, -1), stack_depth(tip, 1)) + self.merge
+            ends = None if loop.on_base and wide else self._base_wedge(base, tip, stack_depth, medial, edge)
             if ends is None:
                 base = self._base = None          # the hollow reaches the base: a wall of its own
-                if any(r.kind == "trailing_edge_closure" for r in loop.runs):
-                    # and that wall is a run of the loop: its two ends are mitres of whole walls,
-                    # and the samples were thin only across it (BG-251)
+                if loop.on_base:
+                    # and that wall is the loop's: its two ends are mitres of whole walls, and the
+                    # samples were thin only across it (BG-251)
                     return stations, flat, [1.0] * len(stations), [False] * len(stations), {}
             else:
                 a_s, tip, a_p = ends
@@ -2700,7 +2714,10 @@ class _Mesher:
         def depth(o: np.ndarray, d: np.ndarray) -> float:
             hits = _ray_hits(o, d, self.oA, self.oB)
             hits = hits[hits > _MERGE * stack]
-            return _medial_depth(o, d, self.oA, self.oB, float(hits[0])) if hits.size else np.inf
+            # beside a base the two sides are its neighbours: only edges along the base are its own (BG-251)
+            E = self.oB - self.oA
+            own = np.abs(E @ d) < np.sin(_CORNER_TURN) * np.linalg.norm(E, axis=1)
+            return _medial_depth(o, d, self.oA, self.oB, float(hits[0]), own=own) if hits.size else np.inf
 
         # the outline's own end: past the loop's corner by many stacks on a cusped edge
         far = np.array(self.outer_ring[int(np.argmax((self.outer_ring - P) @ ray))])

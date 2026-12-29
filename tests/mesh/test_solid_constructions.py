@@ -15,10 +15,10 @@ from implicit_geometry_kernel.mesh.solid.section import _Loop, _medial_depth, _s
 
 
 def _loop(runs: list[np.ndarray], gauge: float = 0.0) -> _Loop:
-    named = [SimpleNamespace(name=f"run_{k}", points=p, thickness=gauge) for k, p in enumerate(runs)]
+    named = [SimpleNamespace(name=f"run_{k}", kind="skin", points=p, thickness=gauge) for k, p in enumerate(runs)]
     ends = np.cumsum([0.0] + [float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum()) for p in runs])
     intervals = {r.name: (float(a), float(b)) for r, a, b in zip(named, ends, ends[1:])}
-    return _Loop(SimpleNamespace(loop=named, arc_intervals=lambda: intervals))
+    return _Loop(SimpleNamespace(loop=named, branches=(), arc_intervals=lambda: intervals))
 
 
 def test_the_mitre_of_two_straight_runs_is_on_both_offset_lines():

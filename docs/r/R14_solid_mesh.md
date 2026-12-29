@@ -179,7 +179,11 @@ starts, on each side, where the medial depth first equals the stack, followed al
 loop from the base's corner, however slender the wedge is. A short, wide wedge on a thick
 section can lie between two samples, or close at an angle past the facing rule: where the
 samples hold no wedge the base is looked for beside each run end of the loop, and the wedge is
-taken from it if the last disc there is no wider than a wall (BG-251). Where the hollow reaches the
+taken from it if the last disc there is no wider than a wall. Where the loop's mid-line runs
+along the base and that disc is wider, the base is a wall of its own, however thin the samples
+are across it. The mid-line has a corner at each end of the base: a skin that ends with the
+base's mid-line, or with the half of it up to a bond, keeps that edge straight, and the curve
+of Definition 1 stops at the corner before it (BG-251). Where the hollow reaches the
 base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wall) each side has a whole wall there and the base is a wall of its
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same
@@ -606,15 +610,13 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
    row line at an end where the lines of the two sides stand at one depth: the layer's own
    area rate is within 1 % there, on the ply layups of the tests.
 9. **A blunt base.** A wedge that ends on a base lower than two walls closes on the base's
-   two corners (Section 3.3). Three things are left. The layered solid, and any mesh with
+   two corners (Section 3.3). Two things are left. The layered solid, and any mesh with
    prescribed columns, still closes a pinched base onto one of its corners and leaves the
    triangle to the other out: on a 6 mm base with 3 mm skins at $h$ = 5 mm the area is 0.13 %
    low, and this does not improve with $h$. And the elements between the last columns and the
    base are each one region's, where the section's regions can part them along a line: with a
    bond and a base 0.8 to 1 skin high, about 2 mm$^2$ of a 3 mm skin are in the next
-   region's elements, the walls' sum being right. Third, on
-   a section 50 % thick whose hollow ends just before the base (a base 1.1 to 1.2 skins high) a
-   trailing skin can be 0.2 % off (BG-251).
+   region's elements, the walls' sum being right.
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a

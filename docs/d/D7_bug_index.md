@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-214, BG-216 to BG-220, BG-222, BG-224, BG-225, BG-228, BG-229, BG-230, BG-232, BG-234, BG-236, BG-239 to BG-243, BG-245, BG-246, BG-248 | 26 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-125, BG-128, BG-155 to BG-157, BG-160, BG-161, BG-170, BG-171, BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-193, BG-195 to BG-205, BG-207 to BG-214, BG-216 to BG-220, BG-222, BG-224, BG-225, BG-228, BG-229, BG-230, BG-232, BG-234, BG-236, BG-239 to BG-243, BG-245, BG-246, BG-248, BG-271 | 27 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -20,6 +20,7 @@ log at the repository root; the blade log says which.
 
 ## Open defects
 
+- [BG-271](D7_bug_log/blade.md#bg-271): `thickness_velocities` of the section solid mesh does not follow skins pressed into the trailing edge, so a reader's ply-thickness derivatives are wrong there (#675).
 - [BG-240](D7_bug_log/blade.md#bg-240): shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong in that bay on layouts whose webs drop out along the span (#628).
 - [BG-241](D7_bug_log/blade.md#bg-241): a section's cap runs flip between two and four within millimetres of span where a web has dropped out, on a gallery layout (#629).
 - [BG-205](D7_bug_log/blade.md#bg-205): a section's cavity cores are cut along plumb lines where its webs lean, at the root of a published blade.

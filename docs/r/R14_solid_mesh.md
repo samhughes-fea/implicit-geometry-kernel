@@ -190,6 +190,8 @@ bond's where a bond runs to it; the section's regions part the two skins there b
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
 a column through the joint of the two mid-lines, which lies before the base. At a sharp edge the
 regions are parted the same way, the outline past the joint being divided at the tip (BG-269).
+A web that passes through a cap parts the cap's regions itself: the column through its foot is
+square to the wall, and would cross a web that leans (BG-272).
 
 **A tail past the loop's corner.** The two mid-lines meet where the section is one gauge
 thick, and the outline runs on from there to its tip or its base. That tail has no loop

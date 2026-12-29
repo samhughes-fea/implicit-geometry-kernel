@@ -125,3 +125,26 @@ def test_region_rates_of_the_field_equal_those_of_the_boundary_method(parameter,
         moving += abs(area) > 0.01
     assert moving >= 3
     assert rates.area.sum() == pytest.approx(0.0, abs=1e-3), "the outer mould line does not move"  # R4.7: grid error
+
+
+@pytest.mark.parametrize("tilt", [(5.0, 5.0), (15.0, 5.0), (5.0, 2.0)])
+def test_a_leaning_web_parts_the_cap_it_passes_through_bg272(tilt):
+    """Each part a web leaves of the cap it cuts is in one of the cap's regions, whole.
+
+    The column through the web's foot is square to the wall and crosses the leaning web:
+    a triangle of the cap on the web's far side was the near partition's.
+    """
+    from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
+    from implicit_geometry_kernel.blade.solid_regions import constructive_polygons
+
+    stations = [Station(z, 1.0, Airfoil.naca4("0024"), pitch_axis=0.3) for z in (0.0, 6.0)]
+    cut = BladeGeometry(stations, LAYOUT, 3e-3, 8e-3, 2e-3, web_positions=(0.18, 0.48), pitch_axis=0.3,
+                        trailing_edge="pinch", cap_windows=((0.18, 0.48),) * 2, web_tilt_deg=tilt).section_at(3.0)
+    regions = [r for r in cut.solid_regions() if r.name.startswith("spar_cap_") and ":" in r.name]
+    assert regions                                           # the web's foot parts a cap
+    assert all(r.polygon.geom_type == "Polygon" for r in regions)
+    for label, cap in constructive_polygons(cut).items():
+        for part in getattr(shapely.from_wkb(cap.wkb), "geoms", ()) if label.startswith("spar_cap_") else ():
+            # the web leaves the cap in parts: each is in one region, whole
+            shares = [shapely.from_wkb(r.polygon.wkb).intersection(part).area / part.area for r in regions]
+            assert sum(share > 1e-9 for share in shares) <= 1, (label, shares)

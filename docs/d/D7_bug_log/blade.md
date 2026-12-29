@@ -246,6 +246,7 @@ entries are from a retired repo-root log.
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
 | [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
+| [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5893,3 +5894,37 @@ by up to 1.2 % for the closure on the folded meshes.
 
 **Status.** Open (#659). The intended fix puts the bend's columns through the point where the inner
 faces of its two sides meet.
+
+## BG-272
+
+**Symptom.** Where a leaning web passes through a spar cap, `SectionCut.solid_regions` gave a triangle
+of the cap on one side of the web to the cap's partition on the other. On a NACA 0024 of 1 m chord with
+3 mm skins, 8 mm caps and 2 mm webs at 0.18 and 0.48 of the chord that lean 15 and 5 degrees,
+`spar_cap_pressure_surface:bay_0` had 328.3 mm2 in two parts with the web between them, and `bay_1` had
+2968.6 mm2. 6.9 mm2 of the first belong to the second. The section solid mesh has them there.
+
+**Root cause.** The column through a web's foot parts the two loop partitions that meet there. It is
+square to the wall, and a leaning web is not, so inside the cap the column crosses the web. The part of
+the cap between the column and the far face of the web stayed with the near partition.
+
+**Fix.** A web that passes through a cap parts it itself. Each partition keeps the part of the cap that
+holds most of its share; what it has in another part goes to the partition that holds that one.
+
+**Test.** `tests/canonical/test_section_regions.py::test_a_leaning_web_parts_the_cap_it_passes_through_bg272`.
+
+**Why the tests missed it.** The regions were checked to tile the section, and a triangle that changes
+hands keeps the total. The mesh's area check allowed 2 % of a region or three wall elements, which is
+more than the triangle.
+
+**The same fault elsewhere.** A cap's slanted end face is not affected: material past the column goes to
+the cap's holder there. A cap the web only stands on is one part and is still parted by the column.
+
+**Caught now by** the test above: each part a web leaves of a cap is in one partition, whole
+(equations), and by the area check of R14 Section 3.4, which refuses this section without the fix (code
+to code, the mesh against the regions).
+
+**Affects.** 0.9.15 to 0.9.19, run on each tag. The areas and
+outlines of a cap's partitions beside a leaning web that cuts the cap, and what is read from them. The
+section's total area and the solid mesh are right.
+
+**Status.** Fixed (#PRNUM3, closes #677).

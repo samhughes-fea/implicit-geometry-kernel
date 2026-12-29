@@ -680,10 +680,18 @@ def solid_regions(cut: Any) -> tuple[SolidRegion, ...]:
         keys = {r.name: next((key for key in r.layers if key == label or re.sub(r"_\d+$", "", key) == label), None)
                 for r in loop_runs}
         holders = [r for r in loop_runs if keys[r.name] is not None]
-        for part in _parts(poly):
-            if not holders or _area(part) <= 0.0:
+        parts = [p for p in _parts(poly) if _area(p) > 0.0]
+        held = {r.name: [_area(OPS.intersection(pieces[r.name], p)) for p in parts] for r in holders}
+        for k, part in enumerate(parts):
+            if not holders:
                 continue
-            owner = max(holders, key=lambda r: _area(OPS.intersection(pieces[r.name], part)))
+            owner = max(holders, key=lambda r: held[r.name][k])
+            # a web that passes through the cap parts it itself. Where the web leans, the column
+            # through its foot crosses it: what the column leaves on the far side of the web is
+            # not joined to the run's own part of the cap, and goes to the run there (BG-272)
+            for r in holders:
+                if r is not owner and max(held[r.name]) > held[r.name][k] > 0.0:
+                    pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)
             for r in loop_runs:
                 if keys[r.name] is None and _area(OPS.intersection(pieces[r.name], part)) > 0.0:
                     pieces[r.name] = ensure_polygon(OPS.difference(pieces[r.name], part), allow_empty=True)

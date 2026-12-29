@@ -10,10 +10,10 @@ The model these tests pin instead: the root station's web positions define the
 centroidal axis for each web, held constant in the section plane along the span.
 A web that no longer fits the local cavity is **dropped**, not moved.
 
-Measured on the reference rotor (see
-``examples/output/spanwise_web_anchors/README.md``): under the legacy model the
-LE-ward walk never fired at all across 64 stations, so removing it is not what
-changes behaviour here -- anchoring the positions is.
+Anchoring the positions, not removing the walk, is what changes behaviour:
+``examples/section/teaching/04_spanwise_web_anchors.py`` shows the two forms side
+by side. The tests use a made-up blade, no real design: a NACA 0012 section with
+a 0.300 m root chord and a 0.095 m tip chord.
 """
 
 from __future__ import annotations
@@ -34,8 +34,9 @@ from implicit_geometry_kernel.section.assembly.web_layout import (
 )
 
 T_SKIN = 0.001
-ROOT_CHORD = 0.2409
-TIP_CHORD = 0.0878
+# the made-up blade
+ROOT_CHORD = 0.300
+TIP_CHORD = 0.095
 
 
 def _airfoil(chord: float):
@@ -74,8 +75,8 @@ def test_omitting_anchored_positions_keeps_the_legacy_per_station_form():
 def test_a_web_that_does_not_fit_is_dropped_not_moved():
     """Default behaviour: no LE-ward walk.
 
-    Anchored positions from a 241 mm root chord include webs at 160.6 mm and
-    200.7 mm, which on an 87.8 mm tip section are outside the buildable cavity.
+    Anchored positions from the 300 mm root chord include webs at 100, 150, 200
+    and 250 mm, which on the 95 mm tip section are outside the buildable cavity.
     They must disappear, and the survivors must stay exactly where they were.
     """
     layout = resolve_system_type("5D-F-LC-0R")

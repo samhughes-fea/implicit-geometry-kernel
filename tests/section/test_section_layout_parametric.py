@@ -137,8 +137,8 @@ def test_resolve_and_build_accept_keyless_section_layout():
 def test_keyless_section_layout_steps_down_without_catalogue_key():
     """Drop cascade is N survivors + CapPlacementRule, not a SYSTEM_TYPE key."""
     # Same station geometry that steps catalogue 5D-F → 1C-F.
-    root_chord = 0.2409
-    airfoil = AirfoilSDF.from_naca("0012", n_points=200, chord=0.0878)
+    root_chord = 0.300  # a made-up blade: root 0.300 m, tip 0.095 m
+    airfoil = AirfoilSDF.from_naca("0012", n_points=200, chord=0.095)
     layout = SectionLayout.from_catalogue_key("5D-F-LC-0R")
     layout = SectionLayout(
         web_chord_fracs=layout.web_chord_fracs,
@@ -164,8 +164,8 @@ def test_keyless_section_layout_steps_down_without_catalogue_key():
 
 
 def test_step_down_keeps_published_chord_window():
-    root_chord = 0.2409
-    airfoil = AirfoilSDF.from_naca("0012", n_points=200, chord=0.0878)
+    root_chord = 0.300  # a made-up blade: root 0.300 m, tip 0.095 m
+    airfoil = AirfoilSDF.from_naca("0012", n_points=200, chord=0.095)
     layout = SectionLayout.from_catalogue_key("5D-F-LC-0R")
     cap = CapPlacementRule.from_chord_windows(((0.20, 0.45),))
     layout = SectionLayout(

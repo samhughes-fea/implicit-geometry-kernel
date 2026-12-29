@@ -268,10 +268,10 @@ def test_pivot_fraction_is_gone():
 
 
 def test_cut_keeps_parent_concept_when_webs_drop():
-    """LE freeze drops webs; the cut is still the authored 5D concept."""
+    """LE freeze drops webs; the cut is still the authored 5D concept (a made-up taper)."""
     stations = [
-        Station(0.0, 0.2409, Airfoil.naca4("0012"), pitch_axis=0.3),
-        Station(10.0, 0.0878, Airfoil.naca4("0012"), pitch_axis=0.3),
+        Station(0.0, 0.300, Airfoil.naca4("0012"), pitch_axis=0.3),
+        Station(10.0, 0.095, Airfoil.naca4("0012"), pitch_axis=0.3),
     ]
     geo = BladeGeometry(
         stations, "5D-F-LE-0R", 0.001,

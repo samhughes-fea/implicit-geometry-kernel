@@ -127,9 +127,10 @@ def test_web_foot_lands_exactly_on_a_skin_node(layout_key, twist_deg):
 def test_tip_absolute_2a_f_loops_build_under_twist():
     """Tip-scale 2A-F with absolute LE web + tip twist must emit feet on the skin mid-surface.
 
-    Captured from WP6 confirmatory tip mono DV (chord ≈ 88 mm, skin 3.536 mm,
-    web 4.42 mm, twist ≈ 0.41 deg). Fractional layouts already passed; this pins
-    the absolute-web tip path that cap run-out steps into (TE web dropped → 1A-F).
+    A made-up tip, no real design: chord 95 mm, skin 2.8 mm, web 6 mm, twist 1.1 deg,
+    the LE web anchored at 45 mm (0.15 of a 0.300 m root chord); the tests below use
+    it too. Fractional layouts already passed; this pins the absolute-web tip path
+    that cap run-out steps into (TE web dropped → 1A-F).
     """
     from implicit_geometry_kernel.section.spec.worker import (
         build_section_geometry,
@@ -138,19 +139,19 @@ def test_tip_absolute_2a_f_loops_build_under_twist():
         build_cell_wall_loops,
     )
 
-    chord = 0.08775168
-    twist_rad = float(np.deg2rad(0.407709))
+    chord = 0.095
+    twist_rad = float(np.deg2rad(1.1))
     af = AirfoilSDF.from_naca("2412", n_points=200, chord=chord)
     # Tip plan webs: LE kept, TE past tip chord dropped → 1A-F survivors.
     result = build_section_geometry(
         SectionSpec.from_kwargs(
             resolve_system_type("1A-F-LC-0R"),
             af,
-            skin_thickness=0.003536,
-            shear_web_thickness=0.00442,
+            skin_thickness=0.0028,
+            shear_web_thickness=0.006,
             spar_cap_thickness=0.0,
             twist_rad=twist_rad,
-            web_offsets=[0.036130035],
+            web_offsets=[0.045],
         ),
         options=SectionOptions(outputs=("midlines", "cell_wall_loops")),
     )
@@ -167,15 +168,15 @@ def test_tip_fractional_2a_f_loops_build_under_twist():
         build_section_geometry,
     )
 
-    chord = 0.08775168
-    twist_rad = float(np.deg2rad(0.407709))
+    chord = 0.095
+    twist_rad = float(np.deg2rad(1.1))
     af = AirfoilSDF.from_naca("2412", n_points=200, chord=chord)
     result = build_section_geometry(
         SectionSpec.from_kwargs(
             resolve_system_type("2A-F-LC-0R"),
             af,
-            skin_thickness=0.003536,
-            shear_web_thickness=0.00442,
+            skin_thickness=0.0028,
+            shear_web_thickness=0.006,
             spar_cap_thickness=0.0,
             twist_rad=twist_rad,
         ),
@@ -192,7 +193,7 @@ def test_stale_frozen_web_y_under_twist_raises_infeasible_not_blind_foot_gap():
     Pre-fix: flapwise_web_sframe_inputs rotated stale IML anchors and
     ShearWebComponent._extend_to_skin_mid_surface returned origin+t/2, leaving the foot
     ~3.5 mm off the skin mid. Now the assemble path raises
-    InfeasibleSectionGeometry so mono can keep prior gauges.
+    InfeasibleSectionGeometry so the caller can keep prior gauges.
     """
     from implicit_geometry_kernel.contract.errors import (
         InfeasibleSectionGeometry,
@@ -202,12 +203,12 @@ def test_stale_frozen_web_y_under_twist_raises_infeasible_not_blind_foot_gap():
         resolve_station_layout,
     )
 
-    chord = 0.08775168
-    twist_rad = float(np.deg2rad(0.407709))
+    chord = 0.095
+    twist_rad = float(np.deg2rad(1.1))
     af = AirfoilSDF.from_naca("2412", n_points=200, chord=chord)
-    skin_cold = 0.003536
-    skin_mono = 0.007072
-    web_x = [0.036130035]
+    skin_cold = 0.0028
+    skin_thick = 0.0056
+    web_x = [0.045]
     res = resolve_station_layout(
         resolve_system_type("1A-F-LC-0R"),
         af,
@@ -221,7 +222,7 @@ def test_stale_frozen_web_y_under_twist_raises_infeasible_not_blind_foot_gap():
             resolve_system_type("1A-F-LC-0R"),
             af,
             skin_thickness=skin_cold,
-            shear_web_thickness=0.00442,
+            shear_web_thickness=0.006,
             spar_cap_thickness=0.0,
             twist_rad=twist_rad,
             web_offsets=list(res.web_x_positions_m),
@@ -235,8 +236,8 @@ def test_stale_frozen_web_y_under_twist_raises_infeasible_not_blind_foot_gap():
             SectionSpec.from_kwargs(
                 resolve_system_type("1A-F-LC-0R"),
                 af,
-                skin_thickness=skin_mono,
-                shear_web_thickness=0.00442,
+                skin_thickness=skin_thick,
+                shear_web_thickness=0.006,
                 spar_cap_thickness=0.0,
                 twist_rad=twist_rad,
                 web_offsets=list(res.web_x_positions_m),
@@ -256,20 +257,20 @@ def test_frozen_runner_resolution_does_not_retry_reanchor():
     from implicit_geometry_kernel.section.spec.section_spec import SectionSpec
     from implicit_geometry_kernel.section.spec.worker import resolve_station_layout
 
-    chord = 0.08775168
-    twist_rad = float(np.deg2rad(0.407709))
+    chord = 0.095
+    twist_rad = float(np.deg2rad(1.1))
     af = AirfoilSDF.from_naca("2412", n_points=200, chord=chord)
     frozen = resolve_station_layout(
         resolve_system_type("1A-F-LC-0R"),
         af,
-        skin_thickness=0.003536,
-        web_x_positions_m=[0.036130035],
+        skin_thickness=0.0028,
+        web_x_positions_m=[0.045],
     )
     spec = SectionSpec.from_kwargs(
         resolve_system_type("1A-F-LC-0R"),
         af,
-        skin_thickness=0.007072,
-        shear_web_thickness=0.00442,
+        skin_thickness=0.0056,
+        shear_web_thickness=0.006,
         spar_cap_thickness=0.0,
         twist_rad=twist_rad,
         web_offsets=list(frozen.web_x_positions_m),

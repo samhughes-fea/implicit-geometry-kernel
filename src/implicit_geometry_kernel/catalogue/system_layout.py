@@ -293,11 +293,11 @@ def effective_layout_for_web_count(
     section.
 
     **The floor is reachable, and how much warning you get depends on where you
-    start.** On the reference rotor it never fires — the survivor count bottoms
-    out at one — but that is a property of that rotor, not of the rule. On a
-    small blade sampled to ``r/R = 1.0`` it fires at ``r/R ~ 0.96``, where the
-    chord is small enough that a minimum-gauge skin on both surfaces leaves no
-    cavity to anchor into. Note this is absolute section size, not ``t/c``:
+    start.** On some blades it never fires — the survivor count bottoms out at
+    one — but that is a property of the blade, not of the rule. On a small blade
+    sampled to ``r/R = 1.0`` it can fire near the tip, where the chord is small
+    enough that a minimum-gauge skin on both surfaces leaves no cavity to anchor
+    into. Note this is absolute section size, not ``t/c``:
     feasibility thickening makes the section fatter and still does not save it.
 
     A **single-web layout has no ladder to spend**. ``step_down_cascade("1B-CN")``

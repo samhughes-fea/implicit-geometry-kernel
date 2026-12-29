@@ -32,14 +32,15 @@ def test_offset_ring_deeper_than_the_section_is_infeasible() -> None:
         AirfoilSDF,
     )
 
-    # chord 0.112 m has max inscribed depth ~7.84 mm.
+    # A made-up 0.140 m chord: the offset ring exists to a depth of about 10.5 mm
+    # (measured by bisection on this aerofoil).
     af = AirfoilSDF.from_naca_series(
-        6, 63.0, 4.0, 15.0, n_points=200, chord=0.112, closed_te=True
+        6, 63.0, 4.0, 15.0, n_points=200, chord=0.140, closed_te=True
     )
-    airfoil_offset_ring(af, 0.003)  # feasible, must not raise
+    airfoil_offset_ring(af, 0.004)  # feasible, must not raise
 
     with pytest.raises(InfeasibleSectionGeometry):
-        airfoil_offset_ring(af, 0.009)
+        airfoil_offset_ring(af, 0.012)
 
 
 def test_bad_depth_argument_is_not_infeasibility() -> None:

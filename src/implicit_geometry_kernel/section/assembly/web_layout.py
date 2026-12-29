@@ -246,10 +246,10 @@ def resolve_web_anchors(
     worth anchoring, even where an intercept still exists. Having an intercept
     is a topological test, not a structural one: as the chord shrinks, an
     anchored web migrates aft in ``x/c`` into ever-shallower cavity, and on the
-    reference rotor one sits at 0.85c in a 1.0 mm cavity while still probing
-    two crossings. Family D then keys its cap height on that web —
-    ``h_allow = 0.5 x depth`` — and reports a 0.5 mm allowance against a 2 mm
-    minimum gauge, so the section carries a web it cannot build a cap against.
+    made-up blade of ``tests/section/test_web_cavity_depth_drop.py`` one sits at
+    0.86c in a 2.8 mm cavity while still probing two crossings. Family D then
+    keys its cap height on that web — ``h_allow = 0.5 x depth`` — and reports a
+    1.4 mm allowance against a 2 mm minimum gauge, so the section carries a web it cannot build a cap against.
     Defaults to ``0.0``, which is exactly the previous behaviour; callers that
     know their minimum gauge opt in.
 
@@ -386,7 +386,7 @@ def flapwise_web_sframe_inputs(
         )
     except (ValueError, InfeasibleSectionGeometry) as exc:
         # Do not rotate stale S-frame IML anchors into B: under twist that lands
-        # the web feet off the skin mid-surface by ~t_skin/2 (tip mono).
+        # the web feet off the skin mid-surface by ~t_skin/2.
         # Callers that froze web_y at a thinner skin must re-resolve or step down.
         raise InfeasibleSectionGeometry(
             "flapwise web cannot re-anchor on the twisted inner skin at "

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-73 modules, 25,372 lines, 309 public names. ↑ [Module map](../D11_module_map.md)
+73 modules, 25,378 lines, 309 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -620,7 +620,7 @@ The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 
 
 ## `implicit_geometry_kernel.mesh.solid.chords`
 
-The area between a region's outline and the element edges laid on it (R14 Section 3.4, BG-252). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/chords.py).
+The area between a region's outline and the element edges laid on it (R14 Section 3.4, BG-252). Module, 156 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/chords.py).
 
 | Name | Kind | Summary |
 |---|---|---|

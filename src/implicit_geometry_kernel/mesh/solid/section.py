@@ -2207,7 +2207,7 @@ class _Mesher:
                 allowed = max(_REGION_AREA * area, _REGION_CORNER * mean_thickness(parts) ** 2)
                 if abs(off) > allowed:
                     held = [el for el, r in zip(self.el, self.el_region, strict=True) if r == name]
-                    off -= chord_area(np.asarray(self.nodes, float), held, parts, _CORNER_TURN, self._seal)
+                    off -= chord_area(np.asarray(self.nodes, float), held, parts, _CORNER_TURN, self._seal, self.merge)
             if abs(off) > allowed:
                 raise ValueError(f"the mesh holds {got:.4e} m2 of region {name!r} where the section has {area:.4e} m2 "
                                  f"and the element size explains {got - area - off:.1e} m2 of the difference (allowed "

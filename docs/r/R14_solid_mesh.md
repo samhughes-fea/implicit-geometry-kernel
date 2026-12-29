@@ -264,18 +264,25 @@ it. Only edges on a region's boundary count.
 on one mesh. That is found exactly from the mesh and the region's outline
 $\partial R$. Let the region's elements have the boundary edges $E_i$ from node
 $\mathbf{p}_i$ to node $\mathbf{q}_i$, and let $C_i$ be the part of $\partial R$ from
-the point nearest $\mathbf{p}_i$ to the point nearest $\mathbf{q}_i$, joined to the two
-nodes by straight lines. By Green's theorem the elements' area less the region's is
+the point $\mathbf{a}_i$ nearest $\mathbf{p}_i$ to the point $\mathbf{b}_i$ nearest
+$\mathbf{q}_i$. By Green's theorem the elements' area less the region's is
 
 \begin{equation*}
 \Delta A = \sum_i s_i + \Delta A_0, \qquad
 s_i = \tfrac{1}{2}\int_{E_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
-    - \tfrac{1}{2}\int_{C_i}(x\,\mathrm{d}y - y\,\mathrm{d}x),
+    - \tfrac{1}{2}\int_{C_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
+    - \tfrac{1}{2}\left(\mathbf{p}_i\times\mathbf{q}_i - \mathbf{a}_i\times\mathbf{b}_i\right),
 \end{equation*}
 
-where $s_i$ is the sliver between edge and outline, and $\Delta A_0$ is zero if the
-edges go once round the region: the $C_i$ then make up the whole outline and the joining
-lines cancel. For a straight edge or a parabola the first integral is a closed form
+where $s_i$ is the bow of the edge from its chord less the bow of the outline from its
+own, and $\Delta A_0$ is zero if the edges go once round the region with every node on the
+outline: the $C_i$ then make up the whole outline and the chords $\mathbf{p}_i\mathbf{q}_i$
+and $\mathbf{a}_i\mathbf{b}_i$ are the same. The strip between the two chords of an edge
+whose node is off the outline stays in $\Delta A_0$: an edge that leaves a straight
+outline at one end is a misplaced node, which no element size explains (BG-303). The
+mesher takes two points closer than its merging length, a thousandth of the element size, as one,
+so where both ends are that near the outline the strip is counted in $s_i$.
+For a straight edge or a parabola the first integral is a closed form
 (a parabola and its chord enclose $\tfrac{4}{3}$ of the triangle of its three points),
 and the outline is a polygon, so nothing is fitted or approximated. A sliver counts
 only where the edge lies along the outline: $s_i$ is taken as zero where an end is

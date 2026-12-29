@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-67 modules, 24,505 lines, 293 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 24,667 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -609,6 +609,15 @@ The blunt base a trailing-edge wedge ends on (R14 Section 3.3, BG-246). Module, 
 | `base_edges` | function | The end edges (0, -1) of the loop's run `k` that lie along a blunt base. |
 | `wedge_on_base` | function | `(start, tip, end)` on the loop of the wedge that ends on `base`, or `None` where a side has a whole wall there. |
 
+## `implicit_geometry_kernel.mesh.solid.chords`
+
+The area between a region's outline and the element edges laid on it (R14 Section 3.4, BG-252). Module, 150 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/chords.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `mean_thickness` | function | Twice the area of a thin region over its perimeter [m]. |
+| `chord_area` | function | One region's area in its elements less the area under its outline, from the slivers [m²]. |
+
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
 The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,471 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
@@ -635,7 +644,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,598 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,610 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

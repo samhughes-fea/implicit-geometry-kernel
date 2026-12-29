@@ -245,6 +245,34 @@ Layer interfaces inside a region do not enter: the region's area is a sum over i
 elements, and an interior edge's error cancels between the two elements that share
 it. Only edges on a region's boundary count.
 
+**The error of a given mesh.** The two orders say how the error falls, not what it is
+on one mesh. That is found exactly from the mesh and the region's outline
+$\partial R$. Let the region's elements have the boundary edges $E_i$ from node
+$\mathbf{p}_i$ to node $\mathbf{q}_i$, and let $C_i$ be the part of $\partial R$ from
+the point nearest $\mathbf{p}_i$ to the point nearest $\mathbf{q}_i$, joined to the two
+nodes by straight lines. By Green's theorem the elements' area less the region's is
+
+\begin{equation*}
+\Delta A = \sum_i s_i + \Delta A_0, \qquad
+s_i = \tfrac{1}{2}\int_{E_i}(x\,\mathrm{d}y - y\,\mathrm{d}x)
+    - \tfrac{1}{2}\int_{C_i}(x\,\mathrm{d}y - y\,\mathrm{d}x),
+\end{equation*}
+
+where $s_i$ is the sliver between edge and outline, and $\Delta A_0$ is zero if the
+edges go once round the region: the $C_i$ then make up the whole outline and the joining
+lines cancel. For a straight edge or a parabola the first integral is a closed form
+(a parabola and its chord enclose $\tfrac{4}{3}$ of the triangle of its three points),
+and the outline is a polygon, so nothing is fitted or approximated. A sliver counts
+only where the edge lies along the outline: $s_i$ is taken as zero where an end is
+farther from the outline than $\tfrac{1}{16}$ of the edge's length, where both ends are
+farther than $\tfrac{1}{64}$ (the edge has moved as a whole), or where $C_i$ passes a
+corner of the outline farther than $\tfrac{1}{16}$ from its ends. So a wall that ends in
+the wrong place, an edge across a corner and material under another region's name all
+stay in $\Delta A_0$, at any element size and order. The three shares are chosen, not
+derived: a node on a mitre stands off the outline's own corner by a few per cent of the
+wall, on one end of a long edge, and a misplaced end face is off at both ends of a
+short one. Limit 10 says how the check uses $\Delta A_0$.
+
 ### 3.5 The layered solid
 
 `layered_solid_mesh` places the section mesh at stations $z_k$ and joins equal
@@ -534,8 +562,10 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | (R14.1) | `mesh.solid.section._Loop.at`, `_Loop.column`, `_Mesher.column_point`; read back by `SectionSolidMesh.node_a`, `node_n` |
 | (R14.2) | `mesh.solid.section._Loop.column` (returns $\mathbf{P}$, $\mathbf{b}$, $c$) |
 | (R14.4) | `mesh.solid.section._medial_depth`; pairing and row scale in `_Mesher._wedge` (`SectionSolidMesh.node_scale`) |
+| Section 3.4, the slivers and the check of the areas | `mesh.solid.chords.chord_area`; `_Mesher._check_regions` |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
+| Section 3.4, the slivers | equations: a quarter ring of 2 and 5 elements, linear and quadratic, whose area error the slivers give to 1e-6 of itself, and the segment of one arc in closed form; a band that ends short and an edge across a corner give none; numerics: 60 mm linear elements pass the check and a cap 0.4 % short does not | `tests/mesh/test_solid_chords.py` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
 | Limit 11 | a needle 40 um high on a 24 mm wall edge that bows 20 um: the edge is made straight, with one `clamp` event; under a triangle of its own height it keeps its bow. A mesh with one element turned over is refused | `test_a_curved_wall_edge_that_folds_the_needle_on_it_is_made_straight_bg220`, `test_a_mesh_with_an_element_inside_out_is_refused_bg220` |
 | Limit 10 | a mesh without a core, with a fifth of a cap in another region, or with 30 % of a core elsewhere is refused; a core 10 % off is not; a region smaller than one wall element is a `clamp` event; a walls-only mesh is not missing its cores | `test_a_mesh_without_one_of_the_sections_regions_is_refused_bg197` |
@@ -620,11 +650,17 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 
 10. **The mesh is checked against the section's regions.** `section_solid_mesh` compares the
     area of each region's elements with the region's own and refuses the mesh beyond a
-    tolerance: for a wall region 2 % of the region or three elements of the thinnest wall
-    ($3\,h\,g_{\min}$), whichever is more, and for a core 20 %. On the catalogue's sections
-    the walls agree to 0.6 % (Section 3.4); a thin region beside the trailing edge can trade a
-    few elements with the next, and a core is cut by the section along a plumb line where the
-    mesh follows a leaning web (BG-205). A region smaller than one element of the thinnest wall
+    tolerance. For a wall region that is $\tfrac{1}{640}$ of the region (0.16 %) or
+    $\tfrac{1}{32}\,\bar t^{\,2}$, whichever is more, with $\bar t$ twice the region's area
+    over its perimeter; it holds for the difference as it is or for what is left of it when
+    the slivers of Section 3.4 are taken off ($\Delta A_0$), so a coarse mesh of a right
+    section is not refused for its element size. The two numbers are chosen, not derived. On
+    the catalogue's 120 sections, at both element orders, $\Delta A_0$ is at most a tenth of
+    the tolerance; the smallest known fault, a cap 0.18 % short (BG-252), is above it. The
+    second term is for regions of a few square wall thicknesses, where one node a little off
+    a mitre or a web's foot moves an area of that order. For a core the tolerance is 20 %: a
+    core is cut by the section along a plumb line where the mesh follows a leaning web
+    (BG-205). A region smaller than one element of the thinnest wall
     may have no element of its own; its material is in the next region's elements and a
     `clamp` event names it. With extents (Limit 8) only a missing region is refused, since
     layers that end take area from the cut's regions. The layered solid is not checked here;

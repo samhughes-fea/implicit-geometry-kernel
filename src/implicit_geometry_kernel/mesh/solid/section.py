@@ -49,6 +49,7 @@ import numpy as np
 from implicit_geometry_kernel.blade.patch import _spline_second
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base_face, wedge_on_base
+from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
 from implicit_geometry_kernel.provenance import emit_event
@@ -79,12 +80,12 @@ _CORNER_TURN = np.pi / 6.0
 #: How far from the loop's corner, and how high, a blunt base of a trailing-edge wedge can be, in wall stacks:
 #: from two stacks up the hollow reaches the base, which is then a wall of its own (blunt.base_face).
 _BASE_REACH = 4.0
-#: How far a wall region's meshed area may be from the region's own (R14, Limit 10): this share of
-#: it, or this many elements of the thinnest wall. On the catalogue's sections the walls agree
-#: to 0.6 %; a bond or closure of a few elements' area can trade up to two and a half with the next.
-_REGION_AREA = 0.02
-_REGION_ELEMENTS = 3.0
-#: The same for a core. The section cuts its cores along plumb lines where a web leans (BG-205),
+#: How far a wall region's meshed area may be from the region's own once the slivers under its
+#: edges are taken off (R14 Section 3.4): this share of it, or this share of the square of its
+#: mean thickness (a node a little off a mitre or a web's foot moves an area of that order).
+_REGION_AREA = 1.0 / 640.0
+_REGION_CORNER = 1.0 / 32.0
+#: The share for a core. The section cuts its cores along plumb lines where a web leans (BG-205),
 #: and the mesh along the web, so a core can differ by the wedge between the two.
 _CORE_AREA = 0.2
 #: A cell belongs to the core that holds most of the area of this many of its largest triangles.
@@ -1468,7 +1469,7 @@ class _Mesher:
         # the overlays that split it node shared edges apart by round-off, which can leave
         # a crack of no width; closing by the coincidence tolerance seals it (a change of
         # area of order the tolerance times the perimeter)
-        seal = _COINCIDENT * max(1.0, float(cut.chord))
+        self._seal = seal = _COINCIDENT * max(1.0, float(cut.chord))
         union = lib.unary_union([dumps(g) for g in wall])
         self.shell = loads(lib.buffer(lib.buffer(union, seal, join_style=lib.GEOSBUF_JOIN_MITRE),
                                       -seal, join_style=lib.GEOSBUF_JOIN_MITRE))
@@ -2065,12 +2066,14 @@ class _Mesher:
     def _check_regions(self, meshed: Mapping[str, float], *, areas_hold: bool = True) -> None:
         """Refuse a built mesh whose elements do not hold each of the section's regions (BG-197).
 
-        ``meshed`` is the mesh's area per region. A wall region must be within
-        ``_REGION_AREA`` of its own area or ``_REGION_ELEMENTS`` elements of the thinnest
-        wall, whichever is more; a core within ``_CORE_AREA``. A region smaller than one
-        such element may have no element: its material is in the elements of the region
-        beside it, which is a ``clamp`` event. With ``areas_hold`` false (layers that end
-        along the wall take area from the cut's regions) only a missing region is refused.
+        ``meshed`` is the mesh's area per region. A wall region must hold its own area to
+        ``_REGION_AREA`` of it or ``_REGION_CORNER`` of its mean thickness squared,
+        whichever is more, as it is or with the slivers between its edges and its outline
+        taken off (:func:`~implicit_geometry_kernel.mesh.solid.chords.chord_area`, BG-252);
+        a core must be within ``_CORE_AREA``. A region smaller than one wall element may
+        have no element: its material is in the elements of the region beside it, which is
+        a ``clamp`` event. With ``areas_hold`` false (layers that end along the wall take
+        area from the cut's regions) only a missing region is refused.
         """
         areas: dict[str, float] = {}
         kinds: dict[str, str] = {}
@@ -2091,10 +2094,19 @@ class _Mesher:
             if got <= 0.0:
                 raise ValueError(f"the mesh has no element of region {name!r} ({area:.3e} m2 of the section); "
                                  "the section's walls leave no cell for it, or its end faces were not found")
-            allowed = max((_CORE_AREA if kinds[name] == "core" else _REGION_AREA) * area, _REGION_ELEMENTS * one_element)
-            if areas_hold and abs(got - area) > allowed:
+            if not areas_hold:
+                continue
+            allowed, off = _CORE_AREA * area, got - area
+            if kinds[name] != "core":
+                parts = [r.polygon for r in self.regions if r.name == name]
+                allowed = max(_REGION_AREA * area, _REGION_CORNER * mean_thickness(parts) ** 2)
+                if abs(off) > allowed:
+                    held = [el for el, r in zip(self.el, self.el_region, strict=True) if r == name]
+                    off -= chord_area(np.asarray(self.nodes, float), held, parts, _CORNER_TURN, self._seal)
+            if abs(off) > allowed:
                 raise ValueError(f"the mesh holds {got:.4e} m2 of region {name!r} where the section has {area:.4e} m2 "
-                                 f"(allowed difference {allowed:.1e} m2); another region's elements hold the rest")
+                                 f"and the element size explains {got - area - off:.1e} m2 of the difference (allowed "
+                                 f"beyond that: {allowed:.1e} m2); another region's elements hold the rest")
 
     def _after_walls(self) -> None:
         """Called when the loop's and the webs' elements are made, before the cells are filled."""

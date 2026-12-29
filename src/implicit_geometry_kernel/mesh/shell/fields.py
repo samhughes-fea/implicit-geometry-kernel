@@ -813,6 +813,38 @@ def _node_t_in_bay(geo, cache: dict, part: str, xyz: np.ndarray, z_inside: float
     return _node_t_on(geo, cache, part, np.array([xyz[0], xyz[1], inside]))
 
 
+def _level_with(bays, bay: int, name: str, z: float) -> dict | None:
+    """The skin loop's runs by name on the level of a bay nearest ``z`` that has partition ``name``, or ``None``.
+
+    A partition that one of a bay's rows does not have (a cap's pieces join, or the cap splits, inside the
+    bay) is read there: a region laid anew need not begin where the partition before it did (BG-240).
+    """
+    if not 0 <= bay < bays.stations.size - 1:
+        return None
+    for level in sorted(bays.levels(bay), key=lambda q: abs(q - z)):
+        runs = bays.cut(level)[2]
+        if name in runs:
+            return runs
+    return None
+
+
+def _layer_window(extent, name: str):
+    """``extent``'s part of partition ``name``, in the partition's own ``t``, as ``window(z, runs)`` on a level (R9.38, R9.43)."""
+    zr = extent.z_range
+
+    def window(z: float, runs: Mapping[str, Any]) -> tuple[float, float]:
+        t0, t1 = (float(v) for v in extent.t_window(float(np.clip(z, *zr)) if zr is not None else z))
+        if extent.host != name:  # hosted on the region the partition is a piece of
+            found = piece_map(tuple(runs.values()), name)
+            if found is None or found[1] <= 0.0:
+                return 0.0, 0.0
+            t0, t1 = (t0 - found[0]) / found[1], (t1 - found[0]) / found[1]
+        t0, t1 = min(max(t0, 0.0), 1.0), min(max(t1, 0.0), 1.0)
+        return t0, max(t0, t1)
+
+    return window
+
+
 def _mesh_stations(mesh) -> tuple[float, ...]:
     """The mesh's span stations, or its distinct node ``z`` if it records none."""
     if getattr(mesh, "stations", ()):
@@ -1097,6 +1129,8 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
     and ``z`` are :func:`element_tz`'s; a centroid off the mid-surface takes its nodes' mean
     ``t`` in place.
     """
+    from implicit_geometry_kernel.mesh.shell.partition_shares import _Bays
+
     order = sorted(range(len(extents)), key=lambda k: (extents[k].position, k))
     by_host: dict = {}
     for k in order:
@@ -1108,6 +1142,9 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
     rank = {id(e): k for k, e in enumerate(extents[k] for k in order)}
     reach = _row_reach(mesh)
     shared = tuple(getattr(mesh, "partition_shares", ()) or ())
+    bays = _Bays(mesh, geo)
+    in_bay = tuple(getattr(mesh, "bay", ()))
+    on_loop = tuple(getattr(mesh, "node_host", ()))
     for i, part in enumerate(mesh.partition):
         # An element beside a strip too narrow for elements of its own covers the strip,
         # and takes the layers of the strip's partition at the strip's share of it (R9.42).
@@ -1116,6 +1153,11 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
             continue
         conn = list(mesh.elements[i])
         nz = nodes[conn, 2]
+        bay = int(in_bay[i]) if len(in_bay) == len(mesh.elements) else -1
+        # the element cut at the levels of its bay, where the bay's layout changes and it is on the skin loop
+        slabs = bays.slabs(bay, nodes[conn]) if (
+            0 <= bay < bays.stations.size - 1 and mesh.surface[i] == "skin" and all(k < len(on_loop) and on_loop[k] == "loop" for k in conn)
+            and bays.changes(bay)) else []
         reaches: list[_Reach] = []
         straddles = False
         for name, weight in parts:
@@ -1131,12 +1173,20 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                     cache[graph_key] = shell_graph_at(geo, float(z[i]))
                 graph = cache[graph_key]
                 found_map = piece_map((*graph.loop, *graph.webs, *graph.branches), name)
+                if found_map is None:  # in pieces in another part of the element's bay (BG-240)
+                    found_map = piece_map(tuple((_level_with(bays, bay, name, float(z[i])) or {}).values()), name)
                 if found_map is not None:
                     to_region = found_map
                     on_region = [e for e in by_host[region_of(name)] if e.layer not in own]
             if not on_host and not on_region:
                 continue
             nt = np.array([_node_t_in_bay(geo, cache, name, nodes[j], float(nz.mean())) for j in conn])
+            ok = np.isfinite(nt)
+            own_nt, own_nz = nt[ok], nz[ok]
+            for off in np.flatnonzero(~ok) if name != part or region_of(name) == name else ():
+                runs = _level_with(bays, bay, name, float(nz[off]))  # a row that does not have the partition
+                if runs is not None:
+                    nt[off] = _project_t(np.asarray(runs[name].points, float), nodes[conn[off], :2])
             ok = np.isfinite(nt)
             if name == part:
                 if not np.isfinite(t[i]):
@@ -1162,17 +1212,24 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                 if along is not None:
                     ze = float(min(max(ze, e.z_range[0]), e.z_range[1]))
                     on_span = 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
-                # A region's layer has no mesh line on a piece, so it is taken at its covered share.
-                if region or span or (e.name in moved and len(e_nt) >= 2):
+                # A region's layer has no mesh line on a piece, so it is taken at its covered share; and in
+                # a bay whose layout changes a partition's edges and t jump inside the bay, so there every
+                # layer is measured level by level, as the partitions are (BG-240).
+                on_name = bays.area_on(slabs, name) if slabs else 0.0
+                measured = region or span or on_name > 0.0 or (e.name in moved and len(e_nt) >= 2)
+                if on_name > 0.0:
+                    inside = e.z_range is None or e.z_range[0] <= ze <= e.z_range[1]
+                    share = min(bays.area_on(slabs, name, _layer_window(e, name)) / on_name, 1.0) if inside else 0.0
+                elif measured:
                     share = _covered_share(e, e_nt, nz_ok, ze) if len(e_nt) >= 2 else float(e.contains(t_on, ze))
-                    if region or not span:
-                        share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 else:
                     share = 1.0 if bool(e.contains(t_on, ze)) else 0.0
+                if measured and (region or not span):
+                    share = 0.0 if share <= _WHOLE_SHARE else 1.0 if share >= 1.0 - _WHOLE_SHARE else share
                 on_part = on_span * float(weight)
                 reaches.append(_Reach(e, rank[id(e)], name, on_part, t_on, ze, e_nt, nz_ok, share * on_span * weight, region))
-            if name == part and len(piece_nt) >= 2:
-                straddles = any(_strictly_both_sides(e, piece_nt, nz_ok, _edge_slack(offsets, cache, part, e.name, nz_ok),
+            if name == part and len(own_nt) >= 2:
+                straddles = any(_strictly_both_sides(e, own_nt, own_nz, _edge_slack(offsets, cache, part, e.name, own_nz),
                                                      along=reach if _span_share(e, nz, reach) is not None else 0.0)
                                 for e in on_host if getattr(e, "mesh_lines", "all") == "all")
         yield i, reaches, straddles

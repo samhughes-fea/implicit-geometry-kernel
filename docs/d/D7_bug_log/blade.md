@@ -5776,7 +5776,7 @@ of the catalogue has the fault.
 
 **Caught now by** the test above, against the section's own regions (numerics).
 
-**Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 to 0.9.17 refuse the
+**Affects.** 0.9.18 and 0.9.19: a cap up to 0.4 % short with no error. 0.9.15 and 0.9.17 refuse the
 sections it was found on.
 
 **Status.** Fixed (#PRNUM2, closes #667).
@@ -5892,7 +5892,7 @@ radius above the skin's thickness, and the element check asked at the Gauss poin
 thickness.
 
 **Affects.** 0.9.18 and 0.9.19, run on both. 0.9.18 has no element check and also returns the meshes
-that are inside out at a Gauss point. 0.9.15 to 0.9.17 refuse the section. The regions' areas are off
+that are inside out at a Gauss point. 0.9.15 and 0.9.17 refuse the section. The regions' areas are off
 by up to 1.2 % for the closure on the folded meshes.
 
 **Fix.** A bend tighter than the wall has one column, from the outline to the point where the inner
@@ -6030,6 +6030,10 @@ where the two skins share the base, as where it bulges aft. A trailing skin was 
 a made-up section 30 % thick with a base of 10 % of the chord, at every element size and with one layer or several.
 Where the wall is thick beside the elements an element turned inside out and the section was refused.
 
+**With layers.** Layers that add up to the section's own wall are as short, with no error (0.9.18 and 0.9.19). Layers
+three times as deep are refused at 20 mm elements, because an element at the missing corner turns inside out. At
+50 mm 0.9.18 refuses them and 0.9.19 returns the mesh.
+
 **Root cause.** The mesher breaks a run's curve at a base's corner, and a column stands at the break. It looked for
 a base only in the last edge of a skin, and only where that edge ends in a corner or at a bond. A base whose
 two ends belong to two skins has neither, and one with points between its corners has more than one edge. The
@@ -6050,6 +6054,6 @@ those columns. With the medial and bonded closings the base is a wall of its own
 **Caught now by** the test above, against the section's own regions (numerics), and by the area check, which refuses
 the mesh at 50 mm elements.
 
-**Affects.** 0.9.18 and 0.9.19, and 0.9.20: areas short with no error. 0.9.15 to 0.9.17 refuse the section.
+**Affects.** 0.9.18 and 0.9.19, and 0.9.20: areas short with no error. 0.9.15 and 0.9.17 refuse the section.
 
 **Status.** Fixed (#PRNUM5, closes #734).

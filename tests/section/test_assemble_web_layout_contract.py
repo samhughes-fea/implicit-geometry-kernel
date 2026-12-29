@@ -32,7 +32,8 @@ from implicit_geometry_kernel.section.assembly.build_spar_caps import (
 )
 
 
-ROOT_CHORD = 0.2409
+# A made-up blade, no real design: root chord 0.300 m, tip chord 0.095 m.
+ROOT_CHORD = 0.300
 T_SKIN_FLOOR = 0.0025
 
 
@@ -50,7 +51,7 @@ def test_partial_web_drop_at_assemble_raises_not_attribute_error():
 
     Must never reach twist_component(None) / ``NoneType.expr``.
     """
-    chord = 0.1353
+    chord = 0.150
     af = _naca_chord(chord)
     xs = _anchored_2d_f()
     assert len(xs) == 2
@@ -69,7 +70,7 @@ def test_partial_web_drop_at_assemble_raises_not_attribute_error():
 
 def test_resolve_then_assemble_1c_succeeds_with_non_none_components():
     """After resolve uses a 1C assemble recipe, frozen anchors are legal."""
-    chord = 0.1353
+    chord = 0.150
     af = _naca_chord(chord)
     xs = _anchored_2d_f()
     res = resolve_station_layout(

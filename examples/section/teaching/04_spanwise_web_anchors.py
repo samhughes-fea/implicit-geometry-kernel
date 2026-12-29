@@ -28,8 +28,9 @@ from implicit_geometry_kernel.section import (
     resolve_system_type,
 )
 
-ROOT_CHORD_M = 0.2409
-TIP_CHORD_M = 0.0878
+# A made-up blade, no real design: root chord 0.300 m, tip chord 0.095 m.
+ROOT_CHORD_M = 0.300
+TIP_CHORD_M = 0.095
 T_SKIN = 0.001
 
 

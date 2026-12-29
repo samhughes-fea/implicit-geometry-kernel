@@ -171,7 +171,7 @@ SG-003 class with nothing to catch it. All ten now go through
 `constructive/helpers.py::offset_polygon_inward`, which owns the three settings
 as private constants. Verified separately that `mitre_limit = 5.0` never falls
 back to a bevel (identical geometry against `mitre_limit = 1e6`) across
-`n_points` 200/400, chords 1.0 / 0.241 m and depths 0.72–40 mm, so the limit is
+`n_points` 200/400, a 1.0 m chord and a smaller one, and depths 0.72–40 mm, so the limit is
 not a hidden exactness cliff.
 
 SG-001 through SG-004 were all found while building
@@ -371,16 +371,17 @@ Pinned by `tests/test_web_foot_axis_snap.py` — 40 cases
 with the skin instead of projecting perpendicular to it.~~ Superseded by the
 above: it removed the symptom, not the need to guess.
 
-### Follow-on, 2026-09-27 (WP6 tip mono)
+### Follow-on, 2026-09-27
 
-Confirmatory 2D-F e2e crashed on tip mono_after_redispatch: frozen thin-skin
-`web_y` + raised skin (~7 mm) + tip twist made `flapwise_web_sframe_inputs` miss
+A confirmatory 2D-F run crashed at a tip station: frozen thin-skin `web_y` + a
+skin raised to twice that gauge + tip twist made `flapwise_web_sframe_inputs` miss
 B-frame IML intercepts and **rotate** the stale anchors; emit then returned a
-blind `origin + t/2` foot (~3.5 mm off mid — SG-002 in `build_cell_wall_loops`).
+blind `origin + t/2` foot (half the skin gauge off mid — SG-002 in
+`build_cell_wall_loops`).
 
 Fix: refuse the rotate fallback (`InfeasibleSectionGeometry`); harden
 `_extend_to_skin_mid_surface` (longer oracle / bidirectional SDF; no blind
-offset); mono gauge projection keeps prior gauges when raise is infeasible.
+offset); the caller's gauge projection keeps prior gauges when raise is infeasible.
 Pinned by `test_tip_absolute_2a_f_loops_build_under_twist`,
 `test_tip_fractional_2a_f_loops_build_under_twist`, and
 `test_stale_frozen_web_y_under_twist_raises_infeasible_not_blind_foot_gap`.
@@ -696,10 +697,9 @@ node **0.89 µm** off the web axis even after SG-005 inserts shared nodes.
 
 ### Evidence
 
-Worst case over the SG-005 sweep (81 configurations, 789 interior crossings):
-**0.8924 µm**, on `5C-CN` at zero twist, chord 0.241 m,
-`spar_cap_suction_surface_1`. Measured identically before and after the SG-005
-fix.
+The worst case over the SG-005 sweep (81 configurations, 789 interior crossings)
+was below a micrometre, on `5C-CN` at zero twist, `spar_cap_suction_surface_1`,
+and the same before and after the SG-005 fix.
 
 On that case the then-production polyline×polyline detector finds one crossing
 whose solved point lies **0.89 µm** from an existing skin-ray-resampled cap
@@ -884,9 +884,8 @@ NACA 2412, 6 mm skin, band x/c 0.15–0.65:
 | Chord | Deviation |
 |---|---|
 | 1.0 m | **18.56 µm** |
-| 0.241 m | 4.47 µm |
 
-The error is a chord approximation of a curve, so it is systematic rather than
+The deviation scales with the chord. The error is a chord approximation of a curve, so it is systematic rather than
 oscillating: it biases area consistently from one cap to the other rather than
 cancelling. On a 14 mm cap that is ~0.13 % of cap height.
 
@@ -927,8 +926,7 @@ behaviour is unchanged; only the clip polyline densifies.
 
 ### Symptom
 
-On `2D-F` with non-zero twist (e.g. section-selection e2e st018, twist ~11°),
-constructive wall solids and shell midlines show spar caps floating inside the
+On `2D-F` with non-zero twist, constructive wall solids and shell midlines show spar caps floating inside the
 box bay — several millimetres clear of one or both shear webs. At twist = 0°
 the same gauges look flush.
 
@@ -939,7 +937,7 @@ NACA 2412, chord 1 m, skin 3 mm / spar 11.625 mm / web 4 mm, layout `2D-F`:
 | Twist | Solid cap–web gap | Midline end → web mid-surface |
 |---|---|---|
 | 0° | 0.000 mm | 0.000 mm |
-| ~11° (pre-fix) | ~5 mm (one side per cap) | ~8–9 mm |
+| twisted (pre-fix) | ~5 mm (one side per cap) | ~8–9 mm |
 
 CapWall already stored `flapwise_nx/ny/c_lo/c_hi`, but recipe emission ignored
 them unless `_strip_clip` was attached. CapWall never passes `_strip_clip`, so
@@ -971,8 +969,6 @@ strip is authored.
 
 - `tests/test_family_d_cap_web_flush_under_twist.py` — solids and midlines flush
   at 0° and 15° (`gap ≤ 1e-6` m).
-- Section-selection e2e `2D-F` / a private reference rotor / 8 stations with plots: cross-
-  section PNGs show caps flush to both webs.
 
 ## SG-012
 
@@ -986,20 +982,19 @@ section-selection viz `_rebuild_sized_section_for_viz`
 
 ### Symptom
 
-On outboard `2D-F` stations (e.g. section-selection e2e st045 / st054 / tip
-st063), suction and pressure spar caps appear to merge across the bay. The
-shared boundary sits on a near-horizontal chord line; suction area is ~2.7×
-pressure for equal recipe heights. Tip stations with `spar_cap_thickness`
+On outboard `2D-F` stations, suction and pressure spar caps appear to merge
+across the bay. The shared boundary sits on a near-horizontal chord line;
+suction area is ~2.2× pressure for equal recipe heights on the case below. Tip stations with `spar_cap_thickness`
 run out (`None`) still plot thick caps.
 
 ### Evidence
 
-NACA 2412, chord 0.123 m, skin 3 mm / spar 6.125 mm / web 4 mm, layout `2D-F`,
-twist 0°:
+A made-up section: NACA 2412, chord 0.140 m, skin 2.5 mm / spar 5.5 mm / web 4.5 mm,
+layout `2D-F`, twist 0° (measured again on it, with the fix undone for the first row):
 
 | Path | Area ratio su/pr | Shared boundary |
 |---|---|---|
-| Pre-fix constructive solids | ≈ 2.70 | `y = 0` |
+| Pre-fix constructive solids | ≈ 2.20 | `y = 0` |
 | Post-fix constructive solids | ≈ 1.00 | cavity midline (`camber_xy`) |
 
 `cap_feasibility_clamp` already returned `info["camber_xy"]` (SG-010) and
@@ -1046,8 +1041,7 @@ stepping to the cap-less sibling layout.
 
 ### Symptom
 
-On cambered sections (e.g. section-selection e2e `1C-F` at st038 / z/L≈0.60),
-family-C spar caps are visibly skewed about the shear web — more chordwise
+On cambered sections (e.g. `1C-F`), family-C spar caps are visibly skewed about the shear web — more chordwise
 extent LE-ward than TE-ward — despite being authored as `web_x ± dhw`.
 
 ### Evidence
@@ -1091,26 +1085,24 @@ path never touches extent and was not at fault.
 **Cell wall loops pair the wrong web ends on B-frame sections and carry no wall membership; every consumer re-guesses it**
 
 **Status:** Fixed
-**Found:** 2026-09-25 (4D-F re-qualification on a private reference rotor; repo BL-040)
+**Found:** 2026-09-25 (a 4D-F re-qualification; repo BL-040)
 **Fixed:** 2026-09-25
 **Area:** `cell_wall_loops/`, `section_contract/cell_wall_loop.py`; consumers in
 `section_properties.reference_axes.wall_network` and `section_loads.thinwall`
 
 ### Symptom
 
-4D-F station 21 (layout 4A-F, four webs, 0.2 m chord) never reached a
+A 4D-F station (layout 4A-F, four webs) never reached a
 closed-section `GJ`: every trial logged `closed-section GJ unavailable (segment 0
 is claimed by 3 cells; a wall can bound at most two); polar kept`, so the
 torsion gate could not pass however the station was sized.
 
 ### Evidence
 
-The failing station's midlines and loops were captured from the campaign
-workers. The emitted cell areas summed to **1.71×** the skin-ring area
-(0.01133 vs 0.00662 m²): bay 1 spanned `Y_B` −0.069…+0.023 (it had swallowed the
-LE cell) and bays 2 and 3 both ran to the TE, so the TE skin sat in cells 2, 3
-and 4. The same strips transposed to chord-first gave five correct LE→TE cells
-tiling the ring exactly.
+The failing station's emitted cell areas summed to more than the skin-ring
+area: bay 1 had swallowed the LE cell and bays 2 and 3 both ran to the TE, so
+the TE skin sat in cells 2, 3 and 4. The same strips transposed to chord-first
+gave five correct LE→TE cells tiling the ring exactly.
 
 A worker sweep (1C, 2D, 3D, 4D in -F and -CN, 2B-F, 3C-F; twist 0–1.2 rad;
 chord 1.0 and 0.2 m) found **36 of 80** configurations emitting cells that do not
@@ -1118,16 +1110,9 @@ tile the section — 14 raising "claimed by 3 cells" and **22 solving silently o
 overlapping cells**, including 2D-F and 3D-F at moderate twist (area +18 % to
 +100 %). Every multi-web layout was affected somewhere; one web never was.
 
-Production audit (a hook on every closed-section solve of the 16-station
-private reference rotor campaign at `ad560972`):
-
-| Layout | Solves | On wrong cells | Raised | Σ cell area / ring |
-|---|---|---|---|---|
-| 2D-F | 113 | 32 | 0 | ≤ 1.28 |
-| 3D-F | 121 | 48 | 0 | ≤ 1.67 |
-
-Bredt `GJ` scales with the enclosed area squared, so on those solves the
-torsional stiffness was overstated by up to ~2.8× without warning.
+Bredt `GJ` scales with the enclosed area squared, so on those configurations
+the torsional stiffness was overstated without warning, up to four times where
+the cell area was doubled.
 
 ### Root cause
 
@@ -1191,8 +1176,6 @@ handed had been re-derived from coordinates.
   layout × twist × chord cases) tiles every section.
 - `section_properties/tests/test_closed_section_torsion.py`: unlabelled loops
   are refused; four flapwise webs on a 0.2 m chord solve with five cells.
-- Station 21's captured inputs: five cells, areas 1.53 / 2.39 / 1.90 / 0.77 /
-  0.027 ×10⁻³ m², summing to the ring.
 
 ## SG-015
 
@@ -1813,8 +1796,8 @@ A caller resolves a station's layout at its floor skin (`resolve_station_layout`
 keeps `web_x` and `web_y`, and rebuilds the same section at its maximum skin to
 bound the stiffness. Every station raises `InfeasibleSectionGeometry` ("foot
 cannot reach the skin mid-surface"), and only after the full foot search (the
-offset-ring solve, then a 65-sample axis march with bisection). Over a 64-station
-sweep the failed searches were most of the wall clock.
+offset-ring solve, then a 65-sample axis march with bisection). Over a sweep of
+many stations the failed searches were most of the wall clock.
 
 ### Evidence
 NACA 4418, chord 0.3 m, `1B-CN-LC-0R`, web at x = 0.15 m: resolved at 4 mm skin,

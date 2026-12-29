@@ -56,20 +56,18 @@ def structural_product_moment(
     is worth stating rather than discovering later. The fallback reaches the
     edgewise ratio as ``EI_flap * (Ixx_geom / Iyy_geom) / Ixx_geom`` where the
     flapwise one is simply ``EI_flap / Iyy_geom`` -- three roundings against one.
-    Measured end to end on a 64-station rotor's ULS floor, the flapwise
-    ``EI_required`` moved at **4 of 64** stations by at most **8 ULP**
-    (1.1e-15 relative), with the active-station mask unchanged. That is far below
-    the NLP's own constraint tolerances, but it is not zero, so a caller checking
-    for an exact match will not get one.
+    The two can differ by a few ULP (relative ~1e-15), far below the NLP's own
+    constraint tolerances, but not zero, so a caller checking for an exact match
+    will not get one.
 
     **It is symmetric in the two directions.** The flapwise-only form privileges
     ``EI_flap``, which is exactly the single-parameter slaving that selecting
     ``EI_edge`` in its own right exists to remove. Left in place, it drives the
     implied :math:`\\rho` upward without bound as ``EI_edge`` falls, so a merely
     *soft* edgewise stiffness is rejected as a section that cannot exist -- at a
-    ratio that reflects the closure, not the aerofoil. On one blade we measured,
-    that put the softest "valid" edgewise stiffness at up to 2.6x the
-    flapwise one, against a geometric ``I_edge/I_flap`` of 4.4 at the same station.
+    ratio that reflects the closure, not the aerofoil: at a twisted station the
+    softest "valid" edgewise stiffness can lie above the flapwise one, while the
+    section's geometric ``I_edge/I_flap`` is larger still.
 
     A stand-in, not the truth
     -------------------------

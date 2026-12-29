@@ -25,7 +25,9 @@ from implicit_geometry_kernel.section.spec.worker import (
     resolve_station_layout,
 )
 
-ROOT_CHORD = 0.2409
+# A made-up blade, no real design: root chord 0.300 m, tip chord 0.095 m.
+ROOT_CHORD = 0.300
+TIP_CHORD = 0.095
 T_SKIN = 0.001
 
 
@@ -57,18 +59,20 @@ def test_root_station_keeps_every_web():
 @pytest.mark.parametrize(
     "chord, expected_key, expected_webs",
     [
-        (0.2409, "5D-F-LC-0R", 5),
-        (0.2026, "4D-F-LC-0R", 4),
-        (0.1600, "3D-F-LC-0R", 3),
-        (0.1121, "2D-F-LC-0R", 2),
-        (0.0878, "1C-F-LC-0R", 1),
+        (0.300, "5D-F-LC-0R", 5),
+        (0.2440, "4D-F-LC-0R", 4),
+        (0.1940, "3D-F-LC-0R", 3),
+        (0.1440, "2D-F-LC-0R", 2),
+        (TIP_CHORD, "1C-F-LC-0R", 1),
     ],
 )
 def test_layout_steps_down_as_the_section_tapers(chord, expected_key, expected_webs):
-    """The measured ladder from A1, now resolved in one call.
+    """The ladder measured on the made-up blade, resolved in one call.
 
-    The 1 mm skin is floored to 2.5 mm before probing, as assembly builds it (SG-040);
-    the 3D rung is measured at 0.1600 m (it spans 0.1390 to 0.1789 m at the floored skin).
+    The 1 mm skin is floored to 2.5 mm before probing, as assembly builds it (SG-040).
+    Each rung is taken near the middle of its span of chords at the floored skin
+    (measured in 0.5 mm steps: 4D from 0.219 to 0.268 m, 3D from 0.170 to 0.219 m,
+    2D from 0.120 to 0.169 m, 1C from 0.072 to 0.119 m).
     """
     layout = resolve_system_type("5D-F-LC-0R")
 
@@ -88,7 +92,7 @@ def test_survivors_stay_on_their_anchored_offsets():
     anchored = _anchored(layout)
 
     res = resolve_station_layout(
-        layout, _airfoil(0.1121), skin_thickness=T_SKIN, web_x_positions_m=anchored
+        layout, _airfoil(0.1440), skin_thickness=T_SKIN, web_x_positions_m=anchored
     )
 
     for x in res.web_x_positions_m:
@@ -99,7 +103,7 @@ def test_dropped_webs_carry_a_reason():
     layout = resolve_system_type("5D-F-LC-0R")
 
     res = resolve_station_layout(
-        layout, _airfoil(0.0878), skin_thickness=T_SKIN,
+        layout, _airfoil(TIP_CHORD), skin_thickness=T_SKIN,
         web_x_positions_m=_anchored(layout),
     )
 
@@ -119,8 +123,8 @@ def test_omitting_anchored_positions_keeps_the_legacy_behaviour():
     layout = resolve_system_type("5D-F-LC-0R")
 
     # At a chord whose cavity holds every catalogue web at the floored 2.5 mm skin
-    # (SG-040); at 0.0878 m the aft web no longer fits the skin that is built.
-    res = resolve_station_layout(layout, _airfoil(0.1353), skin_thickness=T_SKIN)
+    # (SG-040); below about 0.118 m the aft web no longer fits the skin that is built.
+    res = resolve_station_layout(layout, _airfoil(0.1300), skin_thickness=T_SKIN)
 
     assert res.layout.key == "5D-F-LC-0R"
     assert len(res.web_x_positions_m) == 5
@@ -132,7 +136,7 @@ def test_zero_web_layout_resolves_without_probing():
     """0A / 0B are selected, never stepped into, and have no webs to check."""
     for key in ("0A-LC-0R", "0B-LC-0R"):
         layout = resolve_system_type(key)
-        res = resolve_station_layout(layout, _airfoil(0.0878), skin_thickness=T_SKIN)
+        res = resolve_station_layout(layout, _airfoil(TIP_CHORD), skin_thickness=T_SKIN)
 
         assert res.layout.key == key
         assert res.web_x_positions_m == ()
@@ -150,7 +154,7 @@ def test_a_section_that_cannot_hold_any_web_is_infeasible():
 
     with pytest.raises(InfeasibleSectionGeometry):
         resolve_station_layout(
-            layout, _airfoil(0.0878), skin_thickness=T_SKIN,
+            layout, _airfoil(TIP_CHORD), skin_thickness=T_SKIN,
             web_x_positions_m=far_anchored,
         )
 
@@ -160,7 +164,7 @@ def test_nominal_layout_is_retained_for_comparison():
     layout = resolve_system_type("5D-F-LC-0R")
 
     res = resolve_station_layout(
-        layout, _airfoil(0.0878), skin_thickness=T_SKIN,
+        layout, _airfoil(TIP_CHORD), skin_thickness=T_SKIN,
         web_x_positions_m=_anchored(layout),
     )
 
@@ -180,7 +184,7 @@ def test_other_families_step_down_too(start):
     layout = resolve_system_type(start)
 
     res = resolve_station_layout(
-        layout, _airfoil(0.1353), skin_thickness=T_SKIN,
+        layout, _airfoil(0.150), skin_thickness=T_SKIN,
         web_x_positions_m=_anchored(layout),
     )
 

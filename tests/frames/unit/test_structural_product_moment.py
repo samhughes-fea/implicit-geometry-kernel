@@ -9,11 +9,11 @@ single scale parameter.
 Once ``EI_edge`` is selected in its own right that assumption is false, and it fails
 in a way that does not look like a modelling error: the implied correlation
 ``rho = Ixy / sqrt(Ixx * Iyy)`` grows without bound as ``EI_edge`` falls, so the
-B->S transform rejects the section as physically impossible. On one blade we
-measured, that put the softest "valid" edgewise stiffness at up to 2.6x the
-flapwise one -- at a station whose *geometric* ``I_edge/I_flap`` is 4.4. The
-rejection reflected the closure, not the aerofoil, and it took the whole ULS floor
-solve down with a message about section geometry.
+B->S transform rejects the section as physically impossible. At a twisted station
+that can put the softest "valid" edgewise stiffness above the flapwise one, while
+the section's *geometric* ``I_edge/I_flap`` is larger still. The rejection reflects
+the closure, not the aerofoil, and it stops the whole solve with a message about
+section geometry.
 
 These tests pin both halves: that the closure is admissible at any positive pair,
 and that it still agrees with the old flapwise-only form wherever that form was
@@ -146,8 +146,7 @@ class TestItIsAdmissibleByConstruction:
     ):
         """The regression guard for the failure this closure was written to fix.
 
-        35 deg is a steep root twist, like the station where the old closure
-        rejected everything below about ``2.6 x EI_flap``.
+        35 deg is a steep twist, where the old closure rejects the most.
         """
         Ixx_geom, Iyy_geom, Ixy_geom = _geometric_tensor(twist_deg)
         Iyy_str = 1.234e-5

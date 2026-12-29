@@ -4,15 +4,16 @@ Anchored web positions are absolute offsets from the root, so as the chord
 shrinks outboard a surviving web migrates *aft* in ``x/c`` into ever-shallower
 cavity. The only drop criteria were topological — no inner-skin intercept, or
 merged into its neighbour — and having an intercept is not the same as being
-worth anchoring. On the reference rotor a web sits at 0.85c in a 1.0 mm cavity
-and still probes two crossings, so it survives; family D then keys its cap
-height on it (``h_allow = 0.5 x depth``) and reports a 0.5 mm allowance against
-a 2 mm minimum gauge.
+worth anchoring. On the made-up blade below a web sits at 0.86c in a 2.8 mm
+cavity and still probes two crossings, so it survives; family D then keys its
+cap height on it (``h_allow = 0.5 x depth``) and reports a 1.4 mm allowance
+against a 2 mm minimum gauge.
 
 The visible symptom was a sawtooth in the cap allowance — it decays as the web
 migrates aft, collapses below gauge, then jumps when that web finally drops and
-a forward web inherits the aft end (1.080 mm at station 38, 5.742 mm at 42).
-The cause is the section carrying a web it cannot build a cap against.
+a forward web inherits the aft end (on the made-up blade, 1.39 mm at station 12
+and 6.56 mm at station 13). The cause is the section carrying a web it cannot
+build a cap against.
 
 These tests pin the criterion and the invariant it buys: every surviving web
 leaves an allowance at or above minimum gauge.
@@ -38,16 +39,18 @@ GAUGE = 0.002
 # Family D: h_allow = 0.5 x depth, so a minimum-gauge cap needs 2 x gauge of it.
 THRESHOLD = 2.0 * GAUGE
 
-ROOT_CHORD = 0.2409
+# A made-up blade: no real design. Its chord grows from the root to a maximum
+# at station 4 and then falls ever faster to the tip; the chords are round numbers.
+ROOT_CHORD = 0.300
 # 5D-F uniform fracs, frozen at the root into absolute offsets.
 ANCHORS = [ROOT_CHORD * (i / 6.0) for i in range(1, 6)]
 
-# Reference-rotor sizing stations and chords [mm].
-STATIONS = (0, 4, 8, 13, 17, 21, 25, 29, 34, 38, 42, 46, 50, 55, 59, 63)
-CHORD_MM = (240.9, 287.6, 292.0, 268.8, 241.9, 214.6, 191.7, 172.8,
-            153.6, 141.0, 130.1, 120.5, 112.1, 102.6, 94.9, 87.8)
-# The three whose aft web sits in cavity too shallow for a gauge cap.
-SUB_GAUGE_STATIONS = {38, 55, 59}
+# The made-up blade's 16 stations, root to tip, and their chords [mm].
+STATIONS = tuple(range(16))
+CHORD_MM = (300.0, 312.0, 324.0, 332.0, 334.0, 326.0, 310.0, 288.0,
+            262.0, 236.0, 212.0, 192.0, 174.0, 156.0, 138.0, 120.0)
+# The two whose aft web sits in cavity too shallow for a gauge cap (measured).
+SUB_GAUGE_STATIONS = {12, 15}
 
 
 def _airfoil(chord_mm: float) -> AirfoilSDF:
@@ -109,7 +112,7 @@ class TestCriterion:
         drops: it means the section could hold the web but not a cap against it,
         which is a different engineering statement.
         """
-        af, _ = _resolve(94.9, THRESHOLD)  # station 59
+        af, _ = _resolve(120.0, THRESHOLD)  # station 15
         _resolved, dropped = resolve_web_anchors(
             af, T_SKIN, ANCHORS, min_cavity_depth_m=THRESHOLD, return_dropped=True
         )
@@ -118,8 +121,8 @@ class TestCriterion:
         shallow = next(d for d in dropped if d.reason == "cavity_too_shallow")
 
         # The aft-most web that could anchor at all -- not the aft-most
-        # *requested*. By station 59 the outer three anchors lie beyond the
-        # 94.9 mm chord and have already gone for no_inner_skin_intercept, so
+        # *requested*. By station 15 the outer three anchors lie beyond the
+        # 120 mm chord and have already gone for no_inner_skin_intercept, so
         # the shallow one is the last survivor of what remained.
         anchorable = resolve_web_anchors(af, T_SKIN, ANCHORS)
         assert shallow.x_m == pytest.approx(anchorable[-1][0], abs=1e-9), (
@@ -137,7 +140,7 @@ class TestCriterion:
         this fixture has stopped exercising the gap between 'anchorable' and
         'usable' and the criterion is untested.
         """
-        af, _ = _resolve(94.9, 0.0)
+        af, _ = _resolve(120.0, 0.0)
         kept = resolve_web_anchors(af, T_SKIN, ANCHORS)  # no threshold
         probe = inner_y_at_xs(
             af, T_SKIN, [kept[-1][0]], y_search=None, phi_inner=None,

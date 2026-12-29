@@ -32,7 +32,7 @@ from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 #: scaling with the section: everything else in the junction path is
 #: chord-relative, and an absolute tolerance loses headroom against the minimum
 #: web spacing (``min_web_gap_frac`` = 2 % of chord) as the chord shrinks —
-#: 200x at 1.0 m, 48x at the 0.241 m tip chord, 10x at 0.05 m. Callers that
+#: 200x at 1.0 m, 60x at 0.3 m, 10x at 0.05 m. Callers that
 #: need the old behaviour still pass ``merge_s_tol_m`` explicitly.
 _MERGE_S_TOL_FRAC: float = DEFAULT_TOLERANCES.gap
 

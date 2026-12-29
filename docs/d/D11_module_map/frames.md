@@ -5,7 +5,7 @@
 
 Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms.
 
-17 modules, 2,955 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
+17 modules, 2,953 lines, 76 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.frames`
 
@@ -58,7 +58,7 @@ Force vectors between the S and B frames. Module, 92 lines, [source](../../../sr
 
 ## `implicit_geometry_kernel.frames.tensors.inertia`
 
-Second moments of area between the S and B frames, and the structural product moment. Module, 356 lines, [source](../../../src/implicit_geometry_kernel/frames/tensors/inertia.py).
+Second moments of area between the S and B frames, and the structural product moment. Module, 354 lines, [source](../../../src/implicit_geometry_kernel/frames/tensors/inertia.py).
 
 | Name | Kind | Summary |
 |---|---|---|

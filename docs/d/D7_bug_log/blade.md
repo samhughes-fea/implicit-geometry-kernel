@@ -5006,11 +5006,11 @@ mid-line read from its surfaces jittered there, so a consumer that scales the de
 that mid-line got a contour with a rough nose.
 
 **Evidence.** Found by comparing section stiffness with an independent finite element
-section tool, which could not mesh the outline. On one 64-station blade with scaled
-depths the outline crossed itself at 50 stations and left the given points by up to
-4.9 % of chord. Section stiffness from the walls was up to 5.5 % off edgewise, 0.8 % off
-flapwise and 1.3 % off in torsion, and a shell mesh had folded elements at three of four
-element sizes. Now no station crosses and the largest distance is 0.008 % of chord.
+section tool, which could not mesh the outline. On one blade with scaled depths the
+outline crossed itself at most stations and left the given points by several per cent
+of chord; section stiffness from the walls was off by up to several per cent, most of
+it edgewise, and a shell mesh had folded elements at most element sizes. Now no station
+crosses and the outline keeps to the given points.
 
 **Affected versions.** v0.7.0 to v0.9.17.
 

@@ -263,6 +263,7 @@ entries are from a retired repo-root log.
 | [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
+| [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6352,3 +6353,34 @@ its window where the live feet and the absent webs together make the graph's web
 **Test.** `tests/blade/test_windio_web_span_windows.py`.
 
 **Status.** Fixed (#685, closes #683).
+
+## BG-312
+
+**Symptom.** Where a spar cap ends within 1 % of the skin side's length of a web's foot, the section had no cut at
+the cap's end. Nothing is raised (#727).
+
+**Effect.** Two. The panel between the foot and the next one is all cap or all skin, whichever covers more of it:
+on `2C-F-PA-0R` the cap in the 10 mm nose panel is all of it up to 9.063 m, none of it at 9.068 m and 3 mm at 9.075 m.
+And on some sections the skin between the cap's end and the foot, 6 mm to 29 mm long, comes out on the wrong side of
+the cap, so the skin loop doubles back by 0.04 m to 0.11 m. Whatever reads the section's runs follows it, the shell
+mesh included.
+
+**Affected versions.** 0.9.12 to 0.9.19 have the limit (0.9.12 and 0.9.19 read).
+
+**Reproduction.** `shell_graph_at(_09_geo("2C-F-PA-0R"), z)` at the places above, and at 8.0 m for the loop.
+
+**Root cause.** `split_skin_at_cap_footprints` drops a cut closer than `0.01 L` to a panel's end, `L` the length of
+the whole side. On a short panel that is most of the panel.
+
+**Fix.** None yet.
+
+**To find it.** Compare the ends of neighbouring runs of `shell_graph_at(geo, z).loop`: they are on one point unless
+the loop doubles back.
+
+**Why the tests missed it.** They compare areas and properties at a few stations, which hold to a few millimetres of
+cap, and no test read the order of the loop's runs.
+
+**The same fault elsewhere.** BG-207 was the same limit applied to a piece of cap, in the same function. No other
+cut of the skin is judged against the length of the side.
+
+**Status.** Open (#727).

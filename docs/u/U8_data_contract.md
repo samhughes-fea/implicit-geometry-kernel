@@ -210,6 +210,8 @@ per-element tuple or array has one entry per element, in element order.
 
 Every wall thickness the kernel gives (`ShellMesh.thickness`, a wall's `thickness_m`, a web's gauge) is geometric: it is how much room the wall takes and where its mid-surface lies. For a web read from windIO it is the sum of all the web's layers, its sandwich core included (BG-275). It carries no stiffness: a tool that multiplies it by one laminate's moduli makes a sandwich web far too stiff. Stiffness comes from the layers (`layers`, `layer_thicknesses`, the layer extents), each with its own material.
 
+A windIO web starts and ends where its layers end. Where they grow from zero or fade to zero, it starts and ends where they together are the smaller of 1 mm and 5 % of the web's thickest stack, between the file's rows, and never runs past the span the web's own tables give (BG-279). The sliver of taper below that is left out of the geometry, with a `clamp` event giving its share of the web's layers.
+
 Curvatures, frames and thicknesses per node or element are computed on request:
 `mesh.shell.fields.element_curvature` (curvature positive where the surface bends
 towards the normal, decision 0029; `orient="mesh"` takes each element's own normal),

@@ -72,6 +72,8 @@ _CORNER_REACH = 0.1
 #: The most of the half base that may lie beyond its last piece, in short pieces beside the corner: the last piece is
 #: at least as long as the rest. A tail that draws more of its height in sloping pieces is read as a surface that closes.
 _CORNER_SLACK = 0.5
+#: A window of the outline (nd arc) this narrow covers nothing.
+_NO_ARC = 1e-6
 
 
 def _toward(pts: np.ndarray, reach: float) -> np.ndarray:
@@ -264,7 +266,7 @@ def detect_arc_convention(structure: Mapping[str, Any], geo,
         for g in np.unique(np.concatenate([start[0], end[0]])):
             w = float(width) if w_table is None else float(np.interp(g, *w_table))
             span = (float(np.interp(g, *end)) - float(np.interp(g, *start))) % 1.0
-            if w <= 0.0 or span <= 1e-6:
+            if w <= 0.0 or span <= _NO_ARC:
                 continue
             z = _clip_z(float(_grid_to_z(np.asarray([g]), z_table)[0]), geo)
             chord, _tw, _pa, _off, surfaces = geo.interpolate(round(z, 9))
@@ -795,7 +797,7 @@ def _side_windows_at(series: Sequence[CapSeries], z: float) -> dict[str, tuple[f
             continue
         lo = float(np.interp(z, zs, rows[:, 0]))
         hi = float(np.interp(z, zs, rows[:, 1]))
-        if hi - lo <= 1e-6:
+        if hi - lo <= _NO_ARC:
             continue
         if side in out:
             lo, hi = min(lo, out[side][0]), max(hi, out[side][1])
@@ -862,7 +864,7 @@ def cap_side_windows_fn_from_windio_structure(
             if p[1] != q[1]:
                 continue
             lo, hi = min(p[0], q[0]), max(p[0], q[0])
-            if hi - lo <= 1e-6:
+            if hi - lo <= _NO_ARC:
                 continue
             if p[1] in out:
                 lo, hi = min(lo, out[p[1]][0]), max(hi, out[p[1]][1])

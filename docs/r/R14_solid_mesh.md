@@ -184,7 +184,8 @@ base ($b \ge 2D$ and more, or where the last disc on the base is wider than a wa
 own, as before. The base's material is the region's whose mid-line turns into it, and a
 bond's where a bond runs to it; the section's regions part the two skins there by the same
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
-a column through the joint of the two mid-lines, which lies before the base.
+a column through the joint of the two mid-lines, which lies before the base. At a sharp edge the
+regions are parted the same way, the outline past the joint being divided at the tip (BG-269).
 
 **A tail past the loop's corner.** The two mid-lines meet where the section is one gauge
 thick, and the outline runs on from there to its tip or its base. That tail has no loop

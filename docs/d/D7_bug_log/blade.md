@@ -249,6 +249,7 @@ entries are from a retired repo-root log.
 | [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
 | [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
+| [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5996,3 +5997,37 @@ its thickness times its length (equations).
 on a whole host that is in pieces. Meshes without `extents=`, and with layers on the pieces, are right.
 
 **Status.** Fixed (#PRNUM2, closes #672).
+
+## BG-269
+
+**Symptom.** On a sharp pinched trailing edge `SectionCut.solid_regions` gave one trailing-edge skin more
+than the other. A NACA 0009 of 1 m chord with 3 mm skins had 1459.2 mm2 on the suction side and
+1466.1 on the pressure side, where symmetry makes both 1462.7. A NACA 0012 with 6 mm skins had 2883.0
+and 2894.7, the first in two pieces. The section solid mesh splits the skins evenly.
+
+**Root cause.** The two mid-lines meet where the section is one gauge thick, and the tail runs on from
+there to the tip. The column through that joint parts the two skins. The fix of BG-213 shortened the
+column to two wall thicknesses, and the medial axis that was to split the rest is built from the
+mid-lines, which end at the joint. The tail beyond the column was on no side, and the code gave what
+the first skin did not claim to the second. On a slender edge with thick skins the tail is also longer
+than the partitions' bands reach.
+
+**Fix.** At a sharp edge the outline itself parts the skins, as at a blunt base (BG-246): each point goes
+to the skin whose side of the outline is nearer. The outline past the joint is as near one mid-line as
+the other, so it is divided at its sharpest corner, the tip. Both bands hold the whole tail.
+
+**Test.** `tests/canonical/test_trailing_edge_regions.py::test_the_two_skins_of_a_symmetric_sharp_edge_have_the_same_region_bg269`.
+
+**Why the tests missed it.** The test of BG-213 allows a skin's region 1 %, and this fault is up to
+0.4 %. The mesh's area check allowed 2 %, and no test compared the two sides of a symmetric section.
+
+**The same fault elsewhere.** A bonded edge has no such tail: the bond takes it. A blunt base has been
+parted on the outline since BG-246.
+
+**Caught now by** the test above: the two regions of a symmetric section are equal (equations).
+
+**Affects.** 0.9.19, run on its tag; 0.9.18 gives the two skins the same area. The areas and outlines of
+the two trailing-edge skins' regions on sharp pinched sections, and what is read from them. The
+section's total area and the solid mesh are right.
+
+**Status.** Fixed (#PRNUM2, closes #673).

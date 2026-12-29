@@ -45,15 +45,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-<<<<<<< HEAD
         python-version: ${{ fromJSON(github.event_name == 'push' && '["3.11"]' || '["3.11", "3.12"]') }}
-        shard: [1, 2, 3]
-    name: ${{ matrix.python-version }} shard (${{ matrix.shard }}/3)
-=======
-        python-version: ["3.11", "3.12"]
         shard: [1, 2, 3, 4]
     name: ${{ matrix.python-version }} shard (${{ matrix.shard }}/4)
->>>>>>> origin/main
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

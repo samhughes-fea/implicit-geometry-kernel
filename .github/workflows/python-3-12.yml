@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   pytest:
-    # The same three shards as in tests.yml.
+    # The same four shards as in tests.yml.
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -28,8 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
-    name: nightly 3.12 shard (${{ matrix.shard }}/3)
+        shard: [1, 2, 3, 4]
+    name: nightly 3.12 shard (${{ matrix.shard }}/4)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,4 +41,4 @@ jobs:
       - name: Install package
         run: pip install -c requirements/ci.txt -e ".[dev]"
       - name: Run tests
-        run: pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/3
+        run: pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/4

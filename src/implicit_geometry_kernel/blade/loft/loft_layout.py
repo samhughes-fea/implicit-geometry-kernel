@@ -169,7 +169,33 @@ class LoftLayoutMixin:
         for a, b in feet:
             if not (0.0 < a < 1.0 and 0.0 < b < 1.0):
                 raise ValueError(f"web feet must be chord fractions inside (0, 1); got {(a, b)}")
-        return tuple(feet)
+        return self._feet_with_absent_webs(z, tuple(feet))
+
+    def _feet_with_absent_webs(self, z: float, feet: tuple) -> tuple:
+        """``feet`` with a stand-in at each web outside its span window (BG-280).
+
+        A ``web_positions`` callable may give the live webs only, while the section
+        drops a web outside its window by its index in the region graph. Where the
+        live feet and the absent webs together make the graph's webs, the absent ones
+        get a foot at their own chord fraction, so each index names its own web and
+        the section drops the absent one, not the live web that took its place."""
+        graph = self.__dict__.get("_region_graph")
+        webs = tuple(getattr(graph, "webs", ()) or ())
+        if not webs or len(feet) >= len(webs):
+            return feet
+        absent = {int(w.index) for w in webs if not w.active(float(z))}
+        if not absent or len(feet) + len(absent) != len(webs) \
+                or sorted(int(w.index) for w in webs) != list(range(len(webs))):
+            return feet
+        live = iter(feet)
+        out = []
+        for w in sorted(webs, key=lambda w: int(w.index)):
+            if int(w.index) in absent:
+                f = min(max(float(w.at(float(z))), 1e-6), 1.0 - 1e-6)
+                out.append((f, f))
+            else:
+                out.append(next(live))
+        return tuple(out)
 
     def _outer_fraction_to_midplane(self, z: float, frac: float, side: str) -> float:
         """Chord fraction on the cap mid-plane whose outer foot is ``frac`` on this side."""

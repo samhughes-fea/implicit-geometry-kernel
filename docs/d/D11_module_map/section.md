@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-81 modules, 14,563 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
+81 modules, 14,567 lines, 371 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -753,7 +753,7 @@ Section geometry worker result dataclasses. Module, 171 lines, [source](../../..
 
 ## `implicit_geometry_kernel.section.spec.runner`
 
-Geometry worker runner: layout resolution + section build. Module, 192 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner.py).
+Geometry worker runner: layout resolution + section build. Module, 196 lines, [source](../../../src/implicit_geometry_kernel/section/spec/runner.py).
 
 | Name | Kind | Summary |
 |---|---|---|

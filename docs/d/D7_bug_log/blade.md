@@ -241,6 +241,7 @@ entries are from a retired repo-root log.
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
 | [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
+| [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5641,6 +5642,14 @@ is not straight there.**
 
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
 
+**Why the tests missed it.** The bonded sections in the tests had straight sides at the trailing edge,
+and the area check allows a thin region three wall elements.
+
+**The same fault elsewhere.** A pinched edge ended on the outline's tip already. The layered solid
+closes its own way and is not changed.
+
+**Caught now by** the test below, against the section's own regions (numerics).
+
 **Affects.** 0.9.19 and earlier: the bond's area, so the section's stiffness and mass, by up to a fifth
 of the bond.
 
@@ -5672,12 +5681,62 @@ the closure stays a wall of its own. An element beside the base that spans a sho
 takes the name of the region that holds its middle; it took the run of its middle station, which
 put up to 16 mm2 of a skin under the closure's name with the walls' sum right.
 Of 112 sections 24 to 50 % thick with a base 1 to 2 skins high, bonded and pinched, 103 matched
-the section before (B) and 110 do after it. The other two, 50 % thick with a base 1.1 and 1.2
-skins high, are up to 3.3 mm2 off a region, as before (R14 Limit 9).
+the section before (B) and 110 do after it. (C) The other two, 50 % thick with a base 1.1 and
+1.2 skins high, were up to 3.3 mm2 off a region: a skin there ends with the base's mid-line, or
+half of it under a bond, and the loop's curve rounded off the corner before that short edge.
+`mesh.solid.blunt.base_edges` finds such an edge, and the curve breaks at its corner. The last disc on the base was also read
+10 % too wide where a side stands more than 30 degrees off the base's normal, because a side's edge
+near the disc's start was taken for the base's own. All 112 match.
 
 **Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`
 and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 
+**Why the tests missed it.** The trial sections were 12 to 24 % thick, and the area check allows a
+trailing skin three wall elements, more than the 12 mm2 that was missing.
+
+**The same fault elsewhere.** The layered solid, and any mesh with prescribed columns, still closes a
+pinched base onto one corner (R14 Limit 9).
+
+**Caught now by** the tests below, against the section's own regions (numerics).
+
 **Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
 
 **Status.** Fixed (#656, closes #655).
+
+## BG-261
+
+**Symptom.** `SectionCut.solid_regions` refused a thin section with "the section's solid regions
+overlap": a trailing-edge skin and the spar cap across the hollow shared 4.2 mm2. The long fuzzer
+drew the blade (`3D-F-PA-10R`, 4 mm skins, a web in the tail of a 0.52 m chord), on GEOS 3.14.1.
+
+**Root cause.** A GEOS overlay that is wrong with no error. The piece both walls held was to be taken
+off the skin. GEOS's difference gave the skin back whole, and its intersection of the same operands
+was empty. The two checks of BG-225 passed: the areas add up, and the one inner point tested in the
+difference is not in the piece left out.
+
+**Fix.** `geos.lib` also tests an inner point of each part of the second operand: where it lies in
+the first, it must lie in the intersection. An overlay that fails is redone on the fine grid, as
+before. A union has an inner point of each of its polygons tested too, and is redone the same way.
+Where the inner point GEOS gives lies on the part's own edge, to round-off, the centre of the part's
+largest circle is asked as well, and a part no wider than the round-off of its coordinates is not
+tested, so that a right overlay is not refused. A point of the second operand counts as in the
+first only where it is further from the first's edge than round-off: the centre of a short web can
+stand on a cap's face. The tests cost no measurable time.
+
+**Why the tests missed it.** The long fuzzers run after a merge, not on a pull request. The change of
+BG-246 to which material a wall keeps across a narrow hollow first made this overlay.
+
+**The same fault elsewhere.** Every difference and intersection of the kernel goes through this one
+function. A union had no check, and had the fault: of 400 sections at random stations of the example
+blade in the 40 layouts, one (`5A-F-LC-0R`) was refused because the union of its walls left a whole
+trailing skin out (396 mm2), and the trailing-edge bond took part of it.
+
+**Caught now by** `tests/geos/test_checked_overlay.py::test_a_difference_and_an_intersection_that_miss_the_same_piece_are_redone_bg261`
+(numerics), `::test_the_regions_of_a_thin_section_with_a_web_in_its_tail_do_not_overlap_bg261`
+(numerics), `::test_a_wall_the_union_leaves_out_is_put_back_bg261` (numerics) and
+`::test_a_point_on_a_pieces_own_edge_does_not_refuse_a_right_overlay_bg261` (numerics).
+
+**Affects.** The overlay: main after #643, no release. The union: 0.9.19, and earlier releases by the
+same code. The section was refused; no result was wrong.
+
+**Status.** Fixed (#PRNUM2, closes #665).

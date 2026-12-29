@@ -13,7 +13,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`contract`](D11_module_map/contract.md) | 5 | 312 | 8 | The geometry hand-off types that downstream mesh and section models consume. |
 | [`extract`](D11_module_map/extract.md) | 3 | 206 | 3 | In-plane geometry extractors: polylines and feature curves, not meshes. |
 | [`frames`](D11_module_map/frames.md) | 17 | 2,955 | 76 | Geometric coordinate frames R / B / S / S′ and the shell basis C, with point and tensor transforms. |
-| [`geos`](D11_module_map/geos.md) | 6 | 1,703 | 66 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
+| [`geos`](D11_module_map/geos.md) | 6 | 1,813 | 66 | Kernel GEOS gateway: ctypes `libgeos_c`, WKB, numpy-backed 2-D types. |
 | [`integration`](D11_module_map/integration.md) | 18 | 3,401 | 73 | Area and moment integrals of 2-D regions, by two independent methods. |
 | [`mesh`](D11_module_map/mesh.md) | 67 | 24,414 | 290 | The blade's conforming shell mesh, with its checks, fills and writers. |
 | [`plotting`](D11_module_map/plotting.md) | 13 | 3,294 | 50 | Matplotlib helpers behind extra `[plots]`. |
@@ -21,7 +21,7 @@ Every module in `src/implicit_geometry_kernel`, one page per package, with its p
 | [`section`](D11_module_map/section.md) | 81 | 14,563 | 371 | One structural cross-section built from an aerofoil, a layout and wall gauges. |
 | [`structure`](D11_module_map/structure.md) | 8 | 1,989 | 80 | Members of a thin-walled structure and how they combine (geometry only). |
 | [top level](D11_module_map/top_level.md) | 7 | 1,478 | 57 | The package root, deprecation helpers, profiling and tolerances. |
-| **Total** | **319** | **82,987** | **1760** | |
+| **Total** | **319** | **83,097** | **1760** | |
 
 ## Package dependencies
 

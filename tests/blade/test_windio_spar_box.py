@@ -15,7 +15,9 @@ import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, write_windio
 from implicit_geometry_kernel.blade import blade_from_windio
-from implicit_geometry_kernel.blade.windio_arc import cap_layer_sides_from_windio_structure
+from implicit_geometry_kernel.blade.windio_arc import (cap_layer_sides_from_windio_structure,
+                                                      web_feet_fn_from_windio_structure)
+from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
 
 FOIL = Airfoil.naca4("4418")
 SPAN = 6.0
@@ -111,3 +113,38 @@ def test_no_cap_found_between_the_webs_warns():
 def test_caps_found_between_the_webs_do_not_warn(recwarn):
     blade_from_windio(_doc(), cap_id="between_webs")
     assert not [w for w in recwarn if "found no spar cap" in str(w.message)]
+
+
+def _te_web_with_placeholder_rows() -> dict:
+    """The three-web file with the trailing-edge web's layers tapering from nothing at the
+    root row, where its arc tables hold a placeholder inside the spar box, as a file
+    written by a tool that lists every web on every row."""
+    doc = _doc()
+    s = doc["components"]["blade"]["structure"]
+    grid = [0.0, 0.2, 1.0]
+    s["webs"][2] = {"name": "te", "start_nd_arc": {"grid": grid, "values": [0.35, 0.10, 0.10]},
+                    "end_nd_arc": {"grid": grid, "values": [0.65, 0.90, 0.90]}}
+    s["layers"].append({"name": "te_web_balsa", "material": "balsa", "web": "te",
+                        "thickness": {"grid": grid, "values": [0.0, CORE, CORE]}})
+    for layer in s["layers"]:
+        if layer["name"].startswith(("kp_a_b", "kp_c_d")):
+            # rows inside the web's taper, where the cap check looks at the webs
+            for key in ("start_nd_arc", "end_nd_arc", "thickness"):
+                v = layer[key]["values"][0]
+                layer[key] = {"grid": [0.0, 0.05, 0.1, 1.0], "values": [v] * 4}
+    return doc
+
+
+def test_a_web_in_its_taper_stands_where_its_layers_put_it():
+    """BG-279 regression: a web kept to its end gauge stood, in its taper, between its last
+    row with layers and a row where the file gives it none, so its feet were drawn towards
+    that row's placeholder, into the spar box, and the caps changed box (BG-208 refused the
+    file). A web's position is read only from its rows with layers."""
+    doc = _te_web_with_placeholder_rows()
+    structure = end_webs_with_their_layers(doc["components"]["blade"]["structure"])
+    feet = web_feet_fn_from_windio_structure(structure, _outer(), np.array([[0.0, 0.0], [1.0, SPAN]]))
+    # the web stands in its taper (from 1 % of the span), at its first row's place
+    assert len(feet(0.02 * SPAN)) == 3
+    assert feet(0.05 * SPAN)[-1] == pytest.approx(feet(0.2 * SPAN)[-1], abs=1e-3)
+    geo = blade_from_windio(doc, cap_id="between_webs")
+    assert geo._inputs["spar_cap_thickness"](3.0) == pytest.approx((CAP, CAP))

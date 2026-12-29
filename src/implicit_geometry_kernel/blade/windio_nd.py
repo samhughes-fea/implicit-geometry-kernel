@@ -175,7 +175,14 @@ def _anchors_by_name(structure: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any]):
+#: Key under which :func:`end_webs_with_their_layers` writes the first and last rows,
+#: in grid units, where a web's layers have thickness. A web's arc tables are read only
+#: on those rows, inside the web's span (BG-314): a row where the web has no layer, or outside
+#: its plane, holds a placeholder position.
+ARC_ROWS_KEY = "arc_rows_nd_span"
+
+
+def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any], *, rows: bool = True):
     name = str(web.get("name", ""))
     host = anchors.get(name, web)
     start = resolve_nd_arc_table(host.get("start_nd_arc") if isinstance(host, Mapping) else None, anchors)
@@ -184,6 +191,17 @@ def _web_start_end(web: Mapping[str, Any], anchors: Mapping[str, Any]):
     end = resolve_nd_arc_table(host.get("end_nd_arc") if isinstance(host, Mapping) else None, anchors)
     if end is None:
         end = resolve_nd_arc_table(web.get("end_nd_arc"), anchors)
+    if rows:
+        # a web's position is read only on rows inside its span (its plane's, where it has one)
+        # and with layers: the others hold placeholders, and past its last good row the web
+        # holds that row's position (BG-314)
+        held = web_span_extent(web, anchors)
+        layered = web.get(ARC_ROWS_KEY)
+        if layered is not None:
+            held = layered if held is None else (max(held[0], layered[0]), min(held[1], layered[1]))
+        if held is not None and held[1] >= held[0]:
+            start = _rows_within(start, held)
+            end = _rows_within(end, held)
     return start, end
 
 
@@ -217,6 +235,17 @@ def _refuse_part_web_layers(structure: Mapping[str, Any]) -> None:
             "the reader places a web's layer on the whole web, and these cover only part of theirs: "
             + ", ".join(partial) + "; give each the whole web, with the thickness that keeps its material, "
             "or leave it out (BG-290)")
+
+
+def _rows_within(table, rows) -> tuple[np.ndarray, np.ndarray] | None:
+    """``table`` with only its rows in ``rows`` (grid units); unchanged where none is."""
+    if table is None:
+        return None
+    grid, values = np.asarray(table[0], float), np.asarray(table[1], float)
+    keep = (grid >= float(rows[0]) - _TOL.parameter) & (grid <= float(rows[1]) + _TOL.parameter)
+    if not keep.any():
+        return table
+    return grid[keep], values[keep]
 
 
 def _span_extent(block: Mapping[str, Any]) -> tuple[float, float] | None:
@@ -262,7 +291,8 @@ def web_span_extent(web: Mapping[str, Any], anchors: Mapping[str, Any]) -> tuple
             explicit = _span_extent(block)
             if explicit is not None:
                 return explicit
-    start, end = _web_start_end(web, anchors)
+    # the span the file's tables give, not the rows a web's position is read on
+    start, end = _web_start_end(web, anchors, rows=False)
     ranges = [r for r in (_grid_range(start), _grid_range(end)) if r is not None]
     for block in (host, web):
         off = _offset_grid_range(block)
@@ -358,7 +388,10 @@ def end_webs_with_their_layers(structure: Mapping[str, Any], *,
             tables.setdefault(str(layer["web"]), []).append(
                 (np.asarray(table[0], float), np.asarray(table[1], float)))
     lived: dict[str, list[tuple[float, float]]] = {}
+    rows: dict[str, tuple[float, float]] = {}
     for name, tabs in tables.items():
+        ranges = [_positive_range(t) for t in tabs]
+        rows[name] = (min(r[0] for r in ranges), max(r[1] for r in ranges))
         if end_gauge is None:
             grid = np.unique(np.concatenate([g for g, _ in tabs]))
             peak = float(np.max(sum(np.interp(grid, g, v, left=0.0, right=0.0) for g, v in tabs)))
@@ -389,7 +422,7 @@ def end_webs_with_their_layers(structure: Mapping[str, Any], *,
             lo, hi = max(lo, extent[0]), min(hi, extent[1])
         if hi > lo and (extent is None or lo > extent[0] or hi < extent[1]):
             spans[name] = (lo, hi)
-    if not spans:
+    if not spans and not rows:
         return dict(structure)
 
     def narrowed(block: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -397,8 +430,12 @@ def end_webs_with_their_layers(structure: Mapping[str, Any], *,
         out = {k: v for k, v in block.items() if k not in ("span_start", "span_end")}
         return {**out, "start_nd_span": lo, "end_nd_span": hi}
 
-    out_webs = [narrowed(w) if isinstance(w, Mapping) and str(w.get("name", "")) in spans else w
-                for w in structure.get("webs") or ()]
+    def with_rows(block: Mapping[str, Any]) -> Mapping[str, Any]:
+        name = str(block.get("name", ""))
+        out = narrowed(block) if name in spans else block
+        return {**out, ARC_ROWS_KEY: rows[name]} if name in rows else out
+
+    out_webs = [with_rows(w) if isinstance(w, Mapping) else w for w in structure.get("webs") or ()]
     out_anchors = [narrowed(a) if isinstance(a, Mapping) and str(a.get("name", "")) in spans
                    and _span_extent(a) is not None else a for a in structure.get("anchors") or ()]
     out = {**structure, "webs": out_webs}

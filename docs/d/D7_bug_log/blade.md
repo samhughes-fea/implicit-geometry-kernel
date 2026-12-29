@@ -263,6 +263,7 @@ entries are from a retired repo-root log.
 | [BG-301](#bg-301) | A pinched blunt base goes to the pressure side's wall when the aerofoil is read with many points | Fixed (#PRNUM) |
 | [BG-306](#bg-306) | A missing value in a windIO thickness table gave the wall a placeholder thickness | Fixed (#PRNUM) |
 | [BG-307](#bg-307) | The windIO reader blends aerofoils at the same chord fraction, not at the same share of the surface | Open (#722) |
+| [BG-314](#bg-314) | A windIO web swerves towards the placeholder in its arc table's row just past its plane | Fixed (#PRNUM) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6147,10 +6148,16 @@ file's rows by the same linear law as the layers: the smaller of 1 mm (`WEB_END_
 and always reaches its gauge. The sliver below it is left out with a `clamp` event that gives its
 share of the web's layers (0.13 % of the web in the example). A web still never runs past the span its
 own tables give. An end gauge passed in that the layers never reach is an error, not a fall back to
-the rows. Until BG-288 is fixed, `section_solid_mesh` with the layer extents refuses a station just
+the rows. Over the taper the web stands where its end row puts it: its arc tables are read only on
+its rows with layers inside its plane (`windio_nd.ARC_ROWS_KEY`, BG-314). A file that lists every web on every row gives a web,
+on a row where it has no layer, a placeholder position (in one published file the web's feet at the
+spar web's place); read between that row and the end row, the web leaned towards it, and a cap could
+change web box, so `cap_id="between_webs"` refused the file (found before release, on the trial
+branch). Until BG-288 is fixed, `section_solid_mesh` with the layer extents refuses a station just
 past such a start where a web ply is thinner than a thousandth of the element size.
 
-**Test.** `tests/blade/test_windio_web_taper.py`; the BG-142 tests in
+**Test.** `tests/blade/test_windio_web_taper.py`, and in `tests/blade/test_windio_spar_box.py` a web
+whose taper ends on a placeholder row; the BG-142 tests in
 `tests/blade/test_windio_web_layers.py` now expect the end where a fading layer is the end gauge thick.
 
 **Status.** Fixed (#PRNUM, closes #680).
@@ -6481,3 +6488,45 @@ curvature, so its shares differ from one aerofoil to the next and its section ca
 **Affected versions.** Every version that reads windIO.
 
 **Status.** Open (#722). Changing the reader's default moves results and needs the maintainer's decision.
+
+## BG-314
+
+**Symptom.** A web read from windIO moves near its ends, with no error, where its arc tables have
+rows outside the span its plane gives (its `plane_intersection` offset table) or rows where it has no
+layer. A file written by a tool that lists every web on every row puts a placeholder position in those
+rows. The reader places a web's feet by interpolating the whole tables, so between the last good row
+and the web's end the feet head for the placeholder. On a made-up blade with a constant section and a
+web at constant arcs 0.30 / 0.70, placeholders 0.45 / 0.55 outside a plane over 0.2 to 0.8 of the span,
+and layers on every row, a foot moves 218 mm at the web's end
+(`benchmark-sections` repro by the validation thread, now `tests/blade/test_windio_web_placeholder_rows.py`).
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` at 2a359950 where the layers run past the last row
+inside the plane. Before release, BG-279 also ran a web on past its last good row where its layers fade
+to nothing, so the same swerve came with tapered web ends; on one published blade a cap then lay in
+another web box and `cap_id="between_webs"` refused the file.
+
+**Effect on results.** The web's feet, and so its wall, the boxes either side and the cap edges tied to
+it, are off over the piece between the last good row and the web's end. No published blade the kernel is
+checked on has layers past its last row inside the plane, so none is changed today; with BG-279, two
+of them would have been.
+
+**Root cause.** `web_span_extent` already drops the rows outside the plane when it finds the span, and
+`web_feet_series_from_windio_structure` leaves them out, but `windio_arc._placed_feet` read the whole
+tables through `_web_start_end`.
+
+**Why the tests missed it.** The made-up files gave a web real positions on every row; the published
+files' webs stopped on a good row until BG-279.
+
+**Similar code.** Every reader of a web's arcs goes through `_web_start_end` (feet, mid-point laws,
+web order, web layers), so all are cured. Layer arc tables are not placeholders: a layer exists only
+over its own grid.
+
+**Fix.** `_web_start_end` reads a web's arc tables only on rows inside its span (its plane's, where
+it has one) and with layers (`end_webs_with_their_layers` writes the rows with layers under
+`ARC_ROWS_KEY`). Past the last good row the web holds that row's arcs, placed on each section.
+`web_span_extent` still reads the whole tables.
+
+**Test.** `tests/blade/test_windio_web_placeholder_rows.py` (both cases: layers past the plane's last
+row, and layers fading over the last row), and the spar box case in `tests/blade/test_windio_spar_box.py`.
+
+**Status.** Fixed (#PRNUM).

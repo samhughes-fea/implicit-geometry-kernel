@@ -248,6 +248,7 @@ entries are from a retired repo-root log.
 
 | [BG-261](#bg-261) | GEOS returns a difference and an intersection that miss the same piece, and the section's solid regions overlap | Fixed (#656) |
 | [BG-252](#bg-252) | A spar cap of the section solid ends short of its face under a leaning web, with no error | Fixed (#PRNUM2) |
+| [BG-268](#bg-268) | A layer given to a whole cap or skin is in no element of the section solid where its host is in pieces, with no error | Fixed (#PRNUM2) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5916,8 +5917,8 @@ trailing skin out (396 mm2), and the trailing-edge bond took part of it.
 (numerics), `::test_a_wall_the_union_leaves_out_is_put_back_bg261` (numerics) and
 `::test_a_point_on_a_pieces_own_edge_does_not_refuse_a_right_overlay_bg261` (numerics).
 
-**Affects.** The overlay: main after #643, no release. The union: 0.9.19, and earlier releases by the
-same code. The section was refused; no result was wrong.
+**Affects.** The overlay: main after #643, no release. The union: 0.9.19, run on its tag, and earlier
+releases by the same code. The section was refused; no result was wrong.
 
 **Status.** Fixed (#PRNUM2, closes #665).
 
@@ -5952,3 +5953,46 @@ of the catalogue has the fault.
 sections it was found on.
 
 **Status.** Fixed (#PRNUM2, closes #667).
+
+## BG-268
+
+**Symptom.** `section_solid_mesh(cut, extents=)` left out a layer given to a whole spar cap at a section
+where a web's foot parts the cap in two, with no error. The area of the layer was missing from the
+mesh, and `wall_stacks` did not name it. A layer given to a whole skin was missing at every section
+with a cap or a web, since a skin is in panels there.
+
+**When a layer is on a whole host and when on its pieces.** The caller says which, by the `host` of the
+`LayerExtent`. `spar_cap_suction_surface_0` is the whole cap, and `spar_cap_suction_surface_0:bay_3` is
+the piece of it in that bay. The windIO reader (`layer_extents_from_windio`) gives a layer to each
+piece it lies on, so meshes made from its layers are right. Layers written by hand, or by a tool that
+names the cap, are on the whole cap.
+
+**Root cause.** The mesher compared the layer's host with each wall's own name. The shell mesh and the
+laminates of a cut had the same fault until BG-239, and its fix (`blade.hosts.extents_on`, R9.43) was
+not made in the section solid.
+
+**Fix.** The section solid reads its layers through `extents_on`, so a layer on a whole host covers the
+pieces in turn, its window and its thickness read in the host's own `t`. A layer given to a piece
+stands for that layer there, as on the shell mesh. The span rates of a layer's end use the same map. A
+layer with no wall at the section is recorded as a `clamp` event.
+
+**Test.** `tests/mesh/test_section_solid_mesh_extents.py::test_a_layer_on_a_cap_that_a_web_splits_is_on_both_pieces_bg268`,
+`::test_a_layer_on_a_whole_skin_is_on_every_panel_bg268` and
+`::test_span_rates_follow_a_layer_that_ends_on_a_split_cap_bg268`.
+
+**Why the tests missed it.** The tests of the section solid's layers gave each to a wall that is one
+piece. The test of BG-239 covers the shell mesh and the cut's laminates only.
+
+**The same fault elsewhere.** The shell mesh and the cut's laminates have been right since BG-239
+(0.9.19). `layered_solid_mesh` takes no extents. A `SubPartition` on a whole cap still has the fault
+on the shell mesh: the elements of the pieces keep the cap's own thickness, with no error (BG-271,
+not fixed here). Until then give the sub-partition to each piece.
+
+**Caught now by** the tests above: the mesh of a layer on the whole host is the mesh of the layer given
+on each piece, node for node (code to code, two ways through the kernel), and its area is bounded by
+its thickness times its length (equations).
+
+**Affects.** 0.9.18 and 0.9.19, run on both. The layer's area is missing from meshes made with a layer
+on a whole host that is in pieces. Meshes without `extents=`, and with layers on the pieces, are right.
+
+**Status.** Fixed (#PRNUM2, closes #672).

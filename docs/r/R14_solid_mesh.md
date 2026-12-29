@@ -483,6 +483,10 @@ free face of the wall, a side of the core.
 is triangles. A thickness that varies along the wall is read at each column and at each
 mid-side node.
 
+**A layer on a whole host.** An extent whose host is a cap or a skin covers the runs the host
+is in at the cut: $t_{0,j}$, $t_{1,j}$ and $g_j$ are read in the host's own $t$, which (R9.43)
+gives from each piece's. An extent on one piece stands for its layer there.
+
 **Caps.** On a run that holds a cap, an extent is the cap's where its key is, or where at
 its deepest it lies more than half inside the skin's own depth. The cap's extents end at
 the cap's end faces, wherever their windows end, so a web still stands on the skin. An end

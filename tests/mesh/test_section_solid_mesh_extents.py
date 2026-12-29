@@ -15,9 +15,11 @@ from scipy.interpolate import CubicSpline
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade import BladeField, probe
+from implicit_geometry_kernel.blade.hosts import piece_map, region_of
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.mesh import section_solid_mesh
 from implicit_geometry_kernel.structure import GridThickness, LayerExtent, TableLaw
+from tests.test_shell_topology import _09_geo
 
 H = 0.02
 Z = 3.0  # a station of the blade field, where the field is the cut
@@ -383,3 +385,91 @@ def test_a_layer_that_ends_ahead_of_a_drawn_out_tip():
     tail = [i for i, name in enumerate(mesh.node_ident) if name and name[0] == "loop" and name[1][0] in ("tail", "tip")]
     outer = [i for i in tail if mesh.node_ident[i][2] == 0]
     assert len(outer) > 2 and np.abs(mesh.thickness_velocities("b")[outer]).max() < 1e-9
+
+
+SPLIT_CAP = "spar_cap_suction_surface_0"
+
+
+@pytest.fixture(scope="module")
+def split_cap():
+    """A gallery section where a web's foot stands inside the suction cap and parts it into two runs."""
+    geo = _09_geo("2C-F-PA-0R")
+    z = 8.0
+    graph = geo.section_at(z).shell_graph()
+    pieces = [r for r in graph.loop if region_of(r.name) == SPLIT_CAP]
+    assert len(pieces) == 2 and all(r.name != SPLIT_CAP for r in pieces)
+    return geo, z, (*graph.loop, *graph.webs), pieces
+
+
+@pytest.mark.parametrize("window", [(0.0, 1.0), (0.1, 0.8)])
+def test_a_layer_on_a_cap_that_a_web_splits_is_on_both_pieces_bg268(split_cap, window):
+    """The layer was in no element, with no error. Its area is its thickness times its length on the cap, and the
+    mesh is that of the layer given on each piece."""
+    geo, z, runs, pieces = split_cap
+    skin = [LayerExtent(f"skin@{r.name}", r.name, (0.0, 1.0), 0.0024, position=2, layer="skin") for r in pieces]
+    whole = [LayerExtent("ply", SPLIT_CAP, window, 0.002, position=1, layer="ply")]
+    parts = []
+    for r in pieces:
+        a, b = piece_map(runs, r.name)
+        inside = [min(max((w - a) / b, 0.0), 1.0) for w in window]
+        parts.append(LayerExtent(f"ply@{r.name}", r.name, tuple(inside), 0.002, position=1, layer="ply"))
+    cut = geo.section_at(z)
+    on_cap, on_pieces = (section_solid_mesh(cut, element_size=0.05, extents=skin + e) for e in (whole, parts))
+    length = sum(float(np.linalg.norm(np.diff(np.asarray(r.points)[:, :2], axis=0), axis=1).sum()) for r in pieces)
+    want = 0.002 * (window[1] - window[0]) * length
+    # less than on the bare wall: the webs stand through the ply, and it lies inside the wall's bend
+    assert 0.8 * want < _layer_areas(on_cap)["ply"] < want
+    np.testing.assert_allclose(on_cap.nodes, on_pieces.nodes, atol=1e-12)
+    assert on_cap.layer == on_pieces.layer
+
+
+def test_a_layer_on_a_whole_skin_is_on_every_panel_bg268(split_cap):
+    """A skin is always in panels between its caps and webs: a layer hosted on the skin was in none of them."""
+    geo, z, runs, _pieces = split_cap
+    skin = "skin_pressure_surface"
+    panels = [r for r in runs if region_of(r.name) == skin]
+    window = (0.05, 0.6)
+    base = [LayerExtent(f"base@{r.name}", r.name, (0.0, 1.0), 0.0018, position=2, layer="base") for r in panels]
+    parts = []
+    for r in panels:
+        a, b = piece_map(runs, r.name)
+        inside = [min(max((w - a) / b, 0.0), 1.0) for w in window]
+        if inside[1] > inside[0]:
+            parts.append(LayerExtent(f"ply@{r.name}", r.name, tuple(inside), 0.0006, position=1, layer="ply"))
+    whole = LayerExtent("ply", skin, window, 0.0006, position=1, layer="ply")
+    on_skin, on_panels = (section_solid_mesh(geo.section_at(z), element_size=0.05, extents=base + e) for e in ([whole], parts))
+    assert _layer_areas(on_skin)["ply"] > 0.0
+    np.testing.assert_allclose(on_skin.nodes, on_panels.nodes, atol=1e-12)
+    assert on_skin.layer == on_panels.layer
+
+
+def test_span_rates_follow_a_layer_that_ends_on_a_split_cap_bg268(split_cap):
+    """The end moves along the cap: the nodes on it go with it, as they do for the same layer given on the pieces with
+    the end each piece sees, which moves with the web's foot too."""
+    geo, z, _runs, pieces = split_cap
+    step = 1e-3
+    end = TableLaw([z - step, z + step], [0.8 - 0.05 * step, 0.8 + 0.05 * step])
+    skin = [LayerExtent(f"skin@{r.name}", r.name, (0.0, 1.0), 0.0024, position=2, layer="skin") for r in pieces]
+    parts = []
+    for r in pieces:
+        ends = []
+        for q in (z - step, z + step):
+            graph = geo.section_at(q).shell_graph()
+            a, b = piece_map((*graph.loop, *graph.webs), r.name)
+            ends.append(min(max((float(end(q)) - a) / b, 0.0), 1.0))
+        parts.append(LayerExtent(f"ply@{r.name}", r.name, (0.0, TableLaw([z - step, z + step], ends)), 0.002,
+                                 position=1, layer="ply"))
+    meshes = [section_solid_mesh(geo.section_at(z), element_size=0.05, extents=skin + e)
+              for e in ([LayerExtent("ply", SPLIT_CAP, (0.0, end), 0.002, position=1, layer="ply")], parts)]
+    assert meshes[0].node_edge
+    field = BladeField(geo)
+    whole, given = (m.span_rates(field)[0] for m in meshes)
+    edge = sorted({node for node, _k, _end in meshes[0].node_edge})
+    assert np.linalg.norm(whole[edge] - np.asarray(given)[edge], axis=1).max() < 1e-3 * np.linalg.norm(whole[edge], axis=1).max()
+
+
+def test_a_layer_whose_host_is_not_at_the_section_is_recorded(split_cap):
+    geo, z, _runs, _pieces = split_cap
+    mesh = section_solid_mesh(geo.section_at(z), element_size=0.05,
+                              extents=[LayerExtent("ply", "no_such_wall", (0.0, 1.0), 0.002)])
+    assert [e.data["host"] for e in mesh.provenance_record().events if "no wall" in e.message] == ["no_such_wall"]

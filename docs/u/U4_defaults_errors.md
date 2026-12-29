@@ -63,7 +63,7 @@ Every environment variable the kernel reads starts with `IGK_`. The old
 | `IGK_QT_DEPTH` | `7` | quadtree depth when the backend sizes its own tree |
 | `IGK_QT_MAX_CELLS` | `150000` | quadtree cell cap |
 | `IGK_QT_BAND_SCALE` | `1.5` | quadtree refinement band, as a multiple of the default |
-| `IGK_REDISTANCE` | `0` | `1` re-distances the sampled SDF grid before integration |
+| `IGK_REDISTANCE` | `0` | `1` is refused with an error: the grid re-distancing it turned on diverged (BG-322) |
 ### Randomness and compiled kernels
 
 Every run with the same inputs and the same dependency set gives the same numbers.

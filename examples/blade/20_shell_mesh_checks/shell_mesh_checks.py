@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np  # noqa: E402
+from scipy.integrate import trapezoid  # noqa: E402
 from _shared.plotting import REFERENCE, SERIES, note, plt, save  # noqa: E402
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station, TransverseMember  # noqa: E402
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C  # internal: R9 check of sizing, stations, grading and fill
@@ -251,7 +252,7 @@ def check_orientation(geo, mesh):
     for z in zs:
         ring_xy, _ = loop_points(geo, float(z))
         areas.append(abs(ring_area(ring_xy[:-1])))
-    volume = float(np.trapezoid(areas, zs))
+    volume = float(trapezoid(areas, zs))
     te = {float(z): geo.oml_polyline(float(z))[0] for z in zs}
     web_ok = 0
     webs = [i for i, s in enumerate(mesh.surface) if s == "web"]

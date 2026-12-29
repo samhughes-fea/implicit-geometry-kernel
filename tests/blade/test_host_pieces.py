@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel.blade import BladeField, probe
 from implicit_geometry_kernel.blade.hosts import extents_on, piece_map, region_of
@@ -99,7 +100,7 @@ def test_a_layer_on_part_of_the_cap_covers_that_part_of_the_section(split_cap, w
         covered = sum(_area(mesh, i) * got.layer_shares[i][0] for i in range(len(mesh.elements))
                       if mesh.bay[i] == bay and got.layers[i])
         z = np.linspace(mesh.stations[bay] + 1e-6, mesh.stations[bay + 1] - 1e-6, 65)
-        section = np.trapezoid([_width(geo, float(q)) for q in z], z)
+        section = trapezoid([_width(geo, float(q)) for q in z], z)
         assert covered / section == pytest.approx(window[1] - window[0], abs=0.03)  # R9.25
 
 

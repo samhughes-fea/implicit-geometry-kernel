@@ -303,7 +303,7 @@ def test_span_mid_side_nodes_follow_the_field_between_stations():
     names = mesh.section.node_ident
     for k, zm in enumerate(middles):
         outline = shapely.unary_union([shapely.Polygon(np.asarray(r.polygon.exterior.coords))
-                                       for r in solid_regions(geo.section_at(zm))]).exterior
+                                       for r in solid_regions(geo.section_at(zm))], grid_size=1e-12).exterior  # regions meet to round-off
         outer = [i for i in np.flatnonzero(~on_station & (mesh.nodes[:, 2] == zm))
                  if names[mesh.node_section[i]] is not None and names[mesh.node_section[i]][0] == "loop"
                  and names[mesh.node_section[i]][1][0] == "col" and names[mesh.node_section[i]][2] == 0]

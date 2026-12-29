@@ -20,6 +20,9 @@ are [D7 blade log](blade.md) (`BG-nnn`) and
 ids in closed entries are from a retired repo-root log; they are not a live
 numbering space.
 
+The grid property backend's `IGK_REDISTANCE` faults (`section/properties/eval_cache.py`) are logged in
+the blade log as [BG-321](blade.md#bg-321) and [BG-322](blade.md#bg-322).
+
 **Reference case throughout:** NACA 2412, 1.0 m chord, 200 airfoil points,
 6 mm skin / 14 mm spar cap / 8 mm shear web, layouts named by the
 [system-type taxonomy](../../u/U10_blade_concepts/taxonomy.md) (`2D-F`, `5D-CN`, …).

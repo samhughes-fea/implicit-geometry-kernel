@@ -248,6 +248,8 @@ entries are from a retired repo-root log.
 | [BG-290](#bg-290) | A windIO layer on part of a web is placed on the whole web | Fixed (#PRNUM): refused |
 | [BG-292](#bg-292) | A trailing-edge strip also covers an open base that the windIO file gives no layer, and nothing says so | Open (#702) |
 | [BG-298](#bg-298) | A windIO strip is half a trailing-edge base too narrow where the outline ends in a very short steep piece | Fixed (#PRNUM) |
+| [BG-300](#bg-300) | Layer edges of a windIO file drift along a section whose trailing edge is closed | Fixed (#PRNUM) |
+| [BG-301](#bg-301) | A symmetric blunt base goes to the pressure side's wall when the aerofoil has many points | Open (#712) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5849,11 +5851,18 @@ published blades read the aerofoils with the default number of points, where the
 enough; the fault showed with another number.
 
 **Fix.** `_base_pieces` sees the turn over a length on either side of a point, a tenth of the half base, and takes
-the point where it is largest. The length has to be longer than the pieces blending leaves, and short beside a
-round end: a semicircle turns by 6 degrees over it, so a round end still has no corner. A tail whose height
-is mostly in sloping pieces before the last one is read as before, as a surface that closes. That limit is a choice:
-such a tail changes from surface to base at one station. The arc map, the arc lengths, the width reader, the import
-report and the BG-292 event all use it.
+the point where it is largest. The arc map, the arc lengths, the width reader, the import report and the BG-292
+event all use it.
+
+**Why a tenth and 20 degrees.** Both follow from the shapes to tell apart, not from any blade. Seen over a length `a` on
+either side, an end of radius `r` turns by `a / r`. The roundest tail that closes a half base `h` is a semicircle with
+`r = h`, which turns by 6 degrees at `a = h / 10`. A surface that meets an upright base at up to 25 degrees to the
+chord turns by 65 degrees or more. 20 degrees is the geometric mean of the two, so either has to be wrong by a factor of
+three to be mistaken. It is also the turn `Airfoil` calls a corner. With both values a corner rounded to a radius under
+0.29 `h` still counts as one. The length needs no lower limit from the pieces: a piece longer than it shows the whole
+turn at one of its ends, and shorter ones are seen past. The last piece must be at least as long as the rest of the half
+base. A tail that draws more of its height in sloping pieces is read as before, as a surface that closes. That limit is a
+choice: such a tail changes from surface to base at one station.
 
 **Same test elsewhere.** The section solid's blunt end looks at the turn over a length already, and the shell mesh takes
 the whole steep run at the trailing edge. `Airfoil._corners` compares neighbouring points: a 45 degree piece can hide a
@@ -5866,3 +5875,48 @@ corner from it, and the curve then leaves the points by up to 0.03 % of the chor
 for the ends without one.
 
 **Status.** Fixed (#PRNUM, closes #710).
+
+## BG-300
+
+**Symptom.** Silent wrong result. `layer_extents_from_windio` puts each layer edge a little off its arc on a section
+whose trailing edge is closed: a round root, or an aerofoil listed down to one trailing-edge point (#711). The drift
+grows along the outline to the length of its last piece at the pressure side's trailing edge, and depends on the
+number of points the aerofoils are read with. Shell layer extents and the layer share rates take it from there.
+
+**Root cause.** `_oml_arc` dropped the last point of the outline wherever it repeats the first.
+`BladeGeometry.oml_polyline` always repeats it. On an open trailing edge the last piece is the base and has to go. On a
+closed one it is the end of the pressure side, and the arc was measured without it.
+
+**Why the tests missed it.** The tests read layers on open trailing edges, or on sharp ones, whose last piece is
+some 1e-4 of the chord with 161 points. On a circle it is 1 % of the diameter. The two checks that do reach round
+roots, against WISDEM and against published blades' cap arcs, dropped the same point in their own measure, so both
+sides of the comparison were wrong together. No test read one blade with two numbers of points.
+
+**Fix.** The last piece is dropped only where the trailing edge is open.
+
+**Who reads it.** The windows of the layer extents, the choice of the web a web layer belongs to, and the BG-292
+event. Section cuts, web feet and cap edges are placed by `section_arc_map`, which has the whole outline.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Test.** `tests/blade/test_windio_layers.py::test_a_layer_is_read_on_both_surfaces_to_their_ends_and_not_on_the_base` and
+`::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`, which reads one made-up blade, from a round root to a
+flatback, with 161 and 241 points and compares every layer's width. The second would have caught BG-298 as well.
+
+**Status.** Fixed (#PRNUM, closes #711).
+
+## BG-301
+
+**Symptom.** With `trailing_edge="pinch"` a blunt base belongs to the suction side's wall. An upright base whose corners are
+equally far aft goes to the pressure side's wall when the aerofoil is read with many points (#712): the two walls
+change length by the base's height, and so does a layer that starts at the trailing edge, over the bays beside it.
+
+**Evidence.** A NACA 2430 with a base of 0.1 chord at 2 m chord has a suction wall of 2.374 m with up to 401 points and
+2.178 m with 481 and 641.
+
+**Root cause.** Not traced. The two corners tie for the point furthest aft, so round-off may choose.
+
+**Test.** The 481-point case of `tests/blade/test_windio_layers.py::test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points`,
+a strict expected failure.
+
+**Status.** Open (#712).

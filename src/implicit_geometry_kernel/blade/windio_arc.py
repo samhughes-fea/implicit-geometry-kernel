@@ -62,13 +62,15 @@ def _check_convention(arc_convention: str) -> str:
 
 
 #: A base's corner is where the outline turns by more than this many degrees, seen over ``_CORNER_REACH`` on either side.
+#: The two shapes to tell apart are far from it: a semicircle turns by 6 degrees over that length, and a surface that
+#: meets an upright base at up to 25 degrees to the chord turns by 65 or more. 20 is their geometric mean.
 _CORNER_DEG = 20.0
-#: The length the turn at a corner is seen over, as a share of the half base's own length. Longer than the pieces that
-#: blending two aerofoils' points leaves at the end, and short beside a round end: a semicircle turns by the share in
-#: radians (6 degrees), and a corner counts as round where its radius is over 0.1 / radians(20) = 0.29 of the half base.
+#: The length the turn at a corner is seen over, as a share of the half base's own length. A round end of radius ``r``
+#: turns by ``reach / r`` in radians, so it has to be well under radians(20) = 0.35 of a semicircle's radius. It need
+#: only be longer than pieces that share one corner's turn between them: a longer piece shows the turn at its other end.
 _CORNER_REACH = 0.1
-#: The most of the half base that may lie beyond its last piece, in short pieces beside the corner. A tail that draws
-#: more of its base in sloping pieces is read as a surface that closes, as its points say.
+#: The most of the half base that may lie beyond its last piece, in short pieces beside the corner: the last piece is
+#: at least as long as the rest. A tail that draws more of its height in sloping pieces is read as a surface that closes.
 _CORNER_SLACK = 0.5
 
 

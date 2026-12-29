@@ -607,3 +607,62 @@ def test_a_strip_on_an_open_base_is_reported_with_its_area_bg292(trailing_edge, 
     assert in_file == 0.0 if arc_convention == "surface" else 0.0 < in_file <= 0.5 * base * len(found)
     # nothing is measured, and nothing moves, where nobody listens
     assert extents == windio_layer_extents({"layers": layers}, geo, z_of_s, arc_convention=arc_convention)[0]
+
+
+def _layer_widths(geo, extents, zs) -> dict[tuple[str, float], float]:
+    """Each layer's width in metres on the skin loop at ``zs``: its window of every partition times the wall's length."""
+    out: dict[tuple[str, float], float] = {}
+    for z in zs:
+        length = {r.name: float(np.linalg.norm(np.diff(np.asarray(r.points, float)[:, :2], axis=0), axis=1).sum())
+                  for r in geo.section_at(z).shell_graph().loop}
+        for e in extents:
+            if e.host in length and e.z_range[0] <= z <= e.z_range[1]:
+                out[e.layer, z] = out.get((e.layer, z), 0.0) + length[e.host] * float(np.ptp(e.t_window(z)))
+    return out
+
+
+#: What a layer's width may change by, in outline lengths, between two numbers of aerofoil points. Both outlines have
+#: their points on the same curve, so they differ by the chord error of the coarser: 1 / 24 of a piece's turn squared,
+#: 1.6e-5 of the length for a circle drawn with 161 cosine points a side. A width has two edges and the wall's own length.
+POINTS_TOL = 5e-5
+
+
+@pytest.mark.parametrize("points", [241, pytest.param(481, marks=pytest.mark.xfail(
+    strict=True, reason="BG-301 (#712): the flatback's base goes to the other side's wall"))])
+def test_layer_widths_do_not_depend_on_the_number_of_aerofoil_points(points):
+    """BG-298, BG-300: from a round root to a flatback, strips from the trailing edge and layers all round."""
+    x = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, 90)))
+    circle = Airfoil(np.vstack([np.column_stack([x[::-1], np.sqrt(x * (1.0 - x))[::-1]]),
+                                np.column_stack([x[1:], -np.sqrt(x * (1.0 - x))[1:]])]))
+    foils = [circle, circle, Airfoil.naca4("2430").with_te_thickness(0.10, spacing="cosine"), Airfoil.naca4("2421")]
+    zs = (0.0, 2.0, 6.0, 10.0)
+    arcs = {"te_ss": (0.0, 0.08), "cap_ss": (0.27, 0.4), "nose": (0.42, 0.57), "cap_ps": (0.6, 0.7), "te_ps": (0.92, 1.0)}
+    layers = [{"name": n, "material": "m", "thickness": _table([0, 1], [0.002, 0.002]),
+               "start_nd_arc": _table([0, 1], [a, a]), "end_nd_arc": _table([0, 1], [b, b])} for n, (a, b) in arcs.items()]
+    z_of_s = np.array([[0.0, 0.0], [1.0, 10.0]])
+    widths, around = [], 0.0
+    for n in (161, points):
+        geo = BladeGeometry([Station(z, 2.0, f, pitch_axis=0.35) for z, f in zip(zs, foils)], "0A-LC-0R", 0.006,
+                            pitch_axis=0.35, trailing_edge="pinch", span_interp="linear", n_airfoil_points=n)
+        extents, _ = windio_layer_extents({"layers": layers}, geo, z_of_s, arc_convention="surface")
+        widths.append(_layer_widths(geo, extents, (0.5, 1.7, 2.6, 3.9, 5.5, 7.3)))
+        around = float(np.linalg.norm(np.diff(geo.oml_polyline(0.5), axis=0), axis=1).sum())
+    assert widths[0].keys() == widths[1].keys() and {n for n, _z in widths[0]} == set(arcs)
+    worst = max(widths[0], key=lambda k: abs(widths[0][k] - widths[1][k]))
+    assert widths[0][worst] == pytest.approx(widths[1][worst], abs=POINTS_TOL * around), worst
+
+
+@pytest.mark.parametrize("points", [61, 161])
+@pytest.mark.parametrize("te_gap", [0.0, 0.1])
+def test_a_layer_is_read_on_both_surfaces_to_their_ends_and_not_on_the_base(points, te_gap):
+    """BG-300: the last piece of a closed outline's pressure side was dropped as if it were an open one's base."""
+    from implicit_geometry_kernel.blade.windio_layers import _oml_arc
+
+    foil = Airfoil.naca4("0099").with_te_thickness(te_gap, spacing="cosine") if te_gap else Airfoil.naca4("0099")
+    blade = BladeGeometry([Station(z, 2.0, foil, pitch_axis=0.5) for z in (0.0, 5.0)],
+                          "0A-LC-0R", 0.006, pitch_axis=0.5, trailing_edge="pinch", n_airfoil_points=points)
+    x, upper, lower = blade.interpolate(2.0)[-1]
+    p, arc = _oml_arc(blade, 2.0)
+    sides = sum(np.linalg.norm(np.diff(np.column_stack([x, y]), axis=0), axis=1).sum() for y in (upper, lower))
+    assert np.linalg.norm(np.diff(p, axis=0), axis=1).sum() == pytest.approx(2.0 * sides, rel=1e-12)
+    assert np.linalg.norm(p[0] - p[-1]) == pytest.approx(2.0 * te_gap, abs=1e-12) and arc[-1] == 1.0

@@ -131,8 +131,9 @@ def _check_edges(read, name, s):
     mine = [e for e in extents if e.layer == name and e.z_range[0] <= z <= e.z_range[1]]
     if not mine or want["end"] - want["start"] < 0.01:
         return False
-    outline = np.asarray(blade.oml_polyline(z), float)[:, :2]
-    outline = outline[:-1] if np.allclose(outline[0], outline[-1]) else outline
+    outline = np.asarray(blade.oml_polyline(z), float)[:, :2]   # a ring: its last piece is the base where that is open
+    *_, (_x, upper, lower) = blade.interpolate(z)
+    outline = outline[:-1] if upper[-1] - lower[-1] > 1e-9 else outline
     runs = {r.name: np.asarray(r.points, float)[:, :2] for r in blade.section_at(z).shell_graph().loop}
     ends, to_the_edge = [], set()
     for e in mine:

@@ -32,6 +32,7 @@ from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel._numeric import segment_param
 
+from implicit_geometry_kernel.blade.loft import side_curves
 from implicit_geometry_kernel.blade.topology import anchor_stations
 from implicit_geometry_kernel.blade.trailing_edge import CLOSURE_NAME
 from implicit_geometry_kernel.blade.windio_arc import _base_pieces
@@ -65,10 +66,13 @@ def _oml_arc(geo, z: float, arc_convention: str = "surface") -> tuple[np.ndarray
     arc: the mid-point of its two corners is the first and last point (decision 0033).
     """
     p = np.asarray(geo.oml_polyline(float(z)), float)[:, :2]
-    if len(p) > 2 and np.allclose(p[0], p[-1]):
+    chord, *_rest, surfaces = geo.interpolate(float(z))
+    x_up, upper, x_lo, lower = side_curves(surfaces)
+    # the outline is a ring with its first point repeated: on an open trailing edge its last piece is the base, on a
+    # closed one it is the end of the pressure side, which belongs to the arc (BG-300)
+    if len(p) == len(x_up) + len(x_lo):
         p = p[:-1]
     if arc_convention == "with_base":
-        chord, *_rest, (_x, upper, lower) = geo.interpolate(float(z))
         if abs(float(upper[-1]) - float(lower[-1])) * float(chord) > 1e-9:
             mid = 0.5 * (p[0] + p[-1])
             p = np.vstack([mid, p, mid])
@@ -165,12 +169,11 @@ def _base_corners(geo, z: float) -> tuple[np.ndarray, np.ndarray, np.ndarray] | 
     """
     p, _arc = _oml_arc(geo, z)
     chord, *_rest, (_x, upper, lower) = geo.interpolate(round(float(z), 9))
-    if abs(float(upper[-1]) - float(lower[-1])) * float(chord) <= 1e-9:   # a listed base: p[0] is its middle
+    if abs(float(upper[-1]) - float(lower[-1])) * float(chord) <= DEFAULT_TOLERANCES.coincident:   # a listed base: p[0] is its middle
         half = len(p) // 2
-        above, below = _base_pieces(p[:half]), _base_pieces(np.vstack([p[:1], p[:half - 1:-1]]))
+        above, below = _base_pieces(p[:half]), _base_pieces(p[:half:-1])
         if not (above or below):
             return None
-        p = np.vstack([p, p[:1]])
         p = p[above:len(p) - below]
     return p[0], p[-1], p
 

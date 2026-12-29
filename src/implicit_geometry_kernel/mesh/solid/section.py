@@ -2666,8 +2666,10 @@ class _Mesher:
             sd = stack_depth(a_q)
             if gap(a_q)[0] < 4.0 * sd:
                 thin[q] = leaving(a_q) < sd * (1 - _SOLVE)
+        # a short, wide wedge shows in no sample: the corners the section is thin beside are asked too
+        beside_corners = [(a + side * 4.0 * loop.tol) % L for a in loop.corners() for side in (-1, 1)]
         if self.columns is None and self._layered(
-                [*samples[thin], *((a + side * 4.0 * loop.tol) % L for a in loop.corners() for side in (-1, 1))]):
+                [*samples[thin], *(a for a in beside_corners if gap(a)[0] < 4.0 * stack_depth(a))]):
             self.by_layer = True
             known.clear()
             for q in np.flatnonzero(thin).tolist():
@@ -2802,11 +2804,18 @@ class _Mesher:
         # behind the fork of the medial axis the columns are the base's own (its two corners')
         kept = [q for q, a in enumerate(s_st) if q == 0 or before_base(a)]
         s_st, partner = [s_st[q] for q in kept], [partner[q] for q in kept]
+        alone: list[float] = []
+        if self.by_layer and min((tip - a_s) % L, (a_p - tip) % L) <= self.merge:
+            # one wall is whole up to the corner: the other's columns there face none
+            between_them = [*self._layer_ends(a_s, tip), *self._layer_ends(tip, a_p)]
+            alone = [a for a in (a_s, *between_them, a_p) if min((a - tip) % L, (tip - a) % L) > self.merge]
+            s_st, partner = [], []
         self._wedge_start = (self.column_point(a_s, 0.0), self.column_point(a_p, 0.0))
         entries: list[list[Any]] = []     # [a, side, scale, tip, partner entry or None, follower]
         for a_old in [*stations, *self._open_columns]:
             if not ((a_old - a_s) % L <= (a_p - a_s) % L + _SUM_ROUNDOFF):
                 entries.append([float(a_old), 0, self._open_scale(float(a_old)), False, None, False])
+        entries += [[a, 0, scale_of(a), False, None, False] for a in alone]
         for a, ap in zip(s_st, partner):
             es: list[Any] = [a, 0, scale_of(a), False, None, False]
             ep: list[Any] = [ap, 0, scale_of(ap), False, es, True]
@@ -2862,7 +2871,7 @@ class _Mesher:
         index = {id(e): i for i, e in enumerate(entries)}
         self.tail = {index[id(e)]: (out, mid) for e, out, mid in tail}
         self._base_columns = {index[id(e)] for e, _out, _mid in tail if _mid is base.centre} if base is not None else set()
-        self._apart = {i for i, (_out, mid) in self.tail.items() if not any(
+        self._apart = {i for i, (_out, mid) in self.tail.items() if self.by_layer and not any(
             q != i and np.linalg.norm(mid - other) <= self.merge for q, (_o, other) in self.tail.items())}
         self._base_middle = index[id(last)] if id(last) in index and index[id(last)] in self.tail and last[1] == 0 else None
         self._stops = [(stops[id(e)],) * 2 if id(e) in stops else (0.0, 0.0) if e[3] else (np.inf, np.inf)
@@ -2870,7 +2879,7 @@ class _Mesher:
         #: the wedge's columns that meet one across on the medial axis, with their feet, directions and depths there
         self._facing = {}
         for i, e in enumerate(entries):
-            if e[4] is not None and i not in self.tail:
+            if self.by_layer and e[4] is not None and i not in self.tail:
                 m, o, ray = medial(e[0], e[1])
                 self._facing[i] = (o, -ray, m)
         pair = {}
@@ -2883,9 +2892,14 @@ class _Mesher:
                 [e[3] for e in entries], pair)
 
     def _layered(self, places: Sequence[float]) -> bool:
-        """Whether the walls at ``places`` have more than one layer, or not one thickness: pressed rows of one layer are it."""
-        walls = [[lay.thickness for lay in self.present(self.loop.run_index(a), a) if lay.thickness > 0.0] for a in places]
-        return any(len(w) > 1 for w in walls) or bool(walls) and max(map(sum, walls)) - min(map(sum, walls)) > self.merge
+        """Whether the walls at ``places`` have more than one layer, or the two sides not one thickness.
+
+        One layer pressed to fit is the same material in the same place, so its mesh is left as it is.
+        """
+        walls = [(self.loop.runs[k].kind, [lay.thickness for lay in self.present(k, a) if lay.thickness > 0.0])
+                 for a in places for k in (self.loop.run_index(a),)]
+        sides = [sum(w) for kind, w in walls if kind != "trailing_edge_closure"]
+        return any(len(w) > 1 for _, w in walls) or bool(sides) and max(sides) - min(sides) > self.merge
 
     def _wedge_ends(self, a_s: float, tip: float, a_p: float, step: float, across: Any) -> tuple[float, float]:
         """The wedge's start on each side (the two sides have one stack thickness: as found)."""
@@ -3095,7 +3109,9 @@ class _Mesher:
         def thin(a: float) -> bool:
             return bool(leaving(a) < stack_depth(a) * (1 - _COINCIDENT))
 
-        return wedge_on_base(self.loop, base, tip, reach, self.merge, stack_depth, thin, edge, self.by_layer)
+        # with one stack on both sides, a corner where one side is whole is the mitre of two whole walls
+        uneven = self.by_layer and abs(stack_depth(tip, -1) - stack_depth(tip, +1)) > self.merge
+        return wedge_on_base(self.loop, base, tip, reach, self.merge, stack_depth, thin, edge, either=uneven)
 
     def _wedge_from_outline(self, stack_depth: Any, leaving: Any, edge: Any
                             ) -> tuple[BaseFace, tuple[float, float, float]] | None:

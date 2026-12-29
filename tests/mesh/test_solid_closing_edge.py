@@ -143,7 +143,7 @@ def test_each_layer_ends_where_the_walls_meet_bg285(half_angle, suction, pressur
         for q in range(1, len(own)):
             assert got[host, "L0"] - got[host, f"L{q}"] == pytest.approx(lost[q] - lost[0], rel=2e-5)
         for q in range(len(own)):
-            assert told[host, f"L{q}"] == pytest.approx(lost[q], rel=2e-5)
+            assert told[host, f"L{q}"] == pytest.approx(lost[q], rel=2e-5, abs=1e-9)     # columns closer than the merge distance are one
 
 
 @pytest.mark.parametrize("half_angle, base, suction, pressure, ends", [

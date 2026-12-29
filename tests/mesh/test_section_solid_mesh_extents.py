@@ -23,6 +23,7 @@ from implicit_geometry_kernel.mesh.solid.layer_areas import GivenAreas
 from implicit_geometry_kernel.mesh.solid.layer_cover import holes
 from implicit_geometry_kernel.mesh.solid.overlaps import check_overlaps, overlap_area
 from implicit_geometry_kernel.mesh.solid.section import _Loop
+from implicit_geometry_kernel.provenance import capture_events
 from implicit_geometry_kernel.structure import GridThickness, LayerExtent, TableLaw
 from tests.test_shell_topology import _09_geo
 
@@ -572,6 +573,9 @@ def test_the_overlap_of_two_squares_is_its_closed_form_bg293(lap):
             check_overlaps(mesh)
     else:
         check_overlaps(mesh)
+    with capture_events() as log:
+        check_overlaps(mesh, 1.1 * lap**0.5)            # an overlap within the merging length is reported, not refused
+    assert [e.data["area_m2"] for e in log] == ([area] if lap else [])
 
 
 def test_layers_thicker_than_the_sections_whole_wall_do_not_move_a_caps_end_bg296():

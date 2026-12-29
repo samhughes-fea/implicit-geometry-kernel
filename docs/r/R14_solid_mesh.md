@@ -81,6 +81,17 @@ leaning web's face, is not a part of its own: it joins the part it touches, and 
 face line runs on to the cap's top. Where that line would stand within the snap length of a
 run's end it stands on the run's end, which is a `clamp` event (BG-199).
 
+A side of a leaning web can meet the cap's end face between its two corners. With the
+side's offset across the web $x$, and $x_o$, $x_i$ those of the outer and the inner corner,
+the foot is at the share $(x - x_o)/(x_i - x_o)$ of the way down the face. The face's column
+has a node there, and the web's end runs over the cap's inner corner and down the face to
+it, with a node at each of the cap's row lines it passes. Where the face overhangs, the
+cap's inner face goes on past the last column square to the skin. A side that ends there
+has its foot on that face's edge, and the cap's innermost element is parted at it by a
+triangle. The side stood on the outer corner before, so the web was up to 3 % too large
+(BG-303). The sections of a layered solid still put it there: a foot that is on the face at
+one station only has no partner at the next.
+
 A cavity is the ring of free edges round it. Two cavities can touch at one node, where a
 web's corner meets a cap's; the ring is walked by taking the sharpest turn to the same side at
 each node, so the two are two rings. A ring is named the core that holds most of the area of
@@ -608,6 +619,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
 | Section 3.4, the slivers and the check of the areas | `mesh.solid.chords.chord_area`; `_Mesher._check_regions` |
 | Definition 1, an edge kept straight | `mesh.solid.section._edge_curvatures`; the breaks in `_Loop.breaks`, `_Loop.corners` |
 | Section 3.1, columns beside a cap's end face | gallery sections with caps of 20 and 40 mm on 6 mm skins beside leaning webs (box-spar, four-web and five-web layouts): every Jacobian positive, every region present, each region's area within 2 % of its own (Section 3.4); a stub at a run's end does not turn the column | `test_a_thick_cap_beside_a_leaning_web_keeps_every_region_bg199`, `test_a_stub_at_a_run_end_does_not_turn_the_column_there_bg199` |
+| Section 3.1, a web's side on a cap's end face | equations: a 20 mm web that leans by 0.78 of its thickness, with the cap's end at five places under its side, at 1 and 2 rows a layer: the web and both caps have the section's area to 2 mm² | `tests/mesh/test_solid_face_feet.py` |
 | Section 3.4, the slivers | equations: a quarter ring of 2 and 5 elements, linear and quadratic, whose area error the slivers give to 1e-6 of itself, and the segment of one arc in closed form; a band that ends short and an edge across a corner give none; numerics: 60 mm linear elements pass the check and a cap 0.4 % short does not | `tests/mesh/test_solid_chords.py` |
 | Section 3.1, cavities | two cells that touch at one node give two rings | `test_two_cells_that_touch_at_a_node_have_a_ring_each_bg197` |
 | Section 3.2, a bend tighter than the wall | numerics: a base rounded at 0.5, 0.8 and 1 times the skin's gauge, with elements from five gauges to a third of one: every Jacobian positive and every region's area held; equations: the inner corner of two straight walls joined by an arc is the plain corner's to round-off | `tests/mesh/test_solid_blunt_base.py::test_a_base_rounded_tighter_than_the_skin_meshes_at_any_element_size_bg249`, `test_the_inner_faces_of_a_tight_bend_meet_where_two_straight_walls_do_bg249` |
@@ -731,7 +743,7 @@ with the end, $dt/dz = dt_{0,j}/dz$, and `span_rates` includes it.
     round-off, bounded by the coordinates' spacing times the length of all element sides times
     $1 + \log_2$ of the number of elements. To that comes the square of the merge distance (0.001 of the element size):
     points closer than that are one to the mesher, and two columns of a closing trailing edge can
-    cross within it. More is refused. A hole and an overlap can cancel in every layer's area, and
+    cross within it. An overlap let through this way is a `clamp` event with its area. More is refused. A hole and an overlap can cancel in every layer's area, and
     each element can still be the right way round (BG-293), so no other check sees them.
 14. **Layers that lost their place.** With layers (Section 3.7), `section_solid_mesh` compares each
     layer's meshed area on each run with the area it was given, which (R14.14) gives from the

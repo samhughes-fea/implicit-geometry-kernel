@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from implicit_geometry_kernel.geos import Polygon, dumps, lib, loads
+from implicit_geometry_kernel.provenance import emit_event
 
 __all__ = ["check_overlaps", "overlap_area"]
 
@@ -75,6 +76,9 @@ def check_overlaps(mesh: Any, merge: float = 0.0) -> None:
     """
     area, round_off = overlap_area(mesh)
     if area <= round_off + merge * merge:
+        if area > round_off:
+            emit_event("clamp", "mesh.solid.overlaps", "elements cross within the mesher's merging length",
+                       area_m2=area, margin_m2=float(round_off + merge * merge - area))
         return
     i, j, c = _worst_pair(_outlines(mesh))
     raise ValueError(

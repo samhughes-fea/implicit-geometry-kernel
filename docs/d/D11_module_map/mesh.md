@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-73 modules, 25,378 lines, 309 public names. ↑ [Module map](../D11_module_map.md)
+74 modules, 25,559 lines, 315 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -627,6 +627,19 @@ The area between a region's outline and the element edges laid on it (R14 Sectio
 | `mean_thickness` | function | Twice the area of a thin region over its perimeter [m]. |
 | `chord_area` | function | One region's area in its elements less the area under its outline, from the slivers [m²]. |
 
+## `implicit_geometry_kernel.mesh.solid.face_feet`
+
+A web row line's foot on a spar cap's end face (R14 Section 3.5, BG-303). Module, 101 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/face_feet.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `FaceFoot` | class | The arc coordinate of an end face's column, with how far down the face the foot is. |
+| `share_of` | function | How far down its end face a foot is, or none for a foot that is on no face. |
+| `foot_point` | function | The point `share` stands for on `face`; `into` is the wall's unit tangent towards the cap. |
+| `foot_on_face` | function | The foot of the web line at `offset` along `m` on `face`, or none where it does not end there. |
+| `corner_lines` | function | `(offset, foot)` of the row lines a web needs where some of its `feet` are on an end face. |
+| `split_inner` | function | A strip's innermost element parted at the feet on its inner edge. |
+
 ## `implicit_geometry_kernel.mesh.solid.layer_areas`
 
 Refuse a layered section solid whose layers do not have the areas they were given (R14 Section 4, BG-302). Module, 127 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_areas.py).
@@ -671,7 +684,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.overlaps`
 
-Refuse a section solid mesh whose elements cover the same material twice (R14 Section 4, BG-293). Module, 83 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/overlaps.py).
+Refuse a section solid mesh whose elements cover the same material twice (R14 Section 4, BG-293). Module, 87 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/overlaps.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -680,7 +693,7 @@ Refuse a section solid mesh whose elements cover the same material twice (R14 Se
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,723 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,799 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|

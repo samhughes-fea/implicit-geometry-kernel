@@ -53,6 +53,7 @@ from implicit_geometry_kernel.mesh.solid.blunt import BaseFace, base_edges, base
 from implicit_geometry_kernel.mesh.solid.chords import chord_area, mean_thickness
 
 from implicit_geometry_kernel.geos import orientations, point_in_ring
+from implicit_geometry_kernel.mesh.solid.face_feet import FaceFoot, corner_lines, foot_on_face, foot_point, share_of, split_inner
 from implicit_geometry_kernel.mesh.solid.overlaps import check_overlaps
 from implicit_geometry_kernel.provenance import emit_event
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
@@ -2067,6 +2068,13 @@ class _Mesher:
                 # sides, closed on the one, are counted once
                 ds = [max(ds, key=lambda d: float(d[-1]))]
             named.append(_row_lines([np.round(d, 15) for d in ds]))
+        for a in (a for w in webs for f in w["feet"] for a in f):
+            i = int(np.argmin(np.abs((np.asarray(stations) - a + 0.5 * L) % L - 0.5 * L)))
+            at_face, share = self.face_at(stations[i]), share_of(a)
+            if share is not None and share <= 1.0 and at_face is not None:
+                d = round(at_face.depth + share * (float(col_depths[i].max()) - at_face.depth), 15)
+                if float(np.min(np.abs(col_depths[i] - d))) > _ROUNDOFF:
+                    col_depths[i], named[i] = np.union1d(col_depths[i], d), np.sort(np.append(named[i], d))
         self._col_depths = col_depths
         #: each column's row lines for the nodes' names: a row line that has closed onto
         #: the one outside it (a sub-layer of no thickness here) keeps its place in the
@@ -2126,6 +2134,7 @@ class _Mesher:
                 return loop_mid(a, d)() if 1.0 / 3.0 <= along <= 2.0 / 3.0 else None
             return make
 
+        past = [a for w in webs for f in w["feet"] for a in f if (share_of(a) or 0.0) > 1.0]
         for i in range(M):
             k, am, lay, flat = seg_layers[i]
             j = (i + 1) % M
@@ -2158,6 +2167,13 @@ class _Mesher:
                     layer = dataclasses.replace(
                         layer, position=list(bond.layers).index(layer.key) if layer.key in bond.layers else -1,
                         partial=None)
+                if past and l1 >= dl[-1] - _ROUNDOFF and r1 >= dr[-1] - _ROUNDOFF:
+                    parts = split_inner(c, self._past_corner(past, i, 0), self._past_corner(past, j, 1))
+                    if len(parts) > 1:
+                        for ring in parts:
+                            self.add(ring, [mids[0] if ring[:2] == c[:2] else None, None, None, None][:len(ring)],
+                                     region, rkind, layer, T[0], nrm, row % self.rows)
+                        continue
                 self.add(c, mids, region, rkind, layer, T[0], nrm, row % self.rows)
         self._mesh_webs(webs, loop_node, col_depths)
         self._after_walls()
@@ -2952,6 +2968,8 @@ class _Mesher:
                         if np.min(np.abs(lines - x)) > self.merge and all(abs(x - y) > self.merge
                                                                          for y, _ in per_end[k]):
                             per_end[k].append((x, float(a)))
+                per_end[k] += [c for c in corner_lines(f, self._end_shares(), w0, m, L, self.merge)
+                               if np.min(np.abs(lines - c[0])) > self.merge] if self.columns is None else []
             extra = self._pair_extra_lines(lines, per_end)
             # a junction's line within the merge distance of one of the web's own is that line
             # here (BG-229): the two are meshed once, as two lines either side of a sub-layer
@@ -2961,7 +2979,8 @@ class _Mesher:
             for i_x, (x, a0, a1) in enumerate(extra):
                 j_own = int(np.argmin(np.abs(lines - x)))
                 if abs(float(lines[j_own]) - x) <= self.merge or any(
-                        a_end is not None and abs((feet[k][j_own] - a_end + 0.5 * L) % L - 0.5 * L) <= self.merge
+                        a_end is not None and share_of(a_end) == share_of(feet[k][j_own])
+                        and abs((feet[k][j_own] - a_end + 0.5 * L) % L - 0.5 * L) <= self.merge
                         for k, a_end in enumerate((a0, a1))):
                     extra[i_x] = (float(lines[j_own]), a0, a1)
                     taken[j_own] = (a0, a1)
@@ -3080,8 +3099,13 @@ class _Mesher:
         span = 4.0 * (float(self.loop.gauge.max()) + float(np.ptp(lines))) + 2.0 * self.h
         near = [(f.a - a_end + 0.5 * L) % L - 0.5 * L for f in self._ends()]
         at_faces = np.array([a_end + d for d in near if abs(d) < span], float)
-        out = []
+        out: list[float] = []
         for nk in lines:
+            on_face = self._foot_on_end(a_end, span, float(nk), w0, m)
+            if on_face is not None:
+                out.append(on_face)
+                continue
+
             def g(a: float, side: int) -> float:
                 return float((self._inner_face(a % L, side) - w0) @ m) - nk
             # the wall's depth jumps at a cap's end face, so the faces are ends of the search's steps:
@@ -3121,6 +3145,52 @@ class _Mesher:
                 if lo - self.merge <= 0.0 <= hi + self.merge and self._on_face(f, nk, w0, m):
                     a = f.a
             out.append(a)
+        return out
+
+    def _foot_on_end(self, a_end: float, span: float, nk: float, w0: np.ndarray, m: np.ndarray) -> FaceFoot | None:
+        """The foot of a web line that ends between the corners of a cap's end face near ``a_end`` (BG-303).
+
+        Not in a chunk's section, whose columns are the same at every station: a foot that
+        is on the face at one station only has no partner at the next.
+        """
+        L = self.loop.length
+        if self.columns is not None:
+            return None
+        for f, (_, _, end) in zip(self._faces, self._face_ranges, strict=True):
+            if not f.cut and abs((f.a - a_end + 0.5 * L) % L - 0.5 * L) < span:
+                way = -1.0 if end else 1.0
+                overhang = -way * ((f.a_inner - f.a + 0.5 * L) % L - 0.5 * L)
+                foot = foot_on_face(f, way * self.loop.at(f.a)[1][0], overhang, nk, w0, m, self.merge)
+                if foot is not None:
+                    return foot
+        return None
+
+    def _past_corner(self, feet: Sequence[float], i: int, end: int) -> list[int]:
+        """The nodes of the ``feet`` on a cap's inner face beside the corner over column ``i``, nearest first.
+
+        ``end`` is the end of the cap's part that a segment on this side of the column holds.
+        """
+        L = self.loop.length
+        out = []
+        for a in sorted((a for a in feet if abs((a - self.stations[i] + 0.5 * L) % L - 0.5 * L) <= self.merge),
+                        key=lambda a: share_of(a) or 0.0):
+            f, way = next(((f, -1.0 if e else 1.0) for f, (_, _, e) in zip(self._faces, self._face_ranges, strict=True)
+                           if e == end and not f.cut and abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= self.merge), (None, 0.0))
+            if f is not None:
+                p = foot_point(f, share_of(a) or 0.0, way * self.loop.at(f.a)[1][0])
+                out.append(self.node(("past", i, share_of(a)), p, "loop", *self.loop.locate(p, window=(f.a - self.h, f.a + self.h))))
+        return out
+
+    def _end_shares(self) -> list[tuple[_Face, list[float]]]:
+        """Each cap end face with its row lines' places on it, from its outer corner (0) to its inner one (1)."""
+        out = []
+        for f, (_, _, end) in zip(self._faces, self._face_ranges, strict=True):
+            if not f.cut:
+                a = (f.a + (-4.0 if end else 4.0) * self.loop.tol) % self.loop.length
+                k = self.loop.run_index(a)
+                d = self.depths(k, f.a, self.present(k, a))
+                rows = d[d > f.depth * (1.0 + _MERGE)]
+                out.append((f, ((rows - f.depth) / (rows[-1] - f.depth)).tolist() if rows.size else []))
         return out
 
     def _off_cap(self, a: float, nk: float, w0: np.ndarray, m: np.ndarray) -> bool:
@@ -3178,6 +3248,12 @@ class _Mesher:
         if away[i] > _MERGE * self.h:
             raise ValueError("internal: a web foot is not a loop station")
         face = self.face_at(st[i])
+        share = share_of(a)
+        if share is not None and share > 1.0:
+            return self.node_key["past", i, share]
+        if share is not None and face is not None:
+            d = face.depth + share * (float(col_depths[i].max()) - face.depth)
+            return int(loop_node(i, float(col_depths[i][np.argmin(np.abs(col_depths[i] - d))])))
         lay = self.present(self.loop.run_index(st[i]), st[i])
         cands = col_depths[i]
         if face is not None:

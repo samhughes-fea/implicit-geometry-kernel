@@ -247,6 +247,7 @@ entries are from a retired repo-root log.
 | [BG-269](#bg-269) | The tail of a sharp pinched trailing edge goes to one skin's region | Fixed (#PRNUM2) |
 | [BG-249](#bg-249) | The section solid mesh folds wall elements at a rounded trailing-edge corner tighter than the wall is thick | Open: such a mesh is refused since #PRNUM2 (#659) |
 | [BG-272](#bg-272) | A spar cap cut by a leaning web is parted in the wrong place in the section's regions | Fixed (#PRNUM3) |
+| [BG-276](#bg-276) | A web cuts a spar cap's layers in the section solid mesh, with no error | Fixed (#PRNUM3) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5928,3 +5929,38 @@ outlines of a cap's partitions beside a leaning web that cuts the cap, and what 
 section's total area and the solid mesh are right.
 
 **Status.** Fixed (#PRNUM3, closes #677).
+
+## BG-276
+
+**Symptom.** `section_solid_mesh(extents=)` built the layers of a spar cap short by the whole width of
+every web that stands inside the cap's width, with no error. On a NACA 2418 of 1 m chord with 8 mm caps
+from 0.18 to 0.48 of the chord and two webs 18 mm thick, each cap had 2117 mm2 of the 2418 mm2 its
+thickness and length give. The strip also gave elements of zero area at some sections, which were
+refused as inside out.
+
+**Root cause.** The section's cap polygon stops at the faces of a web that passes through it. The
+mesher ended a layer given on the cap on the same faces, and the web ran on to the outer skin. A layer
+given as an extent covers its whole window along the wall. Where the wall beside the cap is as deep as
+the cap the layers were not taken for the cap's, and ran on, so the mesh changed from one to the other
+along the span.
+
+**Fix.** `_WallExtents._across_webs` joins the two parts of a cap that face each other across a web.
+The layers run on under the web, and the web stands on the wall's inner face. Without extents the mesh
+is the section's own, as before: there the web still parts the cap.
+
+**Test.** `tests/mesh/test_section_solid_mesh_extents.py::test_a_cap_layer_runs_on_under_a_web_that_passes_through_the_cap_bg276`.
+
+**Why the tests missed it.** Every layered test had webs 2 mm thick, on the caps' ends or a small part
+of the cap's width, and the area check of a mesh with extents asks only that no region is missing.
+
+**The same fault elsewhere.** `layered_solid_mesh` takes one stack per wall from the section itself, and
+there the cap is parted by design.
+
+**Caught now by** the test above: a cap layer's area is its thickness times its length (equations). The
+mesher refuses a mesh where any layer has a hole inside its own window (`mesh/solid/layer_cover.py`,
+`::test_a_hole_in_a_layer_is_found_bg276`, equations).
+
+**Affects.** Meshes with extents since they were added, 0.9.18 and 0.9.19 run. Thin webs lose little: 2 mm
+of a cap 300 mm wide is 0.7 %.
+
+**Status.** Fixed (#PRNUM3, closes #682).

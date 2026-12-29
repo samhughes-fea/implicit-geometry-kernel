@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-68 modules, 24,667 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
+69 modules, 24,755 lines, 296 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -618,6 +618,14 @@ The area between a region's outline and the element edges laid on it (R14 Sectio
 | `mean_thickness` | function | Twice the area of a thin region over its perimeter [m]. |
 | `chord_area` | function | One region's area in its elements less the area under its outline, from the slivers [m²]. |
 
+## `implicit_geometry_kernel.mesh.solid.layer_cover`
+
+Every layer given on a wall is in the section solid mesh without a hole (R14 Section 3.7, BG-276). Module, 45 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layer_cover.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `holes` | function | `(layer, run, start, end)` of each hole wider than `slack`, in metres along the loop. |
+
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
 The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,471 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
@@ -644,7 +652,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,610 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,615 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -667,7 +675,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 662 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 686 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -677,7 +685,7 @@ Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decis
 
 ## `implicit_geometry_kernel.mesh.solid.web_extents`
 
-Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 564 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
+Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 578 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
 
 ## `implicit_geometry_kernel.mesh.tables`
 

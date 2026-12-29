@@ -1679,12 +1679,17 @@ class _Mesher:
                         ends.append(face.a)
                         ends_at.append(face)
                     found.append((label, ends, ends_at))
-        for label, ends, ends_at in self._without_slivers(found):
+        for label, ends, ends_at in self._across_webs(self._without_slivers(found)):
             for e, f in enumerate(ends_at):
                 if f is not None:
                     self._faces.append(f)
                     self._face_ranges.append((label, len(self.partial.get(label, ())), e))
             self.partial.setdefault(label, []).append((ends[0], ends[1]))
+
+    def _across_webs(self, parts: list[tuple[str, list[float], list[_Face | None]]]
+                     ) -> list[tuple[str, list[float], list[_Face | None]]]:
+        """``parts`` as they are: a web that passes through a cap parts it (layers given as extents pass over it)."""
+        return parts
 
     def _without_slivers(self, parts: list[tuple[str, list[float], list[_Face | None]]]
                          ) -> list[tuple[str, list[float], list[_Face | None]]]:

@@ -202,8 +202,9 @@ bond's where a bond runs to it; the section's regions part the two skins there b
 medial axis, taken between the two parts of the outline (decision 0050 rule 2), and not by
 a column through the joint of the two mid-lines, which lies before the base. At a sharp edge the
 regions are parted the same way, the outline past the joint being divided at the tip (BG-269).
-A web that passes through a cap parts the cap's regions itself: the column through its foot is
-square to the wall, and would cross a web that leans (BG-272).
+A cap goes on past a web that stands on it (R5.7), and the column through the web's foot
+parts the cap's regions there, square to the wall. A web that ends a cap can leave a corner of the
+cap on its far side where it leans; that corner is the region's on that side (BG-272).
 
 **A tail past the loop's corner.** The two mid-lines meet where the section is one gauge
 thick, and the outline runs on from there to its tip or its base. That tail has no loop
@@ -536,9 +537,9 @@ gives from each piece's. An extent on one piece stands for its layer there.
 
 **Caps.** On a run that holds a cap, an extent is the cap's where its key is, or where at
 its deepest it lies more than half inside the skin's own depth. The cap's extents end at
-the cap's end faces, wherever their windows end. A web that passes through a cap is no end of
-it: the layers run on under the web, which stands on the wall's inner face (BG-276), where
-without extents it parts the cap and stands on the skin. A mesh where a layer has a hole, an arc
+the cap's end faces, wherever their windows end. A web that stands on a cap is no end of
+it: the layers run on under the web, which stands on the wall's inner face (BG-276), as the
+cap does without extents (R5.7). A mesh where a layer has a hole, an arc
 inside its own window with no element of it between two that have one, is refused. An end
 face starts at the depth of the skin beside it, moved along its own line. An extent's end
 in the arc a slanted end face leans over takes the face's column.

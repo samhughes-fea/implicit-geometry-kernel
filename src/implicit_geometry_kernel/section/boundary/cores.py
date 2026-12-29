@@ -26,6 +26,7 @@ from implicit_geometry_kernel.section.assembly.members import CapBuilder
 from implicit_geometry_kernel.section.boundary.walls import (
     _cap_from_recipes,
     _component_map,
+    _end_webs_on_caps,
     _core_poly_via_recipe,
     _host_cap_recipes,
     _host_recipes,
@@ -36,7 +37,6 @@ from implicit_geometry_kernel.section.boundary.walls import (
     _shared_deeper_by_surface,
     _skin_via_recipe,
     _web_poly_via_recipe,
-    _web_union,
 )
 
 
@@ -70,7 +70,6 @@ def emit_constructive_polygons(
     comps = _component_map(section)
     discrete = dict(host.spar_cap_components_unrotated)
     wall_chord: dict[str, Polygon | MultiPolygon] = {}
-    web_polys: list[Polygon | MultiPolygon] = []
     core_items = [
         (_label_key(label), comp)
         for label, comp in comps.items()
@@ -128,7 +127,6 @@ def emit_constructive_polygons(
                 wp = _web_poly_via_recipe(section, key, comp, cavity=cavity)
                 if _keep_poly(wp):
                     wall_chord[key] = wp
-                    web_polys.append(wp)
             elif is_insert_label(key):
                 ip = _insert_poly_via_recipe(
                     section, key, comp, airfoil_poly=af_poly, inner_cavity=cavity
@@ -139,6 +137,7 @@ def emit_constructive_polygons(
         deeper_by_surface = _shared_deeper_by_surface(
             section, comps, discrete, airfoil_poly=af_poly
         )
+        webs = {k: v for k, v in wall_chord.items() if _is_web_key(k)}
         for surface in ("upper", "lower"):
             key = CapBuilder.canonical_surface_label(surface)
             keys = {_label_key(k) for k in comps}
@@ -153,6 +152,7 @@ def emit_constructive_polygons(
                 airfoil_poly=af_poly,
                 inner_cavity=cavity,
                 deeper_cavity=deeper_by_surface.get(surface),
+                webs=webs,
             )
             if cap is not None and _keep_poly(cap):
                 raw_caps[key] = ensure_polygon(cap, allow_empty=True)
@@ -160,13 +160,8 @@ def emit_constructive_polygons(
     exclusion = None
     open_region: Polygon | MultiPolygon | None = cavity
     with timed_stage("emit_unions", stage_sink):
-        # One web union for both upper/lower cap differences (was 2Ã— unary_union).
-        webs_u = _web_union(web_polys)
-        for key, cap in raw_caps.items():
-            if webs_u is not None:
-                cap = OPS.difference(cap, webs_u)
-            if _keep_poly(cap):
-                wall_chord[key] = ensure_polygon(cap, allow_empty=True)
+        _end_webs_on_caps(section, wall_chord, raw_caps)
+        wall_chord.update(raw_caps)
         exclusion_parts = [
             v for k, v in wall_chord.items() if not is_skin_label(k) and _keep_poly(v)
         ]

@@ -66,6 +66,7 @@ table in the same change.
 | $m$, $\pi$ | Feature id of a point; priority of a member kind | – | (R4.24) |
 | $t_s, h, t_w$ | Skin thickness, spar-cap height, shear-web thickness | m | [R5](R5_section_layout.md) |
 | $\phi_A$, $\phi_I$ | Fields of the outer and inner mould lines, $\phi_I = \phi_A + t_s$ | m | (R5.7) |
+| $E$, $S$ | The webs that end a cap; the caps a web ends on | – | (R5.7), (R5.9) |
 | $x_k$, $f_k$ | Web station from the leading edge; as a fraction of chord | m, – | (R5.4) |
 | $W, X, Y, Z$ | Web count, cap family, web orientation and anchoring of a layout key | – | (R5.1) |
 | $d_m$, $M$ | Depth of the skin mid-surface; the skin mid ring | m, – | [R6](R6_midsurfaces_cells.md), (R6.1), (R6.2) |

@@ -155,6 +155,10 @@ class CapWall:
     # Stored on the recipe so constructive emit does not fall back to y=0.
     camber_xy: tuple[tuple[float, float], ...] | None = None
     emission_maturity: EmissionMaturity = "constructive"
+    #: labels of the webs the cap ends at: it is cut back to their faces (R5.7, decision 0060)
+    cut_by: tuple[str, ...] = ()
+    #: labels of the webs that end on the cap's inner face
+    over: tuple[str, ...] = ()
 
     def _resolved_camber_xy(self, camber_xy=None):
         if camber_xy is not None:

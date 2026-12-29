@@ -199,6 +199,20 @@ raises a `ValueError`. Code that read `doc["outer_shape_bem"]` reads
 example 08's `load_windio` with its twist mirrored (BG-071); build it with
 `BladeGeometry.from_windio` instead.
 
+## 0.9.20 to 0.9.21: a web ends on the spar cap it stands under
+
+Where a web stands inside a spar cap's width, the cap is whole and the web ends on the cap's
+inner face (decision [0060](../../decisions/0060-a-web-ends-on-the-cap-it-stands-under.md),
+[R5](../../r/R5_section_layout.md), Section 3.4). Before, the web ran through to the skin and cut
+the cap in two. There is no setting for the old rule. A box cap between two webs is as it was.
+
+| What you hold | What to do |
+|---|---|
+| Section properties, polygons or fields of a layout of family C, of `3D`, `4D`, `5D` or `5B`, or of any section with a web inside a cap's window | Compute them again: caps gain and webs lose the web's thickness times the cap's height at each crossing. The section's total area does not change |
+| Stiffness, mass or stress from those areas or from `section_solid_mesh` | Compute them again: the cap's laminate now fills the crossing, where the web's did |
+| A shell mesh, a wall graph or a thin-walled section | Nothing: their caps ran on past the web already |
+| A web as wide as its cap | It raises `InfeasibleSectionGeometry`. Widen the cap, make the web thinner, or use a layout without caps |
+
 ## 0.9.18 to 0.9.19: the old names of the thin-wall integrals are gone
 
 | Old | Use instead |

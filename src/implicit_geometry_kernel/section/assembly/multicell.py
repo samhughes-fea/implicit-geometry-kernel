@@ -97,7 +97,7 @@ class MultiCellSection:
             trailing_edge_bond_x_m=trailing_edge_bond_x_m,
             leading_edge_bond_x_m=leading_edge_bond_x_m,
         )
-        contributions = (registry or section_registry()).run(plan)
+        contributions = section_members.end_webs_on_caps((registry or section_registry()).run(plan))
         self._structure = assemble(plan, contributions)
         self._plan = plan
 

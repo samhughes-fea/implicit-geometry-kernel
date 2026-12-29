@@ -243,8 +243,9 @@ entries are from a retired repo-root log.
 | [BG-206](#bg-206) | The Gmsh wrapper stops on a region edge a fraction of a micrometre long | **Open** |
 | [BG-221](#bg-221) | The layered solid mesh refuses three root chunks where a web's foot and a cap's end swap order | **Open** |
 | [BG-223](#bg-223) | The layered solid mesh builds hairline wall strips where a web passes a cap's edge | **Open** (#611) |
-| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Open** (#649) |
+| [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Fixed** (#719) |
 | [BG-233](#bg-233) | The shell mesh gives a narrow gap between a cap's end and a web's foot a column of its own | **Open** (#658) |
+| [BG-235](#bg-235) | A section's regions lose a trailing-edge skin where a second pair of touching polygons has an empty overlay | **Fixed** (#617) |
 | [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
 | [BG-244](#bg-244) | Every per-web pad took the height of the pad with the least room | **Fixed** (#630, #703) |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | **Open** (#640) |
@@ -5765,23 +5766,38 @@ and two guards refuse what is left.
 
 ## BG-231
 
-**Symptom.** Where a spar cap's end falls within round-off of a vertex of the skin's mid-line, the
-section cut keeps both points and has a wall segment a few nanometres to a micrometre long (#649).
-At a web's foot SG-047 (#564) cured it.
+**Symptom.** The section cut of a circular or elliptical blade with a web at mid-chord held two
+wall segments of a few nanometres ($5\times10^{-9}$ m at a chord of 1 m), beside segments of
+$6\times10^{-5}$ m and more. A consumer's thin-walled method lost its axial stiffness to
+round-off on them, with no warning. A spar cap that ends inside a skin panel could leave the same
+segment at its end; no blade is known to show it.
 
-**Effect.** A thin-walled section model that solves the walls' bending can lose its stiffness to
-such a segment without a warning. The kernel's own meshes and areas do not show it.
+**Root cause.** The skin half-ring is cut at each web foot and at each cap's end, and a cut kept
+every vertex of the half-ring more than $10^{-9}$ m from it. The cosine spacing has a sample at half
+chord, so a web there stands on a vertex but for a few nanometres, and both points stayed.
 
-**Affected versions.** 0.9.18, 0.9.19 and `main` after it.
+**Fix.** The symptom as reported, at a web's foot, was cured by SG-047 (#564): a vertex within a
+thousandth of the skin gauge gives way to the foot. That rule is not applied at a cap's end. Now a
+vertex within the solve tolerance times the half-ring's arc length of any cut is the cut
+(`_VERTEX_AT_CUT_FRAC` in `section/midlines/skin_split.py`): the cut's position comes from a
+solve converged to that tolerance, so the two cannot be told apart. The cut does not move, and no
+golden number moves.
 
-**Reproduction.** A cap end placed on an outline vertex; the test comes with the fix.
+**Test.** `tests/section/test_web_foot_skin_vertex.py::test_a_caps_end_beside_a_vertex_takes_its_place_bg231`
+(a cap's end; fails without this change) and
+`tests/test_shell_topology.py::test_a_web_foot_on_an_outline_sample_leaves_no_hairline_segment_bg231`
+(the reported case; passes since #564).
 
-**Root cause.** Only a vertex within 1 nm of the cut gives way to it, while the cut's position
-comes from a solve converged to 1e-6 of the arc's length.
+A mid ring can still hold a segment some thousand times shorter than its neighbours where the
+corner of an offset falls beside a sample (micrometres at a thin blunt trailing edge). Those
+are the offset's own geometry, not a duplicate of a cut, and they stay.
 
-**Fix.** Ready: a vertex within the solve's tolerance of any cut is the cut.
+**Affected versions.** 0.9.18 and 0.9.19 at least. Earlier versions not checked.
 
-**Status.** Open (#649).
+**Why the tests missed it.** No test looked for a wall segment far shorter than its neighbours. The
+two tests above do, at a web's foot and at a cap's end (numerics checks).
+
+**Status.** Fixed (#719, closes #649).
 
 ## BG-233
 
@@ -6110,6 +6126,23 @@ band, clamped once for both sides, and caps with a window for each side are clam
 neither takes its height from another web.
 
 **Status.** Fixed (#630, #703).
+
+## BG-235
+
+**Symptom.** On GEOS 3.14.1 a trailing-edge skin region of some box spars with a pinched trailing
+edge came back with about half its material missing, and `section_solid_mesh` refused the section.
+
+**Root cause.** That of BG-225, on the GEOS version that is right for BG-225's own pair: the
+difference of two valid polygons that touch along an edge comes back empty where it is the whole
+skin piece ($1.58\times10^{-3}$ m$^2$), and their intersection is $3.8\times10^{-5}$ m$^2$ where they
+share none. GEOS 3.12.1 gives this pair right.
+
+**Fix.** The checked overlays of BG-225 (#617) find it and redo it on a precision grid. Nothing more
+was needed; the pair is kept as a test.
+
+**Test.** `tests/geos/test_checked_overlay.py::test_a_second_touching_pair_keeps_the_skin_bg235`.
+
+**Status.** Fixed (#617).
 
 ## BG-274
 

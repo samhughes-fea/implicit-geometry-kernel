@@ -50,3 +50,31 @@ def test_the_cells_keep_their_area():
 def test_a_vertex_outside_the_reach_is_kept():
     # the segment from the foot to the vertex is there, and is the shortest
     assert REACH < _lengths(_section(1e-5).mid_surface()).min() < 1.01e-5
+
+
+@pytest.mark.parametrize("offset", [5e-9, -5e-9, 1e-7])
+def test_a_caps_end_beside_a_vertex_takes_its_place_bg231(offset):
+    """A skin cut at a cap's end inside a panel, no web near: a vertex within the solve
+    tolerance of the cut is the cut, and one further off stays."""
+    from implicit_geometry_kernel.contract import ShellMidlineStrip
+    from implicit_geometry_kernel.contract.shell_midline_strip import StripBond
+    from implicit_geometry_kernel.section.midlines.skin_split_footprints import split_skin_at_cap_footprints
+
+    def split(at):
+        skins = [ShellMidlineStrip(f"skin_{side}", "skin", np.c_[np.linspace(0.0, 1.0, 11), np.full(11, y)], SKIN,
+                                   closed=False, skin_side=side)
+                 for side, y in (("suction_surface", 0.1), ("pressure_surface", -0.1))]
+        foot = np.array([[at, 0.1], [0.75, 0.1]])
+        line = foot - [0.0, 0.006]
+        cap = ShellMidlineStrip("spar_cap_suction_surface", "cap", line, 0.008, closed=False,
+                                surface="suction_surface", bonds=(StripBond(skins[0].label, line, foot),))
+        out = split_skin_at_cap_footprints((*skins, cap))
+        arcs = [np.asarray(s.midline_twisted_pitch_axis_blade_frame) for s in out if s.skin_side == "suction_surface"]
+        return arcs, min(np.linalg.norm(np.diff(a, axis=0), axis=1).min() for a in arcs)
+
+    arcs, shortest = split(0.3 + offset)
+    assert len(arcs) == 3
+    assert shortest > 0.04  # the cap's other end halves a skin segment of 0.1
+    # the cut itself has not moved to the vertex
+    assert min(abs(a[0, 0] - (0.3 + offset)) for a in arcs) < 1e-12
+    assert split(0.3 + 1e-5)[1] == pytest.approx(1e-5, rel=1e-6)

@@ -286,6 +286,7 @@ entries are from a retired repo-root log.
 | [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
+| [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7028,3 +7029,26 @@ there the cap is parted by design.
 **Check.** None yet: such a mesh is returned.
 
 **Status.** Open (#682). The fix is written and is to follow.
+
+## BG-319
+
+**What.** With `trailing_edge="pinch"`, `section_solid_mesh` runs past the two corners of a wide blunt base
+where the two skins share the base, as where it bulges aft. No column of the mesh stands at the corners.
+
+**Numbers.** A section 30 % thick, 1 m chord at the blade's end, with a base of 10 % of the chord that bulges by 2 %: the
+trailing skins are 13 mm2 short of 4262 and 9 of 4121. Smaller elements do not remove it.
+
+**Cause.** The mesher breaks a skin's curve at a base's corner only where the skin ends with the base's whole
+mid-line as one edge. A base in two parts is not found, and the curve rounds the corner off.
+
+**Why the tests missed it.** The bases of the made-up sections are straight, and there one skin has the whole
+base. The region check allows 2 % of a skin.
+
+**The same fault elsewhere.** The shell mesh has a column within 1 mm of each corner. The medial closing gives
+the base a wall of its own.
+
+**Affects.** 0.9.18, 0.9.19 and `main`, run, with one layer or several. 0.9.15 and 0.9.17 refuse the section.
+
+**Check.** None yet: such a mesh is returned.
+
+**Status.** Open (#734). The fix is written and is to follow.

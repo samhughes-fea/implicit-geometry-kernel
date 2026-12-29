@@ -182,7 +182,7 @@ rule, or the reader departs from it, this is what they do.
 | The aerofoil shape between two positions | `rthick` places it, and wins over `spanwise_position`. Without `rthick`, a PCHIP over `spanwise_position`. Points are paired at the same share of the surface length. | One bay at a time, between its two aerofoils, so that the thickness ratio follows `rthick` where the file has it. `rthick` itself is read through a PCHIP. Points are paired at the same chord fraction, a known departure (BG-307, #722): halfway from a circle to an aerofoil of 0.4 thickness ratio, windIO's pairing gives 5.5 % less area. `airfoil_morph="pchip", relative_thickness=None` puts one PCHIP through all the aerofoils over the span, so the thickness may leave `rthick`; it is refused where they are too far apart for it unless `span_sampling="flag"` is given. |
 | Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695). The reader then warns with the largest move, half a base, unless the base is under a thousandth of the arc. Pass `arc_convention="with_base"` for the schema's rule. |
 | Where a width in metres starts on an open trailing edge | No rule | At the corner of its own side, whatever the convention (BG-226). |
-| Which counts where a web's arcs and its plane (`plane_intersection`) differ | The plane defines the arcs. | The arcs. `blade_from_windio` warns where the lean of the arcs' line differs from the plane's and another way of writing the arcs fits it three times better: from the pressure side's trailing edge, or with the twist's sign turned. It compares planes with `rotation` 0 over at least six rows, says nothing where the choice of blend between aerofoils could explain the difference, and leaves the reading alone. |
+| Which counts where a web's arcs and its plane (`plane_intersection`) differ | The plane defines the arcs. | The arcs. `blade_from_windio` warns where the lean of the arcs' line differs from the plane's and another way of writing the arcs fits it three times better: from the pressure side's trailing edge, or with the twist's sign turned. It compares planes with `rotation` 0 over at least six rows, says nothing where the choice of blend between aerofoils could explain the difference, and leaves the reading alone. `anchor_source="planes"` takes the planes instead, as below. |
 | Whether a strip that starts at the trailing edge covers an open base too | Yes where its arc counts the base. Nothing for a width. | It does, on top of its width: the whole base on one side's strip with `trailing_edge="pinch"`, shared by the two with `"medial"`. A `clamp` event gives the area (BG-292, #702); read it by placing the layers inside `capture_events()`. |
 | A layer on a web that covers only part of it | Allowed: the layer's arcs run from 0 to 1 along the web | Refused with a `ValueError` that names the layers and the part each covers (BG-290, #699), by `blade_from_windio` and `layer_extents_from_windio`. |
 | Where a web starts and stops along the span | Its arc tables | There too, but no further than its own layers have thickness (BG-142). |
@@ -191,6 +191,29 @@ rule, or the reader departs from it, this is what they do.
 | A missing value in a table | Not allowed | Refused with a `ValueError` that names the table and the row (BG-306, #721), in every table the reader takes: the reference axis, chord, twist, `section_offset_y`, `rthick`, aerofoil positions and coordinates, and the thickness, arcs, widths and plane offsets in `structure`. |
 | A span position given twice | Meant to be refused, but the schema's rule does not catch it | A step: both values are read, and the shell mesh has a row there (BG-273). |
 | Two rows closer together than the thickness, or the width in metres, that comes or goes between them | No rule | A step, not a taper (BG-273, BG-284). |
+
+### Webs and caps by the file's planes
+
+A file can give a web, or the middle of a spar cap, twice: as arcs and as a plane. The two do not always agree.
+By default the arcs count. To place them by the planes:
+
+```python
+geo = blade_from_windio("blade.yaml", anchor_source="planes")
+extents, skipped = layer_extents_from_windio("blade.yaml", geo)   # follows geo
+```
+
+- **Webs** get both feet where their plane meets the section, so they lie in it over the whole span of its offset
+  table. **Caps** get their middle from the plane and end half their `width` in metres to either side.
+  Panels, cores and layers whose arcs refer to these anchors follow. The derivation is
+  [R3, Section 3.11](../../r/R3_span_laws.md#311-a-windio-files-planes).
+- **A file with no planes** is refused with a `ValueError`: nothing in it could be placed by them.
+- **A web or a cap without a plane**, in a file that has others, stays on its arcs, and a warning names it.
+- **Refused by name:** a plane that misses the section or meets a side twice, a plane that gives a middle and no
+  width, `plane_type2`, and a plane on another curve than the reference axis.
+- `layer_extents_from_windio` takes the choice from the blade it is given. Pass it `anchor_source` only to
+  overrule that, or where the blade was not read from a windIO file.
+- With `concept` the layout is the concept's, not the file's, so the choice has no effect on the blade.
+- Span positions are added where the arcs bend, so reading the blade and placing its layers take longer than by the arcs.
 
 A layer the reader cannot place (no thickness, no arcs, or a web the file does not have) is not an error:
 `layer_extents_from_windio` returns its name in `skipped`. A layer whose edge crosses from one panel of the

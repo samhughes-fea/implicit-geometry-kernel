@@ -490,7 +490,25 @@ def _resolve_convention(arc_convention: str, structure, shape, oml) -> str:
     return _check_convention(arc_convention)
 
 
-def _warn_where_webs_leave_their_planes(structure, shape, oml, arc_convention: str) -> None:
+def _anchor_source(source: str) -> str:
+    from implicit_geometry_kernel.blade.windio_planes import ANCHOR_SOURCES
+
+    if source not in ANCHOR_SOURCES:
+        raise ValueError(f"anchor_source must be one of {', '.join(map(repr, ANCHOR_SOURCES))}; got {source!r}")
+    return source
+
+
+def _placed_anchors(structure, geo, z_of_s, *, anchor_source: str, arc_convention: str):
+    """``structure`` with the arcs its planes give, if they are asked for, and those a width in metres gives."""
+    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
+    from implicit_geometry_kernel.blade.windio_planes import arcs_from_planes
+
+    if anchor_source == "planes":
+        structure = arcs_from_planes(structure, geo, z_of_s, arc_convention=arc_convention)
+    return resolve_arc_widths(structure, geo, z_of_s, arc_convention=arc_convention)
+
+
+def _warn_where_webs_leave_their_planes(structure, shape, oml, arc_convention: str, anchor_source: str) -> None:
     """Say where the file's web tables fit its web planes better in another reading; nothing is read differently."""
     from implicit_geometry_kernel.blade.windio_planes import web_plane_evidence
 
@@ -508,7 +526,8 @@ def _warn_where_webs_leave_their_planes(structure, shape, oml, arc_convention: s
         f"describe the same webs: the lean differs by {found.misfit[1, 'suction']:.2g} degrees rms over {found.rows} rows. "
         f"These tables fit this file's planes better if {' and '.join(how)} ({found.misfit[found.best]:.2g} degrees). "
         "That is inferred from the fit; the file does not say it, and its planes could be wrong instead. The webs are placed by the "
-        "tables, as windIO defines them",
+        + ('planes, as anchor_source="planes" asks' if anchor_source == "planes" else
+           'tables, as windIO defines them; anchor_source="planes" places them by the planes'),
         UserWarning, stacklevel=4,
     )
 
@@ -810,7 +829,8 @@ def _layout_from_side_windows(structure: Mapping[str, Any], side_windows, union)
 
 # ----------------------------------------------------------------------------- blade
 def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
-                      arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
+                      arc_convention: str = "auto", anchor_source: str = "arcs", cap_id=None, skin_id=None,
+                      **kwargs):
     """A ``BladeGeometry`` from a windIO 2.x file (see :meth:`BladeGeometry.from_windio`).
 
     The blade keeps its recipe (the loaded document and these arguments) as
@@ -820,6 +840,11 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
     ``arc_convention`` is how the file's ``nd_arc`` is measured on a blunt trailing
     edge: ``"auto"`` (default) detects it from the file's anchor widths, as
     :func:`windio_import_report` reports; ``"surface"`` or ``"with_base"`` force it.
+
+    ``anchor_source`` is what places the webs and caps of a file that gives both their arcs and their planes
+    (``plane_intersection``): ``"arcs"`` (default) or ``"planes"``. With ``"planes"`` each plane is intersected with
+    the placed blade (R3 Section 3.11), and whatever refers to an anchor with a plane follows it. A web or cap without
+    one keeps its arcs, with a warning that names it. A file with no plane at all is refused.
 
     ``cap_id`` chooses the spar-cap layers, as
     ``windio_arc.cap_side_series_from_windio_structure``
@@ -843,6 +868,8 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
         (BG-275): a thinner file web's layers then fill less than their wall.
     arc_convention : str, optional
         ``"auto"`` (default), ``"surface"`` or ``"with_base"``.
+    anchor_source : str, optional
+        ``"arcs"`` (default) or ``"planes"``, as above.
     cap_id : str or collections.abc.Sequence of str, optional
         Spar-cap layer rule, as above.
     skin_id : str, optional
@@ -860,17 +887,19 @@ def blade_from_windio(source: str | Path | Mapping[str, Any], *, concept=None,
 
     doc = read_windio_document(source)
     with capture_events() as events:
-        geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention, cap_id=cap_id,
-                                 skin_id=skin_id, **kwargs)
+        geo = _blade_from_windio(doc, concept=concept, arc_convention=arc_convention,
+                                 anchor_source=anchor_source, cap_id=cap_id, skin_id=skin_id, **kwargs)
     geo._events = tuple(events)
     geo._door = {"method": "from_windio", "source": doc,
-                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id,
-                            "skin_id": skin_id, **kwargs}}
+                 "kwargs": {"concept": concept, "arc_convention": arc_convention, "cap_id": cap_id, "skin_id": skin_id,
+                            # only where asked for, so the recipe digest of a blade read by its arcs stays what it was
+                            **({} if anchor_source == "arcs" else {"anchor_source": anchor_source}), **kwargs}}
     return geo
 
 
 def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
-                       arc_convention: str = "auto", cap_id=None, skin_id=None, **kwargs):
+                       arc_convention: str = "auto", anchor_source: str = "arcs", cap_id=None, skin_id=None,
+                       **kwargs):
     from implicit_geometry_kernel.blade.loft import BladeGeometry
     from implicit_geometry_kernel.blade.topology import WallRegionGraph
     from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
@@ -882,9 +911,11 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     from implicit_geometry_kernel.blade.windio_arc import (
         cap_layer_sides_from_windio_structure,
         cap_union_table_from_windio_structure,
-        resolve_arc_widths,
     )
     from implicit_geometry_kernel.blade.windio_nd import end_webs_with_their_layers
+    from implicit_geometry_kernel.blade.windio_planes import names_without_plane
+
+    _anchor_source(anchor_source)
 
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
@@ -894,8 +925,9 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
     # and arcs the file gives as a width in metres (BG-139)
     oml = _oml_blade(shape)
     conv = _resolve_convention(arc_convention, structure, shape, oml)
-    _warn_where_webs_leave_their_planes(structure, shape, oml, conv)
-    structure = resolve_arc_widths(structure, oml, shape.z_of_s, arc_convention=conv)
+    _warn_where_webs_leave_their_planes(structure, shape, oml, conv, anchor_source)
+    structure = _placed_anchors(structure, oml, shape.z_of_s, arc_convention=conv,
+                                anchor_source=anchor_source if concept is None else "arcs")
     if "materials" not in structure and doc.get("materials"):
         # cap_id="between_webs" tells a spar cap by its material (BG-208)
         structure = {**structure, "materials": doc["materials"]}
@@ -921,6 +953,9 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
                 "has spar caps, pass cap_id=[cap layer names] (BG-219)",
                 UserWarning, stacklevel=3,
             )
+    if anchor_source == "planes" and (left := names_without_plane(structure, frozenset(cap_sides or ()))):
+        warnings.warn(f"the file gives no plane (plane_intersection) for {', '.join(map(repr, left))}, so "
+                      "their arcs (nd_arc) place them", UserWarning, stacklevel=3)
     common: dict[str, Any] = {**shape.span_tables(), "twist_sense": "nose_down",
                               **windio_gauges(structure, shape.z_of_s, skin_id=skin_id,
                                               cap_sides=cap_sides)}
@@ -955,11 +990,13 @@ def _blade_from_windio(source: Mapping[str, Any], *, concept=None,
 
 
 def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs=None,
-                              arc_convention: str = "auto", outer_first: bool = True):
+                              arc_convention: str = "auto", anchor_source: str | None = None,
+                              outer_first: bool = True):
     """The file's skin, cap and web layers placed on ``geo`` as layer extents, and the layers skipped.
 
     ``source`` is a path or an already-read windIO document; ``geo`` is usually
     ``blade_from_windio(source)``. ``arc_convention`` as :func:`blade_from_windio`.
+    ``anchor_source`` too, and by default the one ``geo`` was read with, so that the layers lie on its webs and caps.
     ``outer_first`` lists each stack from the outer mould line inward. The
     extents are those of ``implicit_geometry_kernel.blade.windio_layers.windio_layer_extents``
     with the document's own ``z_of_s``.
@@ -976,6 +1013,9 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     arc_convention : str, optional
         How the file measures arc length, as in :func:`blade_from_windio`; ``"auto"``
         detects it.
+    anchor_source : str, optional
+        ``"arcs"`` or ``"planes"``; ``None`` takes the one ``geo`` was read with by :func:`blade_from_windio`, and
+        ``"arcs"`` for any other blade.
     outer_first : bool, optional
         List each stack from the outer mould line inward.
 
@@ -984,14 +1024,16 @@ def layer_extents_from_windio(source: str | Path | Mapping[str, Any], geo, *, zs
     tuple
         ``(extents, skipped)``: the layer extents and the names of the layers skipped.
     """
-    from implicit_geometry_kernel.blade.windio_arc import resolve_arc_widths
     from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
 
+    if anchor_source is None:
+        anchor_source = ((getattr(geo, "_door", None) or {}).get("kwargs") or {}).get("anchor_source", "arcs")
+    _anchor_source(anchor_source)
     doc = read_windio_document(source)
     shape = read_windio_outer_shape(doc)
     structure = _structure(doc)
     conv = _resolve_convention(arc_convention, structure, shape, None)
-    structure = resolve_arc_widths(structure, geo, shape.z_of_s, arc_convention=conv)
+    structure = _placed_anchors(structure, geo, shape.z_of_s, anchor_source=anchor_source, arc_convention=conv)
     return windio_layer_extents(structure, geo, shape.z_of_s, zs=zs, outer_first=outer_first, arc_convention=conv)
 
 

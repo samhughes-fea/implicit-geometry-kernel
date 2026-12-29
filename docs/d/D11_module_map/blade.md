@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-62 modules, 22,312 lines, 453 public names. ↑ [Module map](../D11_module_map.md)
+62 modules, 22,538 lines, 455 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -259,7 +259,7 @@ Zone-locked loft of `ShellGraph` runs: held counts and shared partition vertices
 
 ## `implicit_geometry_kernel.blade.loft.loft`
 
-Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 817 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
+Spanwise blade geometry: the implicit section geometry lofted between stations. Module, 819 lines, [source](../../../src/implicit_geometry_kernel/blade/loft/loft.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -832,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 919 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,010 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 1,052 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -873,7 +873,7 @@ Read windIO `structure` anchors into kernel chord fractions. Module, 466 lines, 
 
 ## `implicit_geometry_kernel.blade.windio_planes`
 
-Whether a windIO file's web tables and web planes describe the same webs. Module, 103 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
+A windIO file's planes: the arcs they define, and whether its web tables describe the same webs. Module, 285 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_planes.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -881,3 +881,5 @@ Whether a windIO file's web tables and web planes describe the same webs. Module
 | `WebPlaneEvidence.best` | property | The reading with the smallest misfit. |
 | `WebPlaneEvidence.disagrees` | property | Whether another reading fits the planes better than the tables as read, beyond rows and blend. |
 | `web_plane_evidence` | function | Compare the web tables of `structure` with its web planes on each of `blades`, the blends to allow for. |
+| `arcs_from_planes` | function | `structure` with the arcs of every anchor, web and layer that has a `plane_intersection` taken from it. |
+| `names_without_plane` | function | The webs, and those of `layers` (names), that no plane places: `anchor_source="planes"` leaves them on their arcs. |

@@ -82,6 +82,11 @@ Errors are absolute and in metres unless stated. "Of $c$" is relative to chord;
 | Section 3.8 | `auto`, `pchip` and `linear` choices; refusals | exact | test | `tests/test_pchip_span_laws.py` |
 | (R3.20) | PCHIP morph: stations exact; slope jump at a station under $10^{-3}$ (bay rules over 10 times larger); analytic $\partial_z y$ against central differences; no overshoot of neighbouring stations; two stations equal the linear blend; sparse $t/c$ refused | exact; $5.4\times10^{-5}$; $< 10^{-6}$; 0 | equality; $10^{-3}$; $10^{-6}$; $10^{-12}$ | `tests/test_pchip_airfoil_morph.py` |
 | (R3.18) | A blunt TE gap survives the loft; vectorised morph equals the scalar one | exact | test | `tests/test_loft.py::test_interpolate_preserves_blunt_te_gap`, `tests/test_naca_mean_lines.py` |
+| (R3.23)–(R3.25) | Equations: planes at three angles through a swept tube, turned and not, against the closed form for a circle. The bound is the $1.3\times10^{-5}$ of the outline to which rows are added, plus the sagitta of the tube's 720 sides | $6.8\times10^{-6}$ of the outline | $1.5\times10^{-5}$ | `tests/blade/test_windio_by_planes.py` |
+| Section 3.11 | Equations: a cap on the tube, its middle on the plane and its width the file's. The bound is the one to which rows are added, once for the middle and at both ends for the width | $9.9\times10^{-8}$ (middle); $1.1\times10^{-7}$ (width), of the outline | $10^{-5}$; $2\times10^{-5}$ | the same file |
+| Section 3.11 | Equations: both feet of each web of a made-up blade as read, between the rows too, put back in the root's frame by hand, against the plane | $6.3\times10^{-6}$ of the outline | $1.3\times10^{-5}$ | the same file |
+| Section 3.11 | Equations: the caps' layers of the made-up blade, on the wall's mid-line, are the file's width less half the gauge times the angle the wall turns through | $3.5\times10^{-7}$ of the outline | $2.6\times10^{-5}$ | the same file |
+| Section 3.11 | Numerics: arcs in the file counted from the other trailing edge change nothing; by default the planes change nothing | exact | equality | the same file |
 
 ### 3.4 R4 · Signed distance fields and constructive solid geometry
 

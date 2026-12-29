@@ -905,7 +905,7 @@
  },
  "implicit_geometry_kernel.blade.blade_from_windio": {
   "kind": "function",
-  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', cap_id=None, skin_id=None, **kwargs)",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', *, concept=None, arc_convention: 'str' = 'auto', anchor_source: 'str' = 'arcs', cap_id=None, skin_id=None, **kwargs)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.blade_skeleton": {
@@ -1010,7 +1010,7 @@
  },
  "implicit_geometry_kernel.blade.layer_extents_from_windio": {
   "kind": "function",
-  "signature": "(source: 'str | Path | Mapping[str, Any]', geo, *, zs=None, arc_convention: 'str' = 'auto', outer_first: 'bool' = True)",
+  "signature": "(source: 'str | Path | Mapping[str, Any]', geo, *, zs=None, arc_convention: 'str' = 'auto', anchor_source: 'str | None' = None, outer_first: 'bool' = True)",
   "tier": "stable"
  },
  "implicit_geometry_kernel.blade.medial_radii": {

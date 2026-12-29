@@ -141,6 +141,8 @@ not needed to run the check.
   a little off where the skin is thick and the outline turns.
 - *Left out.* The webs' positions. WISDEM works them out from the web's plane and leaves the twist out,
   where windIO gives that plane in the root's frame, so the two differ and the kernel follows the file.
+  Webs placed by their planes (`anchor_source="planes"`) are checked against closed forms instead ([V1, Section
+  3.3](V1_analytic_checks.md#33-r3--planform-and-span-laws)).
 - *No second reader.* Span positions given twice: WISDEM refuses them, so the test compares the kernel
   with the file. Both readers refuse a missing value.
 

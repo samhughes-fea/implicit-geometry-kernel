@@ -385,6 +385,53 @@ t_{\mathrm{drop}}(z, s) = \Delta t\,\min\big(\rho(z; z_0, z_1),\ \rho(s; s_0, s_
 a partition and the span; each row is a span law (linear or PCHIP, checked by
 (R3.12)), and rows are blended linearly in $t$.
 
+### 3.11 A windIO file's planes
+
+A windIO 2 file may give a web, or the middle of a spar cap, as a plane (`plane_intersection`, `plane_type1`)
+beside the arcs of its ends. With `anchor_source="planes"` the reader works the arcs out from the planes; by
+default it reads the arcs of the file. windIO fixes a plane in the frame of the blade root, whose $x$ points to
+the suction side, $y$ to the trailing edge and $z$ along the span. The blade is first turned about $z$ by the
+plane's angle $\rho$ (`rotation`, positive by the right-hand rule), so a point with section coordinates
+$(x_s, y_s)$ after chord, twist and offset ([R1](R1_frames.md), (R1.12); $x_s$ is windIO's $y$ and $y_s$ its $x$) has
+
+\begin{equation*}
+y' = x_s\cos\rho + y_s\sin\rho .
+\tag{R3.23}
+\end{equation*}
+
+Let $(y'_0, z_0)$ and $(y'_1, z_1)$ be the two points of the reference axis named by `anchors_nd_grid`, with
+$m = (y'_1 - y'_0)/(z_1 - z_0)$. The plane holds the line through them and the $x$ direction. The file moves it
+along its normal, towards the trailing edge, by the offset $d(\sigma)$ given at nondimensional span $\sigma$, so
+it holds the points
+
+\begin{equation*}
+\big(y'_p, z_p\big) = \Big(y'_0 + m\,(z(\sigma) - z_0) + \frac{d(\sigma)}{\sqrt{1 + m^2}},\;
+z(\sigma) - \frac{m\,d(\sigma)}{\sqrt{1 + m^2}}\Big).
+\tag{R3.24}
+\end{equation*}
+
+Where $d$ is a line in $\sigma$ this is a flat plane; otherwise it is a ruled surface whose rulings are along
+$x$. Either way it meets the section at $z$ in the line $y' = y'_p(z)$, and a foot is where the outline
+crosses it. With the outline's vertices $q_i$ at arcs $s_i$ and $h_i = y'(q_i) - y'_p(z)$,
+
+\begin{equation*}
+s = s_i + (s_{i+1} - s_i)\,\frac{h_i}{h_i - h_{i+1}} \quad\text{where } h_i \ge 0 > h_{i+1} \text{ or } h_i < 0 \le h_{i+1} ,
+\tag{R3.25}
+\end{equation*}
+
+which is exact on the polygon. A web takes the crossing before the leading edge as its start and the one after
+it as its end. A cap takes the crossing on its own side as its middle, and ends half its `width` (m) to either
+side along the outline. Without $\rho$ a plane leans by the twist in the section's own frame, so a
+web's feet move apart along the chord as the twist grows.
+
+**Rows.** The arcs are tables along the span, read linearly between their rows. The rows are those of the
+offset and the width, and of chord, twist, pitch axis, reference axis, `rthick` and the aerofoil positions,
+where the arcs may bend. A piece between two rows is then tried at its two thirds and divided into three until the arcs there are
+within $10^{-5}$ of the outline's length of a straight line. An error that is a cubic with zeros at both
+rows is at most $1.3$ times the larger of its values at the thirds, so an arc is within
+$1.3\times10^{-5}$ of the outline's length of its plane (0.3 mm on 20 m). A piece shorter than $10^{-5}$ of the span is a
+step and is left. One trial at the middle is not enough: an error that changes sign there is not seen.
+
 ## 4. Algorithm
 
 `BladeGeometry.interpolate(z)`:
@@ -415,6 +462,7 @@ bay.
 | (R3.14)–(R3.18) | `blade.loft.loft_tables._morph_surfaces`, `_morph_surfaces_many`, `_smoothstep`, `_near_circle` |
 | (R3.19) | `PlyDrop.extra`, `PlyDrop.extra_many` |
 | (R3.20) | `blade.loft.loft_tables.PchipMorph`, `_pchip_columns`, `_hermite_columns`; `LoftCutMixin._pchip_morph` |
+| (R3.23)–(R3.25) | `blade.windio_planes.arcs_from_planes`, reached with `blade_from_windio(..., anchor_source="planes")` |
 | Section 3.10 | `structure.ScaledLaw`, `SumLaw`, `ProductLaw`, `GridThickness` |
 
 ## 6. Limits
@@ -433,6 +481,10 @@ bay.
    otherwise is classified by its thickness ratio alone.
 4. **Member laws hold their end values** outside their knots (item 3, Section 2);
    a law given over part of the span is constant beyond it, not zero.
+5. **Planes of a windIO file** (Section 3.11). A plane has to meet the section once on each side it names; one
+   that misses it or meets a side twice is refused. Only `plane_type1` on the reference axis is known, the
+   bound on the arcs between rows holds where their error is no more than a cubic, and the outline is the
+   blade's polygon, so a foot is as good as the number of aerofoil points.
 
 ## 7. Verification
 

@@ -610,6 +610,8 @@ class BladeGeometry(LoftCutMixin, LoftFieldsMixin, LoftLayoutMixin):
             the base is part of the arc) force it. ``blade.windio_import_report``
             says which was used and why.
         **kwargs
+            ``anchor_source``, ``cap_id`` and ``skin_id`` as
+            :func:`~implicit_geometry_kernel.blade.blade_from_windio` takes them, and
             ``BladeGeometry`` arguments that replace the ones read from the file.
 
         Returns

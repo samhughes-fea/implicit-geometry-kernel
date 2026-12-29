@@ -151,6 +151,7 @@ def test_options_and_topology_are_checked():
             section_solid_mesh(cut, **bad)
     with pytest.raises(ValueError, match="increasing"):
         span_solid_mesh(geo, [Z], 0.05)
-    # a sliver of skin beside the bond is a region part of its own at one of these stations
+    # an edge of a cap passes a web's foot between these stations. Layouts without caps, which had a sliver of
+    # skin of their own beside the bond at one station, join since 0.9.19 (BG-213)
     with pytest.raises(ValueError, match="cannot be joined"):
-        span_solid_mesh(bench.blade("0A-LC-0R", "medial"), [Z, Z + 0.25], 0.05)
+        span_solid_mesh(bench.blade("4C-F-LC-0R", "medial"), [Z, Z + 0.25], 0.05)

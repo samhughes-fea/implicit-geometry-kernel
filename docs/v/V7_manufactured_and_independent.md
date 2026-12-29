@@ -118,11 +118,10 @@ one web on two layouts. The benchmark found three defects in `section_solid_mesh
   `4C-F-LE-0R` and `4D-F-LE-0R`.
 
 `span_solid_mesh` needs the regions to meet in the same way at every station and raises
-where they do not. Of the 40 `LC` layouts with either trailing edge, 65 of the 80 cases
-mesh between 2.0 and 2.25 m. The others are the layouts without spar caps with a medial
-trailing edge, where a 0.5 mm² sliver of skin beside the bond is a part of its own at one
-station only, and `4C-F-LC-0R` and `5C-CN-LC-0R`, where a cap edge passes a web between
-the two.
+where they do not. Of the 40 `LC` layouts with either trailing edge, 77 of the 80 cases
+mesh between 2.0 and 2.25 m with 50 mm elements. `4C-F-LC-0R` does not with either
+trailing edge: a cap edge passes a web between the two. Gmsh does not recover the boundary
+of `2A-F-LC-0R` with a pinched one at that size, and does at 40 mm; the cause is not known yet.
 
 Test: `tests/validation/test_gmsh_solid_meshes.py` (`fuzz` workflow). The table is
 `python scripts/bench_solid_mesh.py --span`.

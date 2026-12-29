@@ -146,13 +146,33 @@ def test_fixed_band_gate_tests_the_band_the_build_clamps() -> None:
 
 
 def test_pad_gate_uses_the_given_half_width() -> None:
-    """SG-041: a wide pad that reaches past the cavity runs out; the default 0.04c pad fits."""
+    """SG-041: a wide pad is thinned to fit its band and runs out; the default 0.04c pad fits."""
     layout = resolve_system_type("1C-F-LC-0R")
-    res = _Resolution(layout, (0.85,))
+    res = _Resolution(layout, (0.9,))
     kw = dict(h_local=None, gap_min=0.002, skin_thickness_floor=0.004, spar_min_gauge=0.005,
               airfoil=_naca("2412"))
     assert apply_spar_cap_runout(res, **kw) is res
-    assert not apply_spar_cap_runout(res, pad_half_width=0.3, **kw).layout.has_spar_caps
+    assert not apply_spar_cap_runout(res, pad_half_width=0.06, **kw).layout.has_spar_caps
+
+
+def test_a_band_past_the_end_of_the_cavity_is_trimmed_not_thinned_bg241() -> None:
+    """R10.11 does not apply where a sample of the band has no room: the pad keeps its height."""
+    from implicit_geometry_kernel.section.assembly.cap_feasibility import cap_feasibility_clamp
+
+    foil = _naca("2412")
+    found = []
+    for n in range(40, 60):
+        x_lo, x_hi, h_u, h_l, info = cap_feasibility_clamp(
+            foil, 0.004, 0.55, 1.15, 0.005, 0.005, y_search=None, phi_inner_ref=None,
+            extent_anchor="band_center", center_x=0.85, n_samples=n)
+        # the heights were scaled to the allowance of the last sample that still found a
+        # cavity, which changed with the sampling
+        assert (h_u, h_l) == (0.005, 0.005) and not info["scaled_heights"]
+        assert not info.get("pad_run_out") and info["clamped_extent"]
+        assert 0.5 * (x_lo + x_hi) == pytest.approx(0.85, abs=1e-12)
+        found.append(x_hi - x_lo)
+    # (R10.9): the extent moves with the sampling by less than the sample spacing
+    assert max(found) - min(found) < 0.6 / 39
 
 
 def test_pitch_fraction_is_gone() -> None:

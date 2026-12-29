@@ -233,7 +233,7 @@ entries are from a retired repo-root log.
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 | [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Fixed (#662) |
-| [BG-241](#bg-241) | A section's cap runs flip between two and four within millimetres of span where a web has dropped out | Open (#629) |
+| [BG-241](#bg-241) | A spar-cap pad whose band reaches past the end of the cavity comes and goes along the span | **Fixed** (#629, #PRNUM) |
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
@@ -246,6 +246,7 @@ entries are from a retired repo-root log.
 | [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Open** (#649) |
 | [BG-233](#bg-233) | The shell mesh gives a narrow gap between a cap's end and a web's foot a column of its own | **Open** (#658) |
 | [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
+| [BG-244](#bg-244) | Every per-web pad took the height of the pad with the least room | **Fixed** (#630, #PRNUM) |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | **Open** (#640) |
 | [BG-249](#bg-249) | The section solid mesh refuses a rounded trailing-edge base at elements finer than the wall | **Open** (#659) |
 | [BG-252](#bg-252) | The section solid mesh builds each spar cap short on a very thick section with a thick skin | **Open** (#660) |
@@ -5465,7 +5466,8 @@ mesh rows, the skin panels beside the caps could lose part of their layers in th
 mesh, or take too much of one: a panel can keep its name there and not its edges. So could a cap that
 splits into pieces or joins again there. Section cuts are right.
 
-**Affected versions.** 0.9.18 and 0.9.19.
+**Affected versions.** 0.9.18 and 0.9.19. Up to 0.9.17 no element's shares were measured: every
+element took the wall of one partition.
 
 **Tests.** `tests/mesh/test_shell_share_levels.py`: caps and every layer on every host against sections
 through the bay (numerics). `tests/blade/test_host_pieces.py`:
@@ -5482,18 +5484,44 @@ changes.
 
 ## BG-241
 
-**Symptom.** On a gallery layout whose webs drop out along the span, the section's shell graph
-changes its list of cap runs back and forth within a few millimetres of span. On `3C-F-LE-0R`,
-cut every millimetre between 9.4 m and 10.0 m, the cap runs change 54 times between two caps and
-four (`spar_cap_suction_surface_0` and `_1`, and the same on the pressure side), with the same two
-webs throughout: the four-cap state lasts about 2 mm and returns about every 13 mm. The caps cover
-0.09 m of the loop in one state and 0.19 m in the other. A shell mesh takes whichever state its
-row meets, so the cap area of the bays there depends on where the rows fall. The issue holds the
-lines that reproduce it.
+**Symptom.** On a gallery blade with a cap pad at each web (`3C-F-LE-0R`, 12 m), the section's
+cap runs changed between two caps and four within millimetres of span between 9.6 m and
+9.85 m: the pad at the aft web came back for a millimetre or two at a time, a few micrometres
+thick. A shell mesh took whichever state its row met (#629).
 
-**Root cause.** Not found.
+**Root cause.** In `section/assembly/cap_feasibility.py`. Where less than half a pad's band has
+room for the caps, the heights are scaled to fit the whole band, (R10.11), which holds only when
+every sample of the band has room. The code took the smallest allowance over the samples that
+found a cavity and left out those that found none. Once the band reaches past the end of the
+cavity, the smallest allowance left is that of the last sample inside it, near zero and above or
+below it as the samples move along the blade: above, the pad was scaled to it; below, the pad ran
+out. With the fault of BG-244 the same sample set the height of every cap of the section, so on
+the catalogue's gallery blades the caps' material changed by up to two hundredfold between cuts
+0.1 m apart.
 
-**Status.** Open (#629).
+**Fix.** A sample with no cavity has no room, as R10 Section 3.8 states: (R10.11) is not applied,
+the pad keeps its heights on the part of the band with room (R10.9), and it runs out where its
+centre has none (R10.12). One test of the run-out gate rested on the old scaling (a pad 0.3 chord
+wide at 0.85 chord was expected to run out) and is restated with a pad that is thinned inside the
+cavity. No golden number moves. Tests:
+`tests/section/test_spar_cap_runout.py::test_a_band_past_the_end_of_the_cavity_is_trimmed_not_thinned_bg241`,
+`tests/blade/test_per_web_pads_along_span.py::test_a_pad_that_has_run_out_stays_out_along_the_span_bg241`.
+
+A pad whose band lies wholly inside the cavity is still thinned towards nothing as its end nears
+the place where the allowance is zero, and returns at its full height, trimmed, once the band
+passes it, if its centre has room. That step is the rule's own, (R10.11) against (R10.9), and it
+stays.
+
+**Affected versions.** 0.9.0 and 0.9.19 both have the faulty lines, so probably all between. Earlier
+versions not checked.
+
+**Why the tests missed it.** The golden sections hold one station of each layout, with the webs at
+fractions of the local chord, where no pad's band passes the end of the cavity. No test followed a
+pad along the span. The second test above does, at closely spaced cuts (a numerics check). The
+other scaling in the same file, to the central half of a band, counts a sample with no cavity as
+no room and does not have the fault.
+
+**Status.** Fixed (#629, #PRNUM).
 
 ## BG-242
 
@@ -6001,6 +6029,16 @@ covers.
 
 **Fix.** None yet.
 
+**Why the tests missed it.** Every windIO fixture in the tests gives the skin as layers that each
+cover the whole loop. No fixture has a sector layup.
+
+**Similar code.** `_cap_tables` adds the cap layers of one side the same way, so caps given as
+chordwise pieces of one side would be summed too. `_web_gauge` adds per web, which is right for
+stacked web layers. Neither is checked against a sector layup.
+
+**Check that catches it.** None yet. The fix should add the reproduction in the issue as a test
+(code to code).
+
 **Status.** Open (#657).
 
 ## BG-257
@@ -6042,6 +6080,36 @@ mesh is not affected.
 **Fix.** None yet: both pass, or the invariants are stated not to hold for the benchmark mesh.
 
 **Status.** Open (#523).
+
+## BG-244
+
+**Symptom.** On a blade with a cap pad at each web, the caps at every web thinned together where
+one web's pad was running out. On `3C-F-LE-0R` the cap walls of the cut were 4.8 mm at 9.2 m,
+1.0 mm at 9.5 m and 4.8 mm again at 9.6 m, at the forward web as at the aft one. Section
+properties and solid regions lost most of their cap material over that part of the span (#630).
+
+**Root cause.** `fill_per_web_pads` made the heights common, the smallest over the pads that had
+not run out, and clamped every pad again with it, as R10 Section 3.8 stated. A pad's height was
+then set by the room at another web. Found while tracing BG-241.
+
+**Fix.** Each pad keeps the heights that fit at its own web; R10 Section 3.8 says so now. On the
+gallery blades of the thirty layouts with a pad at each web, the sixteen with two or more webs
+anchored from the leading edge or the pitch axis change, at 3 to 17 of 120 cuts each, and only
+upwards; the largest step of the caps' material between cuts 0.1 m apart falls from 20 992 % to
+38 %. Layouts with one web or with webs at fractions of the local chord, the golden sections, and
+blades whose caps come from a file's windows are unchanged. Tests:
+`tests/blade/test_per_web_pads_along_span.py`.
+
+**Affected versions.** 0.9.0 and 0.9.19 both have the faulty lines, so probably all between. Earlier
+versions not checked.
+
+**Why the tests missed it.** The common height was the documented rule, and the golden sections
+have webs at fractions of the local chord, where no pad runs out before the others. The tests above
+compare each pad with the room at its own web (a numerics check). A cap between two webs is one
+band, clamped once for both sides, and caps with a window for each side are clamped apart, so
+neither takes its height from another web.
+
+**Status.** Fixed (#630, #PRNUM).
 
 ## BG-274
 

@@ -233,7 +233,7 @@ entries are from a retired repo-root log.
 | [BG-225](#bg-225) | A section's regions lose a wall on GEOS 3.12.1, where an overlay of two touching polygons comes back empty | **Fixed** (#610, #617) |
 | [BG-230](#bg-230) | `shell_mesh` fails on a blade from sampled sections, whose loft returned a plain tuple without the side curves | **Fixed** (#617) |
 | [BG-240](#bg-240) | Shell elements keep the root row's partition in a bay where the layout changes, so a cap's area is wrong there | Fixed (#662) |
-| [BG-241](#bg-241) | A spar-cap pad whose band reaches past the end of the cavity comes and goes along the span | **Fixed** (#629, #PRNUM) |
+| [BG-241](#bg-241) | A spar-cap pad whose band reaches past the end of the cavity comes and goes along the span | **Fixed** (#629, #703) |
 | [BG-242](#bg-242) | Where a ply end shares a mesh row, the wall thickness does not follow the plies' covered share | Fixed (#637) |
 | [BG-243](#bg-243) | A layer whose span window ends a few millimetres from a mesh row is flagged as straddling a whole ring of elements | Fixed (#637) |
 | [BG-245](#bg-245) | Elements outboard of a ply end take the thicker wall when the end rounds down in the ninth decimal | Fixed (#637) |
@@ -246,7 +246,7 @@ entries are from a retired repo-root log.
 | [BG-231](#bg-231) | A cut of the skin beside one of its vertices leaves a wall segment of a few nanometres in the section cut | **Open** (#649) |
 | [BG-233](#bg-233) | The shell mesh gives a narrow gap between a cap's end and a web's foot a column of its own | **Open** (#658) |
 | [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
-| [BG-244](#bg-244) | Every per-web pad took the height of the pad with the least room | **Fixed** (#630, #PRNUM) |
+| [BG-244](#bg-244) | Every per-web pad took the height of the pad with the least room | **Fixed** (#630, #703) |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | **Open** (#640) |
 | [BG-249](#bg-249) | The section solid mesh refuses a rounded trailing-edge base at elements finer than the wall | **Open** (#659) |
 | [BG-252](#bg-252) | The section solid mesh builds each spar cap short on a very thick section with a thick skin | **Open** (#660) |
@@ -5521,7 +5521,7 @@ pad along the span. The second test above does, at closely spaced cuts (a numeri
 other scaling in the same file, to the central half of a band, counts a sample with no cavity as
 no room and does not have the fault.
 
-**Status.** Fixed (#629, #PRNUM).
+**Status.** Fixed (#629, #703).
 
 ## BG-242
 
@@ -6109,7 +6109,7 @@ compare each pad with the room at its own web (a numerics check). A cap between 
 band, clamped once for both sides, and caps with a window for each side are clamped apart, so
 neither takes its height from another web.
 
-**Status.** Fixed (#630, #PRNUM).
+**Status.** Fixed (#630, #703).
 
 ## BG-274
 

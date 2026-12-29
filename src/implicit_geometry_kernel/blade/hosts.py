@@ -168,7 +168,7 @@ def extents_on(by_host: dict, runs: Sequence[Any], name: str) -> list[tuple[Any,
 
     The extents hosted on ``name`` itself come first (``a = 0``, ``b = 1``),
     then those hosted on the region ``name`` is a piece of, mapped by
-    :func:`piece_map`. A layer given on the piece itself stands for that layer
+    ``piece_map``. A layer given on the piece itself stands for that layer
     there, so the region's extent of the same layer is left out. Both groups
     keep the order ``by_host`` has them in.
     """

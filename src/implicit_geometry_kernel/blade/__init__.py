@@ -66,7 +66,7 @@ from implicit_geometry_kernel.blade.probe import (
 )
 from implicit_geometry_kernel.blade.cut_layers import CutLayerAssignment, LayerShareRate, PointLayers, point_layers
 from implicit_geometry_kernel.blade.solid_regions import SolidRegion, solid_regions
-from implicit_geometry_kernel.blade.hosts import host_width, resolve_insets
+from implicit_geometry_kernel.blade.hosts import extents_on, host_width, resolve_insets
 from implicit_geometry_kernel.blade.skeleton import (
     SectionSkeleton,
     SkeletonCurve,
@@ -202,6 +202,7 @@ __all__ = [
     "probe",
     "SolidRegion",
     "solid_regions",
+    "extents_on",
     "host_width",
     "resolve_insets",
     "FOOT_BAND_KINDS",

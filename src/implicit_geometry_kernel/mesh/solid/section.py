@@ -343,10 +343,16 @@ class SectionSolidMesh:
             return self.node_t
         from implicit_geometry_kernel.blade import resolve_insets
 
-        here, there = (resolve_insets(self.extents, blade_field.geo, (float(q),)) for q in (self.z, z))
+        from implicit_geometry_kernel.mesh.solid.wall_extents import on_partitions, window_on
+
         out = np.array(self.node_t, float)
-        for node, k, end in self.node_edge:
-            out[node] += float(there[k].t_window(float(z))[end]) - float(here[k].t_window(self.z)[end])
+        for q, sign in ((float(self.z), -1.0), (float(z), 1.0)):
+            resolved = resolve_insets(self.extents, blade_field.geo, (q,))
+            on = on_partitions(resolved, blade_field.geo, q)
+            for node, k, end in self.node_edge:
+                for e, a, b in on(self.node_run[node]):
+                    if e.name == self.extents[k].name:
+                        out[node] += sign * window_on(e, q, a, b)[end]
         return out
 
     def _feet_positions(self, blade_field: Any, z: float) -> np.ndarray:
@@ -1053,20 +1059,20 @@ def _row_lines(lists: Sequence[np.ndarray]) -> np.ndarray:
 
 # ----------------------------------------------------------------------------- the mesher
 def _check_elements(mesh: SectionSolidMesh) -> None:
-    """Refuse a mesh with an element inside out at one of its Gauss points (BG-220)."""
+    """Refuse a mesh with an element inside out at a Gauss point (BG-220) or folded at a corner (BG-249)."""
     worst: tuple[float, int] | None = None
     count = 0
     for q, (el, kind) in enumerate(zip(mesh.elements, mesh.kinds)):
-        X = mesh.nodes[np.asarray(el)]
-        jac = min(float(np.linalg.det(_shape(kind, a, b)[1].T @ X)) for a, b, _ in _gauss(kind))
+        jac = _min_jacobian(mesh.nodes[np.asarray(el)], kind)
         if jac <= 0.0:
             count += 1
             if worst is None or jac < worst[0]:
                 worst = (jac, q)
     if worst is not None:
         c = mesh.nodes[np.asarray(mesh.elements[worst[1]])].mean(axis=0)
-        raise ValueError(f"{count} elements of the section solid mesh are inside out; the worst is a {mesh.kinds[worst[1]]} of "
-                         f"region {mesh.region[worst[1]]!r} at ({c[0]:.6g}, {c[1]:.6g}), Jacobian {worst[0]:.3e} at a Gauss point")
+        raise ValueError(f"{count} elements of the section solid mesh are inside out at a corner or a Gauss point; the worst is a "
+                         f"{mesh.kinds[worst[1]]} of region {mesh.region[worst[1]]!r} at ({c[0]:.6g}, {c[1]:.6g}), Jacobian {worst[0]:.3e}. "
+                         "Beside a bend tighter than the wall is thick, use elements no finer than the wall (BG-249)")
 
 
 def section_solid_mesh(
@@ -1647,6 +1653,17 @@ class _Mesher:
                                            margin_m=float(snap - moved))
                                 a_o = float(b)
                         face = _Face(a_o, 0.5 * loop.gauge_at(a_o) - n_o, outer, inner, float(loop.locate(inner)[0]))
+                        for k, b in enumerate(loop.a0):
+                            off = (a_o - b + 0.5 * L) % L - 0.5 * L
+                            outside = loop.runs[k - 1 if off < 0.0 else k]
+                            if (_MERGE * self.h < abs(off) < loop.gauge_at(a_o) and self._on_web_face(junctions.get(k), outer, inner)
+                                    and (off < 0.0) == (end == r_lo) and label not in outside.layers):
+                                # the face stands under the web outside the cap's own run, whose layers
+                                # start on the run end: the face's column is the run end's (BG-252)
+                                emit_event("clamp", "mesh.solid.section", "cap end face moved onto the run end",
+                                           layer=label, a_face=face.a, a_run_end=float(b), moved_m=abs(float(off)),
+                                           margin_m=0.0)
+                                face = dataclasses.replace(face, a=float(b), outer=self.column_point(float(b), face.depth))
                         ends.append(face.a)
                         ends_at.append(face)
                     found.append((label, ends, ends_at))

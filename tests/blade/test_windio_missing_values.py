@@ -16,10 +16,10 @@ from implicit_geometry_kernel.blade.windio import transverse_members_from_windio
 from implicit_geometry_kernel.blade.windio_blade import (  # noqa: E402
     read_windio_outer_shape,
     windio_gauges,
-    windio_import_report,
 )
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents  # noqa: E402
 from implicit_geometry_kernel.blade.windio_nd import web_position_table_from_windio_structure  # noqa: E402
+from implicit_geometry_kernel.blade.windio_report import windio_import_report  # noqa: E402
 
 FILE = pathlib.Path(__file__).parents[1] / "data" / "windio_made_up" / "blade.yaml"
 

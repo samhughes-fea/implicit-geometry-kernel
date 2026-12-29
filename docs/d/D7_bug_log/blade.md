@@ -290,7 +290,7 @@ entries are from a retired repo-root log.
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
-| [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#PRNUM) |
+| [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6675,7 +6675,7 @@ names the skin's vertices when the skin is split at the caps' ends.
 (numerics: one pair for each vertex of the skin under the cap, in order) and
 `::test_a_cap_that_ends_a_hair_past_a_skin_vertex_keeps_its_pairs_consecutive_bg325` (the cap's area and its distance from the skin too).
 
-**Status.** Fixed (#PRNUM, closes #744).
+**Status.** Fixed (#750, closes #744).
 
 ## BG-281
 

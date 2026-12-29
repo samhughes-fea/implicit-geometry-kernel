@@ -5961,7 +5961,10 @@ the outlines are the same. The difference is small between two aerofoils of simi
 **Root cause.** The loft pairs the points of two aerofoils at the same chord fraction (R3 Section 3.9). windIO's schema
 (`outer_shape.surface`) pairs them at the same share of the surface length and says the other way gives very different shapes for
 thick aerofoils. The reader does follow the schema in letting `rthick` place the blend. The schema does not name the curve
-over `rthick`; WISDEM uses a PCHIP, at the same chord fraction.
+over `rthick`, nor whether the share runs round the whole outline or along each side from the nose. It says "should", in
+prose, and nothing in windIO checks it (schema of 2.1.1; the documentation says the same). WISDEM 4.3.0 uses a PCHIP over
+`rthick` and pairs points by their number along the surface from the nose, but gathers them by each aerofoil's own nose
+curvature, so its shares differ from one aerofoil to the next and its section can be thicker than `rthick`.
 
 **Affected versions.** Every version that reads windIO.
 

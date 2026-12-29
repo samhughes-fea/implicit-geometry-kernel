@@ -433,10 +433,29 @@ def _detect(structure: Mapping[str, Any], shape: WindIOOuterShape, oml=None):
                                  shape.z_of_s)
 
 
+#: The share of the arc under which an open base makes no difference to the arc convention:
+#: half of it, the most an arc moves by, is lost in an arc written to three decimals.
+_BASE_SEEN = 1e-3
+
+
 def _resolve_convention(arc_convention: str, structure, shape, oml) -> str:
+    from implicit_geometry_kernel.blade.windio_arc import _check_convention, widest_base
+
     if arc_convention == "auto":
-        return _detect(structure, shape, oml).convention
-    from implicit_geometry_kernel.blade.windio_arc import _check_convention
+        oml = oml if oml is not None else _oml_blade(shape)
+        found = _detect(structure, shape, oml)
+        if not found.detected and (structure.get("webs") or structure.get("layers")):
+            z, base, share = widest_base(oml)
+            if share > _BASE_SEEN:
+                warnings.warn(
+                    "no width in metres in the file shows whether its arcs (nd_arc) count the base of the "
+                    f"open trailing edge, so arc_convention={found.convention!r} is assumed: arc 0 is the corner "
+                    "of the suction side. windIO's schema starts the arc at the middle of the base; that "
+                    f"would move webs and layers by up to half a base, {0.5e3 * base:.3g} mm at z = {z:.4g} m. "
+                    'Pass arc_convention="surface" or "with_base" to settle it (BG-287)',
+                    UserWarning, stacklevel=4,
+                )
+        return found.convention
 
     return _check_convention(arc_convention)
 

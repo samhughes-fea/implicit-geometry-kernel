@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,769 lines, 448 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 21,803 lines, 449 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -811,11 +811,12 @@ Cap windows and transverse members from windIO structure. Module, 274 lines, [so
 
 ## `implicit_geometry_kernel.blade.windio_arc`
 
-windIO arc positions placed on the blade's own sections. Module, 882 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
+windIO arc positions placed on the blade's own sections. Module, 897 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_arc.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `section_arc_loop` | function | The unit-chord OML as an open polyline TE (suction) -> LE -> TE (pressure). |
+| `widest_base` | function | `(z, base in metres, share of the arc)` of the open trailing edge that is the largest share of its section's arc, among the blade's own stations. |
 | `ArcConventionEvidence` | class | Which arc convention a windIO `structure` uses, and the evidence for it. |
 | `detect_arc_convention` | function | Which arc convention a windIO `structure` measures its arcs in (decision 0033). |
 | `resolve_arc_widths` | function | `structure` with each anchor arc that a width in metres defines, as an arc table. |
@@ -831,7 +832,7 @@ windIO arc positions placed on the blade's own sections. Module, 882 lines, [sou
 
 ## `implicit_geometry_kernel.blade.windio_blade`
 
-A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 880 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
+A whole blade from a windIO 2.x file: its outer shape, then its structure. Module, 899 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_blade.py).
 
 | Name | Kind | Summary |
 |---|---|---|

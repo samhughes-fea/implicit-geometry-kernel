@@ -179,7 +179,7 @@ rule, or the reader departs from it, this is what they do.
 | Question | What windIO says | What the kernel does |
 |---|---|---|
 | Values between two rows of a table (chord, twist, thickness, arcs) | No rule. It names PCHIP for the aerofoil shapes only. | Straight lines. Other readers differ: WISDEM fits a PCHIP to every table, so the two agree at the rows and not between them. |
-| Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695). Pass `arc_convention="with_base"` for the schema's rule. |
+| Where arc 0 is on an open trailing edge | The middle of the base | Taken from the file where its widths in metres show it. Where they do not, the corner of the suction side, which is a known departure (BG-287, #695), and the reader warns with the largest move, half a base. Pass `arc_convention="with_base"` for the schema's rule. |
 | Where a width in metres starts on an open trailing edge | No rule | At the corner of its own side, whatever the convention (BG-226). |
 | A missing value in a thickness table | Not allowed | The layer stops beside it with its full thickness, and starts again after it. |
 | A span position given twice | Meant to be refused, but the schema's rule does not catch it | A step: both values are read, and the shell mesh has a row there (BG-273). |

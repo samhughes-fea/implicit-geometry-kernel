@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import warnings
 
 import numpy as np
 import pytest
@@ -138,6 +139,28 @@ def test_without_widths_the_default_is_surface_and_says_so():
     report = windio_import_report(doc)
     assert report.arc.convention == "surface" and not report.arc.detected
     assert "no anchor gives a width" in report.arc.reason
+
+
+@pytest.mark.parametrize("convention", ["surface", "with_base"])
+def test_a_file_that_does_not_show_its_convention_is_read_with_a_warning_bg287(convention):
+    """The base is 0.2 m high at the root (2 m chord), 0.15 m at the tip: the root's is as large a share of its arc."""
+    with pytest.warns(UserWarning, match=r"arc_convention='surface' is assumed.*up to half a base, 100 mm at z = 0 m"):
+        blade_from_windio(_doc(convention, widths=False))
+
+
+@pytest.mark.parametrize("case", ["widths show it", "the caller says it", "sharp trailing edge", "base under a thousandth"])
+def test_no_warning_where_the_convention_is_known_or_makes_no_difference_bg287(case):
+    doc = _doc("with_base", widths=case == "widths show it")
+    if case == "sharp trailing edge" or "base" in case:
+        x = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, 60)))
+        half = 0.0 if case == "sharp trailing edge" else 0.0005   # a base of 0.001 chord, 0.0005 of the arc
+        up, lo = SHARP.surface("upper", x) + half * x, SHARP.surface("lower", x) - half * x
+        foil = {"x": [*x, *x[-2::-1]], "y": [*up, *lo[-2::-1]]}
+        for entry in doc["airfoils"]:
+            entry["coordinates"] = {k: [float(v) for v in vs] for k, vs in foil.items()}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        blade_from_windio(doc, **({"arc_convention": "with_base"} if case == "the caller says it" else {}))
 
 
 # --- placement (BG-080) -------------------------------------------------------------------------

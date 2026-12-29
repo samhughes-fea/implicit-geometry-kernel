@@ -5751,7 +5751,12 @@ from where it says.
 the conventions were told apart (BG-080), and files exist whose widths show plainly that they leave the base
 out. The detection also ignores sections whose base is under 1 % of the arc.
 
-**Workaround.** Pass `arc_convention="with_base"`.
+**Workaround.** Pass `arc_convention="with_base"`. The reader now says when to: where it has to assume the
+convention and a base is more than a thousandth of the arc, `blade_from_windio` and
+`layer_extents_from_windio` warn (`UserWarning`) with the convention assumed and the largest move, half a
+base, in millimetres. Tests:
+`tests/blade/test_windio_arc_convention.py::test_a_file_that_does_not_show_its_convention_is_read_with_a_warning_bg287`,
+`::test_no_warning_where_the_convention_is_known_or_makes_no_difference_bg287`.
 
 **Not part of this entry.** Where a width in metres starts: the schema gives no rule and the reader takes the
 corner of its side (BG-226).

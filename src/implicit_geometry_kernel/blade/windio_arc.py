@@ -133,6 +133,21 @@ def _arc_lengths(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
     return lengths[0], lengths[1]
 
 
+def widest_base(geo) -> tuple[float, float, float]:
+    """``(z, base in metres, share of the arc)`` of the open trailing edge that is the largest share
+    of its section's arc, among the blade's own stations."""
+    found = (0.0, 0.0, 0.0)
+    for station in geo.stations:
+        chord, _tw, _pa, _off, surfaces = geo.interpolate(round(float(station.z), 9))
+        x, upper, x_lo, lower = side_curves(surfaces)
+        surface, with_base = _arc_lengths(np.asarray(x, float), np.asarray(upper, float),
+                                          np.asarray(lower, float), np.asarray(x_lo, float))
+        share = (with_base - surface) / surface
+        if share > found[2]:
+            found = (float(station.z), (with_base - surface) * float(chord), share)
+    return found
+
+
 def _te_corner_arcs(x: np.ndarray, upper: np.ndarray, lower: np.ndarray,
                     x_lower: np.ndarray | None = None) -> tuple[float, float]:
     """Arc fractions of the suction and pressure trailing-edge corners under ``"with_base"``.

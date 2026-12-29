@@ -18,6 +18,7 @@ import pytest
 cq = pytest.importorskip("cadquery")
 from OCP.BRepGProp import BRepGProp  # noqa: E402
 from OCP.GProp import GProp_GProps  # noqa: E402
+from OCP.Precision import Precision  # noqa: E402
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station  # noqa: E402
 from implicit_geometry_kernel.blade import BladeField, probe  # noqa: E402
@@ -47,6 +48,24 @@ def _occ(polygon):
     return total.Mass(), (c.X(), c.Y()), m.Value(1, 1), m.Value(2, 2), -m.Value(1, 2)
 
 
+def _size(polygon):
+    parts = getattr(polygon, "geoms", None) or (polygon,)
+    return float(np.linalg.norm(np.ptp(np.vstack([np.asarray(p.exterior.coords, float)[:, :2] for p in parts]), axis=0)))
+
+
+def _merged_by_occ(polygon):
+    """Area OpenCascade leaves out: it joins two vertices closer than its own precision (1e-7 m), so the
+    triangle on an edge that short is not in its face. Beside that, the round-off of a boundary integral about the origin."""
+    lost = 0.0
+    for part in getattr(polygon, "geoms", None) or (polygon,):
+        for ring in (part.exterior, *part.interiors):
+            edge = np.linalg.norm(np.diff(np.asarray(ring.coords, float)[:, :2], axis=0), axis=1)
+            beside = np.roll(edge, 1) + np.roll(edge, -1)
+            lost += 0.5 * float(np.sum((edge * beside)[edge < Precision.Confusion_s()]))
+            lost += np.finfo(float).eps * float(np.abs(np.asarray(ring.coords, float)).max()) ** 2
+    return lost
+
+
 @pytest.mark.parametrize("layout", ["2D-F-LC-0R", "3D-F-LE-10R", "5D-F-LE-0R"])
 @pytest.mark.parametrize("twist", [0.0, 12.0])
 def test_region_properties_match_opencascade(layout, twist):
@@ -68,8 +87,11 @@ def test_region_properties_match_opencascade(layout, twist):
             # relative to the section, not to the sliver.
             assert region.area == pytest.approx(area, abs=1e-17), region.name
             continue
-        assert region.area == pytest.approx(area, rel=1e-12), region.name
-        np.testing.assert_allclose(region.centroid, centroid, rtol=0, atol=1e-12)
-        assert region.ixx == pytest.approx(ixx, rel=1e-9, abs=1e-12 * scale), region.name
-        assert region.iyy == pytest.approx(iyy, rel=1e-9, abs=1e-12 * scale), region.name
-        assert region.ixy == pytest.approx(ixy, rel=1e-9, abs=1e-12 * scale), region.name
+        lost = _merged_by_occ(builder[region.name].polygon)
+        size = _size(builder[region.name].polygon)
+        assert region.area == pytest.approx(area, rel=1e-12, abs=lost), region.name
+        np.testing.assert_allclose(region.centroid, centroid, rtol=0, atol=1e-12 + lost * size / region.area)
+        second = 1e-12 * scale + lost * size**2
+        assert region.ixx == pytest.approx(ixx, rel=1e-9, abs=second), region.name
+        assert region.iyy == pytest.approx(iyy, rel=1e-9, abs=second), region.name
+        assert region.ixy == pytest.approx(ixy, rel=1e-9, abs=second), region.name

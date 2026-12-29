@@ -257,6 +257,7 @@ entries are from a retired repo-root log.
 | [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
 | [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
 | [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
+| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6014,3 +6015,39 @@ mesh is not affected.
 **Fix.** None yet: both pass, or the invariants are stated not to hold for the benchmark mesh.
 
 **Status.** Open (#523).
+
+## BG-274
+
+**Symptom.** `SectionSolidMesh.thickness_velocities` is wrong, with no error, where the two trailing-edge
+skins are pressed into the wedge, pinched or bonded. The layers fill a fixed depth there, so a ply that
+thickens pushes its neighbours thinner; the rates let the pressed layers grow as if there were room. On a
+NACA 0012 of 1 m chord with 9 mm skins of two plies, for the inner ply's thickness, the area of the outer
+ply changes by 0.002 m where a mesh built again has -0.034 m, and that of the inner ply by 1.863 m where
+it has 1.907 m. The element size makes no difference. The node where the two skins meet takes one skin's
+rate instead of sliding along the mid-line. Found by a consumer whose section analysis reads these
+rates: its thickness derivatives of a skin of six plies are 39 % off in the flapwise shear stiffness, 10 % in
+the torsional and 7 % in the chordwise bending stiffness, and right within 0.4 % with the rates of meshes
+built again. The script is in #675.
+
+**Affected versions.** 0.9.19 and `main` at 79cf376. Rates per sub-layer came with 0.9.16; the versions
+before 0.9.19 were not run. No mesh, area or stored value is affected.
+
+**Root cause.** A pressed node stands at `scale * c`, with `c` its depth in the full stack of thickness
+`T` and `scale = d / T` (`node_scale`), `d` the depth there is. The method differentiates `c` and holds
+`scale`, which falls as `T` grows: the term `- scale * c / T` for each unit of `T` is left out. It is what
+keeps the nodes on the mid-line at rest. At the node where the skins meet both inner faces move, and the
+rate along the outward normal of one of them does not keep the other.
+
+**Why the tests missed it.** `test_sub_layer_thickness_velocities_add_up_to_the_layers` does take the area
+rates of a skin's sub-layers, but compares them with the skin's length, not with a mesh built again, and
+allows 2 % for the wall's curvature. The lost area is about 2 % of that length here. A whole layer's area
+hardly depends on the pressed interfaces.
+
+**Similar code.** `node_positions`, `node_velocities` and the span rates also place a node at
+`node_scale * depth`. Whether they hold the scale where the depth or the thickness changes is not known yet.
+
+**Fix.** Not known in full yet. The missing term, tried in the consumer, takes the bending stiffness's
+derivative from 7 % off to 2 %, and from 14 % to 3 % for another ply. The node where the skins meet needs
+a rate that keeps both normals.
+
+**Status.** Open (#675).

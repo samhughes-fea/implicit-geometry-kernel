@@ -390,7 +390,7 @@ def end_webs_with_their_layers(structure: Mapping[str, Any], *,
     lived: dict[str, list[tuple[float, float]]] = {}
     rows: dict[str, tuple[float, float]] = {}
     for name, tabs in tables.items():
-        ranges = [_positive_range(t) for t in tabs]
+        ranges = [r for t in tabs if (r := _positive_range(t)) is not None]
         rows[name] = (min(r[0] for r in ranges), max(r[1] for r in ranges))
         if end_gauge is None:
             grid = np.unique(np.concatenate([g for g, _ in tabs]))

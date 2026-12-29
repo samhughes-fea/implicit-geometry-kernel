@@ -248,8 +248,6 @@ entries are from a retired repo-root log.
 | [BG-238](#bg-238) | The layered solid mesh gives a region with width at only one end of a chunk its neighbour's name | **Open** |
 | [BG-247](#bg-247) | Shell columns slide across a cap's edge in one bay where the web beside the cap is absent | **Open** (#640) |
 | [BG-249](#bg-249) | The section solid mesh refuses a rounded trailing-edge base at elements finer than the wall | **Open** (#659) |
-| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | **Open** (#644) |
-| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | **Open** (#661) |
 | [BG-252](#bg-252) | The section solid mesh builds each spar cap short on a very thick section with a thick skin | **Open** (#660) |
 | [BG-253](#bg-253) | `wall_reference="oml"` moves the skin's nodes but not the reported offsets | **Open** (#646) |
 | [BG-254](#bg-254) | `wall_reference="oml"` gives skewed skin cells at the trailing edge, and no mesh where the skin steps | **Open** (#647) |
@@ -257,9 +255,12 @@ entries are from a retired repo-root log.
 | [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
 | [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
 | [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
+| [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
+| [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
 | [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
 | [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
+| [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -5839,44 +5840,68 @@ other end of the section.
 ## BG-250
 
 **Symptom.** With `trailing_edge="medial"` on an aerofoil with a cusped trailing edge,
-`section_solid_mesh` builds the trailing-edge bond short of its area with no error: 29.9 mm2 where
-the section has 37.4, on a unit-chord aerofoil with the NACA 0018 thickness form times $1 - x^6$
-on a 4 % parabolic camber line with 3 mm skins (#644).
+`section_solid_mesh` built the trailing-edge bond short of its area with no error: 29.9 mm2 where
+the section has 37.4, on a unit-chord aerofoil with the NACA 0018 thickness form times
+$1 - x^6$ on a 4 % parabolic camber line with 3 mm skins. The walls' total was short by the same
+amount, so the mesh did not fill the outline. Found on the tip station of a published blade,
+where the section is a few elements long (#644).
 
-**Effect.** The bond's area, and the walls' total, are too small by that much.
+**Root cause.** A bond's elements ran straight from the two skins' ends to the mitre point of the
+loop's corner, the point where the skins' outer lines would meet if they were straight. On a cusp
+the outline closes more slowly than that and runs on past the point, bent by the camber. A
+pinched edge already ended on the outline's own tip, with columns along its tail; a bond had
+none.
 
-**Affected versions.** 0.9.19 and `main` after it. Earlier versions not checked.
+**Fix.** A bond ends on the outline's own tip where that lies past the mitre point, and on the
+base where the cusp is cut off (the base is looked for at the outline's end, not within a few
+stacks of the loop's corner). Its tail has columns no more than a skin's stack apart, each the
+outline's two crossings of the line across the tail, so both sides follow the outline (R14
+Section 3.3). The tail's nodes are the bond's and are on no run, as the bond's other nodes.
+**The bond of every bonded section has more elements; its area changes only where the outline
+is not straight there.**
 
-**Reproduction.** The case in #644.
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_bond_follows_a_cusped_trailing_edge_to_its_tip_bg250`.
 
-**Root cause.** A bond's elements run straight from the two skins' ends to the point where the
-skins' outer lines would meet if they were straight. On a cusp the outline closes more slowly and
-runs on past that point.
+**Affects.** 0.9.19 and earlier: the bond's area, so the section's stiffness and mass, by up to a fifth
+of the bond.
 
-**Fix.** Ready: the bond ends on the outline's own tip, with columns that follow the outline.
-
-**Status.** Open (#644).
+**Status.** Fixed (#656, closes #644).
 
 ## BG-251
 
-**Symptom.** Unit-chord sections with a NACA thickness form, 30 to 50 % thick, and a base about
-one skin high are refused by `section_solid_mesh`, or built with a trailing-edge skin a few mm2
-short and no error (#661).
+**Symptom.** After BG-246, sections 30 to 50 % thick with a blunt base 0.8 to 1.2 skins high are
+still refused by `section_solid_mesh` or built with a region off by up to 0.5 %. Of eleven such
+unit-chord sections (NACA thickness forms with a base, layout `2D-F-LC-0R`, 20 mm elements) three
+bonded ones were refused and eight were 5 to 51 mm2 off a region. Found by a consumer.
 
-**Effect.** No mesh, or a region short by up to 12 mm2 in the cases of #661.
+**Root cause.** Two causes at the trailing edge. (A) On a pinched edge with a base about one skin
+high, both corners of the base are nearest the same skin's mid-line, since the two mid-lines
+cross right at one corner. `mesh.solid.blunt.wedge_on_base` looked for the loop's corner between
+the two corners' feet, found none and dropped the wedge on the base, so the edge closed onto one
+corner as before BG-246. (B) A short, wide wedge is not recognised as a wedge at all: it is
+looked for in samples 2 mm apart along the mid-line, and only where the two walls face each
+other within 60 degrees (BG-190). Its base is then meshed as two square corners, which fails
+where the base is lower than two walls.
 
-**Affected versions.** `main` after 0.9.19 (a4687e0c). Earlier versions not checked.
+**Fix.** (A) Each side of the wedge starts at the loop's corner where the base's corner projects
+past it. This cures the pinched cases at 30 and 40 % and two of the four at 50 %.
+(B) Where the samples show no wedge with a corner of the loop in it, `_Mesher._wedge_from_outline`
+looks for the base on the outline beside the loop's run ends and takes the wedge from it, if the
+last disc on the base is no wider than a wall; where it is wider a hollow reaches the base and
+there is no wedge. Where the samples were thin only across a closure that is a run of the loop,
+the closure stays a wall of its own. An element beside the base that spans a short closure's end
+takes the name of the region that holds its middle; it took the run of its middle station, which
+put up to 16 mm2 of a skin under the closure's name with the walls' sum right.
+Of 112 sections 24 to 50 % thick with a base 1 to 2 skins high, bonded and pinched, 103 matched
+the section before (B) and 110 do after it. The other two, 50 % thick with a base 1.1 and 1.2
+skins high, are up to 3.3 mm2 off a region, as before (R14 Limit 9).
 
-**Reproduction.** The script in #661.
+**Test.** `tests/mesh/test_solid_blunt_base.py::test_a_base_one_skin_high_on_a_thick_aerofoil_closes_on_both_corners_bg251`
+and `::test_a_short_wide_wedge_is_found_from_the_base_bg251`.
 
-**Root cause.** (A) On a pinched edge both corners of the base are nearest the same skin's
-mid-line, and the wedge on the base is dropped. (B) A short, wide wedge is not recognised as a
-wedge: it is looked for in samples 2 mm apart, and only where the two walls face each other within
-60 degrees (BG-190).
+**Affects.** 0.9.19 and earlier: a trailing skin up to 0.7 % short with no error, or the section refused.
 
-**Fix.** Ready: the base is found on the outline first and the wedge taken from it.
-
-**Status.** Open (#661).
+**Status.** Fixed (#656, closes #655).
 
 ## BG-252
 
@@ -6166,3 +6191,42 @@ the skin thins over a length.
 the mid-surface of the blade as defined.
 
 **Status.** Open (#679).
+
+## BG-280
+
+**Symptom.** Where a web nearer the leading edge is outside its span window and a web aft of it is
+live, `section_at` built no web, or the wrong one, with no error. Public reproduction: the two-web
+blade of `tests/blade/test_windio_web_span_windows.py` with the fore web from 40 % of the span to the tip
+and the aft web along the whole span. Inboard of 40 % the section had no web, the shell mesh no web
+element (none of 12 at 0.4 m elements) and the section's solid regions no web region; outboard both
+webs were right.
+
+**Effect on results.** A silent wrong section: a web missing over part of the span, with its area,
+stiffness share and mass, and the cells it closes. Blades whose webs start and end together, or
+whose leading web is the longest, are not affected.
+
+**Affected versions.** 0.9.9 to 0.9.19 by the code (the windIO web feet and the drop of a web by its
+span window are both in 0.9.9); reproduced on 0.9.19.
+
+**Root cause.** A `web_positions` callable gives the feet of the live webs only (the windIO reader's
+does), so the layout at that `z` holds one web, the aft web, at position 0. The section then drops
+the webs outside their window by their index in the region graph (BG-066): index 0, the fore web,
+which is the aft web's place in the shortened layout. Every index after an absent web was off by
+one in the same way, also in `feasibility_margins`.
+
+**Why the tests missed it.** The span-window tests (BG-066, BG-132, BG-142) end or start the aft
+web, the last in the list, so the shortened layout's indices still matched the graph's.
+
+**Similar code.** `feasibility._web_feet` and `mesh.shell.spanwise._web_fraction_pairs` read the
+same feet and now get the full list too. A layout given chord fractions by span table already
+holds every web.
+
+**Fix.** `_web_feet_at` gives a stand-in foot, at the web's own chord fraction, for each web outside
+its window where the live feet and the absent webs together make the graph's webs
+(`_feet_with_absent_webs`), so every index names its own web and the section drops the absent one.
+
+**Check that now catches it.** `test_a_live_web_aft_of_a_web_that_starts_later_is_built_bg280`.
+
+**Test.** `tests/blade/test_windio_web_span_windows.py`.
+
+**Status.** Fixed (#685, closes #683).

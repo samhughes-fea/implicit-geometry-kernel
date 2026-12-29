@@ -311,6 +311,11 @@ is one along the span. The columns are normal columns of (R14.1): no result of
 Sections 3.1 to 3.4 changes. The shell nodes of the columns left out have no solid
 column (`shell_closure` gives them no distance).
 
+**A column that a web's foot crosses.** A web's foot moves along the loop as the wall and
+the cap under it change in depth, and more where the web leans. A shell column that is
+beside a foot at one station (farther than the merge distance) and in it or past it at another is
+a column of the solid at none.
+
 **A web's columns along the span.** The same holds along a web. The shell's columns
 between a web's feet stand at equal shares of its length, and the web's other lines
 (a cap's row line that crosses it, its two inner-face ends) stand at depths the wall
@@ -464,6 +469,13 @@ $\tfrac12 A(z_{s-1})\,(z_s - z_{s-1})$ there, $A$ the cap's area, where the geom
 has the thin cap to $z_e$ and the thick one from it. A `clamp` event gives
 $z_s - z_e$ and $t^-$; a station just past $z_e$ makes both small. This is joined
 where $t^- \le 0.1\,t_c$; any other change of a part is refused.
+
+Before the event the cap goes on past the web that stays, which stands on the cap's inner
+face (R5.7); past it the cap ends on that web's face and the web runs to the skin. The
+mesh cuts the cap in two at the row line of that web which the cap's end face stands on
+past the event: one part stays and the other stops. The cap's rows under the web's foot are the
+stopping cap's before the event and the web's own after it, on the web's lines beside the cap's
+end face. No row is added: the web's nodes at the depths of the cap's rows are those rows' nodes.
 
 No station has both sub-layers with a thickness, so the one topology is that of a
 station before the event meshed with the cap in two halves, and every station's own

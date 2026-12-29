@@ -14,8 +14,10 @@ silent on which member has the ground where two meet.*
 2. **The cap ends at the web** (a box cap between two webs, or a band whose edge falls
    inside the web's width): as before, the web runs to the skin and the cap ends on the
    web's face.
-3. **The web covers the whole width of the cap:** refused with an error. Before, the cap
-   disappeared from the section with no error.
+3. **The web covers the whole width of the cap:** refused with an error where the cap is asked for
+   no wider than the web. Before, the cap disappeared from the section with no error. Where the
+   cavity has trimmed a wider cap to less than the web (near the tip, or where an aft web's bay
+   closes), the cap has run out: the web takes its place, as before, and a `clamp` event says so.
 
 The regions still tile the section (0042).
 
@@ -109,5 +111,11 @@ depth under a cap: a file that asks for whole caps and full-depth webs would be 
   One function decides which, `section.assembly.web_on_cap`, and the wall recipes record it for the
   fields and the polygons. `tests/section/test_web_on_cap.py` holds that the fields, the polygons
   and the section's regions give the same areas in cases 1 and 2, and that case 3 is refused.
+- The layered span mesh has to follow a web's foot that changes hands. Where the aft web of a box
+  ends, the cap that went on past the next web now ends at it, so that web's foot steps from the
+  cap's inner face to the skin. The mesh cuts the cap into two parts at that web: the part past it
+  stops as in (R14.11), and the rows under the web become the web's own. A shell column that a
+  web's foot crosses along the span is a column of the solid at no station (R14 Section 3.5). Both
+  were found by the span mesh's own tests, whose limits have not changed.
 - Anything stored from a cap's or a web's area or stiffness on one of the 18 layouts has to be
   computed again; see the migration notes.

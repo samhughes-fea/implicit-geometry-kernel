@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-69 modules, 24,783 lines, 297 public names. ↑ [Module map](../D11_module_map.md)
+70 modules, 25,036 lines, 303 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -629,7 +629,7 @@ Every layer given on a wall is in the section solid mesh without a hole (R14 Sec
 
 ## `implicit_geometry_kernel.mesh.solid.layered`
 
-The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,471 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
+The layered solid of a blade: the shell mesh's layout pushed through the wall's layers (decision 0049). Module, 2,507 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/layered.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -653,7 +653,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,615 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,672 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -683,6 +683,19 @@ Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decis
 | `on_partitions` | function | `on(partition)`: the extents on one partition at `z`, each with `(a, b)`. |
 | `window_on` | function | `extent`'s window at `z` in the `t` of a partition it is on, within the partition. |
 | `extent_thickness` | function | `thickness(host, layer key, t, default)` of `extents` at `z`. |
+
+## `implicit_geometry_kernel.mesh.solid.web_ends`
+
+How the layered solid follows a web's foot and a cap's end along the span (R14, decision 0060). Module, 160 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_ends.py).
+
+| Name | Kind | Summary |
+|---|---|---|
+| `crossed_columns` | function | The shell's loop columns that are beside a web's foot at one station, and in it or past it at another. |
+| `end_beyond` | function | The run end next past a stepped face `key`'s wide place, one run end at every station. |
+| `parts_past_webs` | function | Where a partial layer's part goes on past a web that it ends at at another station. |
+| `columns_under_webs` | function | Per layer key cut at a web's foot (`cuts`), the foot's other columns: `{column: (web, row line, cut's column)}`. |
+| `elements_under_webs` | function | Per element of a cut layer under a web (`columns_under_webs`), the web's element that stands on it. |
+| `face_snap` | function | The distance within which a run end or a shell column is on the end face `key` of mesher `me`. |
 
 ## `implicit_geometry_kernel.mesh.solid.web_extents`
 

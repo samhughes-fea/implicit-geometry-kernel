@@ -216,8 +216,10 @@ band's edges. Three cases follow (decision
 2. *The cap ends at the web*: one edge is between $c_-(d)$ and $c_+(d)$ at some depth. The
    web runs to the skin and the cap ends on the web's face: the web is in the cap's set $E$
    of (R5.7).
-3. *The web covers the cap*: both edges are. No cap would be left, and the section is
-   refused.
+3. *The web covers the cap*: both edges are. No cap would be left. The section is
+   refused where the cap is asked for no wider than the web. A wider cap that the cavity has
+   trimmed to less than the web has run out there: the web is cut out of it, a `clamp` event
+   records it, and no cap is left.
 
 The sets are found from the web's strip and the band alone, before any field is cut, so
 (R5.7) and (R5.9) do not depend on each other in a circle: a web in $E$ of a cap does not
@@ -374,7 +376,7 @@ From a key to the walls at one station (`multicell_from_layout`, `MultiCellSecti
 4. Build the skin (R5.5), split it by (R5.6).
 5. Build the strips of the webs, (R5.9) without its last term.
 6. Build the cap bands (R5.13)–(R5.15) and clamp them to the cavity. Find which webs end
-   each cap and which end on it, refuse a web that covers a cap, and build the caps (R5.7).
+   each cap and which end on it, refuse a web as wide as the cap asked for, and build the caps (R5.7).
    End the webs on the caps they stand on (R5.9).
 7. Turn every wall by $\theta$ (R4.22).
 

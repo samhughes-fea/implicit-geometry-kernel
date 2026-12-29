@@ -1042,6 +1042,7 @@ class _Face:
     outer: np.ndarray      # outer corner (on the face above it)
     inner: np.ndarray      # inner corner
     a_inner: float = 0.0   # the inner corner's arc coordinate: a slanted face spans [a, a_inner]
+    cut: bool = False      # a column between two parts of one layer that touch: no end of the material
 
 
 def _split_layers(keys: Sequence[str], thicknesses: Sequence[float], split: Mapping[str, Sequence[float]] | None
@@ -1376,6 +1377,7 @@ class _Mesher:
                  hit_plan: Mapping[str, Sequence[tuple[int, Any]]] | None = None,
                  ghost_faces: Mapping[tuple[str, int, int], tuple[float, float]] | None = None,
                  ghost_parts: Mapping[str, Sequence[tuple[Any, Any]]] | None = None,
+                 part_cuts: Sequence[tuple[str, int, float]] = (),
                  web_junctions: Sequence[tuple[str, int]] = (),
                  web_column_ids: Mapping[str, Sequence[int]] | None = None) -> None:
         from implicit_geometry_kernel.blade.solid_regions import solid_regions
@@ -1480,6 +1482,10 @@ class _Mesher:
         self._faces: list[_Face] = []
         self._face_ranges: list[tuple[str, int, int]] = []
         self._partials()
+        for label, part, a in part_cuts:
+            self._cut_part(label, part, a)
+        #: the cap end faces' order round the loop as the section has them: a face keeps its name where a ghost place is past another
+        self._face_order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % self.loop.length, self._faces[k].depth))
         self._ghosts()
         # mesh state
         self.nodes: list[np.ndarray] = []
@@ -1535,14 +1541,32 @@ class _Mesher:
                 if not any(_overlap(a_lo, a_hi, *self.partial[key][j], L) > _MERGE * self.h for j in parts):
                     continue
                 if key in keys:
-                    raise NotImplementedError(
-                        f"layer {key!r}: a part of it that another station has lies on run {run.name!r}, which has "
-                        "the layer here; the layered solid joins a part that ends only on a run without the layer")
+                    continue   # the run has the layer's rows, with no thickness in the part's range (`present`)
                 donor = next(j for j, r in enumerate(self.loop.runs) if key in tuple(r.layers))
                 more = [dataclasses.replace(lay, position=0, thickness=0.0) for lay in self.stack(donor) if lay.key == key]
                 stack = more + [dataclasses.replace(lay, position=lay.position + 1) for lay in stack]
             self._stacks[k] = stack
         return self._stacks[k]
+
+    def _cut_part(self, label: str, part: int, a: float) -> None:
+        """Make two parts of a partial layer's part at the column ``a``: the material goes on across it."""
+        L = self.loop.length
+        lo, hi = self.partial[label][part]
+        new = len(self.partial[label])
+        self.partial[label][part] = (lo, a % L)
+        self.partial[label].append((a % L, hi))
+        self._face_ranges = [(q, new, e) if (q, j, e) == (label, part, 1) else (q, j, e) for q, j, e in self._face_ranges]
+        k = self.loop.run_index(a)
+        layers = self.present(k, a)
+        at = [lay.key for lay in layers].index(label)
+        inner, outer = (float(sum(lay.thickness for lay in layers[i:])) for i in (at, at + sum(q.key == label for q in layers)))
+        for q, e in ((part, 1), (new, 0)):
+            self._faces.append(_Face(a % L, outer, self.column_point(a, outer), self.column_point(a, inner), a % L, cut=True))
+            self._face_ranges.append((label, q, e))
+
+    def _ends(self) -> list[_Face]:
+        """The end faces the layers' material ends on."""
+        return [f for f in self._faces if not f.cut]
 
     def _ghosts(self) -> None:
         """Stand the faces of ``ghost_faces`` at their given arc coordinates.
@@ -1679,7 +1703,7 @@ class _Mesher:
                         ends.append(face.a)
                         ends_at.append(face)
                     found.append((label, ends, ends_at))
-        for label, ends, ends_at in self._across_webs(self._without_slivers(found)):
+        for label, ends, ends_at in self._across_webs(self._joined_parts(self._without_slivers(found))):
             for e, f in enumerate(ends_at):
                 if f is not None:
                     self._faces.append(f)
@@ -1690,6 +1714,24 @@ class _Mesher:
                      ) -> list[tuple[str, list[float], list[_Face | None]]]:
         """``parts`` as they are: a web that passes through a cap parts it (layers given as extents pass over it)."""
         return parts
+
+    def _joined_parts(self, parts: list[tuple[str, list[float], list[_Face | None]]]
+                      ) -> list[tuple[str, list[float], list[_Face | None]]]:
+        """``parts`` with two of one layer that touch made one: the regions part a cap under a web that stands on it."""
+        L = self.loop.length
+        out = [(label, list(ends), list(faces)) for label, ends, faces in parts]
+        i = 0
+        while i < len(out):
+            label, ends, faces = out[i]
+            j = next((j for j, (other, theirs, _) in enumerate(out) if j != i and other == label
+                      and abs((theirs[0] - ends[1] + 0.5 * L) % L - 0.5 * L) <= self.merge), None)
+            if j is None:
+                i += 1
+                continue
+            out[i] = (label, [ends[0], ends[0] + (out[j][1][1] - ends[0]) % L], [faces[0], out[j][2][1]])
+            del out[j]
+            i = 0
+        return out
 
     def _without_slivers(self, parts: list[tuple[str, list[float], list[_Face | None]]]
                          ) -> list[tuple[str, list[float], list[_Face | None]]]:
@@ -1769,15 +1811,19 @@ class _Mesher:
         L = self.loop.length
         for lay in self.stack(k):
             rngs = self.partial.get(lay.key)
-            if rngs is not None and not any((a - lo) % L <= (hi - lo) % L + _SUM_ROUNDOFF for lo, hi in rngs):
-                continue
+            if rngs is not None:
+                on = [j for j, (lo, hi) in enumerate(rngs) if (a - lo) % L <= (hi - lo) % L + _SUM_ROUNDOFF]
+                if not on:
+                    continue
+                if set(on) <= set(self.ghost_zero.get(lay.key, ())):
+                    lay = dataclasses.replace(lay, thickness=0.0)   # another station's part: its rows, closed
             out.append(lay)
         return out
 
     def face_at(self, a: float) -> _Face | None:
         """The partial layer's end face whose column stands at ``a``, if any."""
         L = self.loop.length
-        for f in self._faces:
+        for f in self._ends():
             if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= _ON_FACE * self.h:
                 return f
         return None
@@ -1966,11 +2012,16 @@ class _Mesher:
         col_depths: list[np.ndarray] = []
         named: list[np.ndarray] = []
         for i in range(M):
-            ds = []
+            ds, rows_of = [], []
             for q in (i - 1, i):
                 k, _, lay, _ = seg_layers[q % M]
                 ds.append(self.depths(k, stations[i], lay, scale[i]))
+                rows_of.append([(x.key, x.sublayer) for x in lay])
             col_depths.append(np.unique(np.round(np.concatenate(ds), 15)))
+            if self.ghost_zero and rows_of[0] == rows_of[1]:
+                # a part another station has begins where this one ends: the same rows on both
+                # sides, closed on the one, are counted once
+                ds = [max(ds, key=lambda d: float(d[-1]))]
             named.append(_row_lines([np.round(d, 15) for d in ds]))
         self._col_depths = col_depths
         #: each column's row lines for the nodes' names: a row line that has closed onto
@@ -2189,6 +2240,13 @@ class _Mesher:
                 names[i] = ("pair", names[j])
         return names
 
+    def feet_found(self) -> list[tuple[float, Any]]:
+        """The web row lines' feet as ``(a, name)``, without building the mesh."""
+        found = getattr(self, "sources_found", None)
+        if found is None:
+            found = [(a, name) for a, name, _ in self._sources(self._webs())]
+        return [(float(a), name) for a, name in found if name[0] == "foot"]
+
     def _sources(self, webs: list[dict]) -> list[tuple[float, Any, Any]]:
         """What puts a column on the loop, as ``(a, name, setter)``, in the order that names a shared column.
 
@@ -2229,8 +2287,7 @@ class _Mesher:
             given = self.given_names[k] if self.given_names is not None and k < len(self.given_names) else None
             out.append((float(a) % L, given if given is not None else ("col", k), column(k)))
         out += [(float(a) % L, name, None) for a, name in zip(self.loop.a0, self.run_end_names())]
-        order = sorted(range(len(self._faces)), key=lambda k: (float(self._faces[k].a) % L, self._faces[k].depth))
-        out += [(float(self._faces[k].a) % L, ("face", r), face(k)) for r, k in enumerate(order)]
+        out += [(float(self._faces[k].a) % L, ("face", r), face(k)) for r, k in enumerate(self._face_order)]
         for w in webs:
             for e, end in enumerate(w["feet"]):
                 out += [(float(a) % L, ("foot", w["run"].name, e, w["ids"][q]), foot(end, q))
@@ -2396,7 +2453,7 @@ class _Mesher:
     def _lean(self, a: float, way: int) -> float:
         """How far a cap's end face at ``a`` leans over the wall beside it, along ``a`` (``way`` 1) or against it (-1)."""
         L = self.loop.length
-        over = [way * ((f.a_inner - f.a + 0.5 * L) % L - 0.5 * L) for f in self._faces
+        over = [way * ((f.a_inner - f.a + 0.5 * L) % L - 0.5 * L) for f in self._ends()
                 if abs((f.a - a + 0.5 * L) % L - 0.5 * L) <= self.merge]
         return max([0.0, *(x for x in over if x > self.merge)])
 
@@ -2970,7 +3027,7 @@ class _Mesher:
         L = loop.length
         a_end, _ = loop.locate(end)
         span = 4.0 * (float(self.loop.gauge.max()) + float(np.ptp(lines))) + 2.0 * self.h
-        near = [(f.a - a_end + 0.5 * L) % L - 0.5 * L for f in self._faces]
+        near = [(f.a - a_end + 0.5 * L) % L - 0.5 * L for f in self._ends()]
         at_faces = np.array([a_end + d for d in near if abs(d) < span], float)
         out = []
         for nk in lines:
@@ -2999,10 +3056,10 @@ class _Mesher:
                 # beside a slanted face the line can cross the skin and the cap's inner
                 # face carried on past its end, which no material has (BG-173)
                 a = next((b for b in self._beside_faces(a_end, span, g, root) if not self._off_cap(b, nk, w0, m)), a)
-            for b in [*(f.a for f in self._faces), *self._breaks()]:
+            for b in [*(f.a for f in self._ends()), *self._breaks()]:
                 if abs((b - a + 0.5 * L) % L - 0.5 * L) <= self.merge:
                     a = float(b)
-            for f in self._faces:
+            for f in self._ends():
                 # a slanted face: a line that lands on it lands on its outer corner's column
                 # (the face's own span is wrapped, not each end: the ends of a face half the loop
                 # away would wrap to opposite signs and read as a face round the whole loop)
@@ -3023,7 +3080,7 @@ class _Mesher:
         skin to the cap, which a line that is not on the face's outer corner only jumps.
         """
         L = self.loop.length
-        for f in self._faces:
+        for f in self._ends():
             lean = (f.a_inner - f.a + 0.5 * L) % L - 0.5 * L
             into = float(np.sign(lean))
             off = ((a - f.a + 0.5 * L) % L - 0.5 * L) * into
@@ -3041,7 +3098,7 @@ class _Mesher:
         L = self.loop.length
         eps = 4.0 * self.loop.tol
         more = [a_end + (b - a_end + 0.5 * L) % L - 0.5 * L + side
-                for f in self._faces for b in (f.a, f.a_inner) for side in (-eps, eps)]
+                for f in self._ends() for b in (f.a, f.a_inner) for side in (-eps, eps)]
         xs = np.unique(np.concatenate([self._foot_samples(a_end, span), [x for x in more if abs(x - a_end) < span]]))
         gs = np.array([g(x, -1) for x in xs])
         found = [root(float(xs[i]), float(xs[i + 1])) for i in np.flatnonzero((gs[:-1] == 0.0) | (gs[:-1] * gs[1:] < 0.0)).tolist()

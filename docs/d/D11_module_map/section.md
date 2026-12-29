@@ -5,7 +5,7 @@
 
 One structural cross-section built from an aerofoil, a layout and wall gauges.
 
-82 modules, 14,758 lines, 374 public names. ↑ [Module map](../D11_module_map.md)
+82 modules, 14,773 lines, 374 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.section`
 
@@ -22,7 +22,7 @@ Section builders — assemble host only (G-ASSEMBLE). Package, 44 lines, [source
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps`
 
-Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 405 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
+Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 408 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -30,7 +30,7 @@ Build spar-cap wall recipes and SDF projections from CapPlacementRule. Module, 4
 
 ## `implicit_geometry_kernel.section.assembly.build_spar_caps_pads`
 
-per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 318 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
+per_web_pads spar-cap branch (peeled from build_spar_caps). Module, 319 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/build_spar_caps_pads.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -181,7 +181,7 @@ Web anchor geometry helpers for MultiCellSection. Module, 401 lines, [source](..
 
 ## `implicit_geometry_kernel.section.assembly.web_on_cap`
 
-Which member has the ground where a web meets a spar cap (R5.7, decision 0060). Module, 113 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_on_cap.py).
+Which member has the ground where a web meets a spar cap (R5.7, decision 0060). Module, 124 lines, [source](../../../src/implicit_geometry_kernel/section/assembly/web_on_cap.py).
 
 | Name | Kind | Summary |
 |---|---|---|

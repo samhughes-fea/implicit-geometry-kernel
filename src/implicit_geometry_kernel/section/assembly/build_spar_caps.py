@@ -188,6 +188,7 @@ def _caps_continuous_box(
         camber_xy=_camber,
         strip_clip=cap_strip,
         webs=webs,
+        asked=float(abs(xs[-1] - xs[0])),
     )
     cap_lower = _register_cap_side(
         wall=wall_l,
@@ -199,6 +200,7 @@ def _caps_continuous_box(
         camber_xy=_camber,
         strip_clip=cap_strip,
         webs=webs,
+        asked=float(abs(xs[-1] - xs[0])),
     )
     return cap_upper, cap_lower
 
@@ -274,10 +276,10 @@ def _caps_fixed_band(
     (c_u, x_lo_u, x_hi_u, h_u, _, info_u), (c_l, x_lo_l, x_hi_l, _, h_l, info_l) = sides
     cap_h_upper, cap_h_lower = snap_cap_heights(h_u, h_l, spar_cap_ply_pitch_m)
     out = []
-    for surface, label, centre, lo, hi, height, info in (
-            ("suction_surface", ComponentLabel.SPAR_CAP_SUCTION_SURFACE, c_u, x_lo_u, x_hi_u,
+    for band, surface, label, centre, lo, hi, height, info in (
+            (bands[0], "suction_surface", ComponentLabel.SPAR_CAP_SUCTION_SURFACE, c_u, x_lo_u, x_hi_u,
              cap_h_upper, info_u),
-            ("pressure_surface", ComponentLabel.SPAR_CAP_PRESSURE_SURFACE, c_l, x_lo_l, x_hi_l,
+            (bands[1], "pressure_surface", ComponentLabel.SPAR_CAP_PRESSURE_SURFACE, c_l, x_lo_l, x_hi_l,
              cap_h_lower, info_l)):
         camber = info.get("camber_xy")
         strip = None
@@ -327,6 +329,7 @@ def _caps_fixed_band(
             camber_xy=camber,
             strip_clip=strip,
             webs=webs,
+            asked=float(band[1] - band[0]),
         ))
     return out[0], out[1]
 

@@ -297,6 +297,8 @@ entries are from a retired repo-root log.
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
 | [BG-328](#bg-328) | The bond of a sharp trailing edge ends behind the blade in the section solid mesh | Open (#751) |
+| [BG-330](#bg-330) | The section solid mesh refuses some sections with a blunt edge as thin in two places | Open (#755) |
+| [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7391,3 +7393,46 @@ use `trailing_edge="medial"`.
 against the cut's curvature is planned for 0.9.21.
 
 **Status.** Open (#724).
+
+## BG-330
+
+**Symptom.** `section_solid_mesh` refuses some sections with a blunt trailing edge between one and two skins high:
+"the section is thinner than two wall stacks in more than one place". The edge is the only thin place.
+Reproduction: the script in #755, an 18 % thick symmetric section of 1 m chord with a 4.5 mm base and 3 mm skins, pinched.
+
+**Effect on results.** None is wrong: the section has no mesh.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` at 27deb0d0. 0.9.15 to 0.9.17 mesh it (each was run).
+
+**Root cause.** The mesher looks for the thin stretch at 1024 places round the loop. On this section one place
+on each side of the edge is thin, with a medial depth of 2.989 and 2.994 mm in a skin of 3.000 mm. The two places
+between them stand on the base. The base is thin too, 1.5 mm, but a quick screen on the distance across
+the section passes over it: square to a base that distance is the blade's length. So one stretch counted as two, and
+two were joined only where they were less than a skin apart. Here they are 4 mm apart. The depths are right, and the
+tolerance on them is not the cause.
+
+**Workaround.** Use a slightly different base height or skin thickness.
+
+**Status.** Open (#755).
+
+## BG-332
+
+**Symptom.** On a blade with a pinched blunt trailing edge, `layered_solid_mesh` leaves out one corner of the base. The outer
+face runs from the base's other corner straight to a point on the skin 3 to 10 mm ahead. For some bases the elements beside that cut turn over and the blade is refused: "2 elements of the layered solid are inside out".
+Reproduction: the script in #757.
+
+**Effect on results. Silent.** On a 21 % thick section of 1 m chord with 3 mm skins and bases of 4.3 to 6.5 mm, the mesh is
+16 to 27 mm² of trailing skin short per section, 0.2 % of the walls. Lower and higher bases lose less: 3 to 8 mm² from 0.5 to
+3 mm, 11 to 12 mm² at 9 and 14 mm. Smaller elements do not cure it.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` (each was run). `section_solid_mesh` and bonded (`medial`) edges do not have it.
+
+**Root cause.** `layered_solid_mesh` takes its columns from the shell mesh. The section mesher then does not look for a base that
+the two skins share, so the wedge ends on one corner and no column stands on the other.
+
+**Why the tests missed it.** The tests of blunt bases mesh one section. No test compares a layered blade's wall areas at a pinched
+blunt edge with the section's own.
+
+**Workaround.** Use `trailing_edge="medial"`, or compare the walls' area with `section_at(z).solid_regions()`.
+
+**Status.** Open (#757).

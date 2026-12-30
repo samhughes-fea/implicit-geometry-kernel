@@ -2,6 +2,7 @@
 
 import warnings
 
+import numpy as np
 import pytest
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
@@ -21,8 +22,21 @@ def _flatback_to_sharp(**kw):
                          web_positions=(0.2, 0.5), pitch_axis=0.35, **kw)
 
 
-def test_a_pinched_flatback_warns_with_the_margin_and_strict_refuses():
-    geo = _flatback_to_sharp(trailing_edge="pinch")  # the pinch folds the curved trailing-edge skin
+def _without_the_bow_guard(monkeypatch):
+    """Put back the free spline through a run's points and drop the curvature check (BG-308):
+    its overshoot folded the pinched trailing-edge skin, which is how this guard was first seen
+    to work. With both in place no mesh here folds, so the fold is forced to test the guard."""
+    import implicit_geometry_kernel.blade.patch as patch
+    import implicit_geometry_kernel.mesh.shell.quadratic as quadratic
+
+    plain = patch.bowed_seconds
+    monkeypatch.setattr(patch, "bowed_seconds", lambda t, y, bow: plain(t, y, float("inf")))
+    monkeypatch.setattr(quadratic, "_hold_to_curvature", lambda *a, **k: None)
+
+
+def test_a_pinched_flatback_warns_with_the_margin_and_strict_refuses(monkeypatch):
+    _without_the_bow_guard(monkeypatch)
+    geo = _flatback_to_sharp(trailing_edge="pinch")  # the free spline folds the curved trailing-edge skin
     mesh = partition_mesh(geo, h=0.4)
     with pytest.warns(FoldedElementsWarning) as record:
         curved = quadratic_shell_mesh(mesh, geo)
@@ -44,3 +58,16 @@ def test_the_medial_trailing_edge_meshes_curved_without_a_warning():
         warnings.simplefilter("error", FoldedElementsWarning)
         curved = quadratic_shell_mesh(mesh, geo)
     assert float(scaled_jacobians(curved).min()) > 0.0
+
+
+def test_the_pinched_flatback_no_longer_folds():
+    """BG-308: with the bow guard and the curvature check the same mesh does not fold.
+
+    Without them 13 of its 813 curved elements fold (0.9.18 at least, until this fix), all on the trailing edge."""
+    geo = _flatback_to_sharp(trailing_edge="pinch")
+    mesh = partition_mesh(geo, h=0.4)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FoldedElementsWarning)
+        curved = quadratic_shell_mesh(mesh, geo)
+    folded = int(np.sum(~(scaled_jacobians(curved) > 0.0)))
+    assert folded == 0, f"{folded} curved elements fold"

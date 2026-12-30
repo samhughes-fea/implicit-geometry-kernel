@@ -34,7 +34,7 @@ from typing import Any, Callable, ClassVar, Sequence
 
 import numpy as np
 
-from implicit_geometry_kernel.blade.patch import _dedupe, _spline_second
+from implicit_geometry_kernel.blade.patch import _chord, _dedupe, _spline_second, bowed_eval, bowed_seconds
 from implicit_geometry_kernel.blade.skeleton import field_runs, run_t
 from implicit_geometry_kernel.structure import pchip_slopes
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES, Tolerances
@@ -83,9 +83,12 @@ class RunCurve:
     z: float
     points: np.ndarray  # (n, 2) blade-frame x, y, duplicates removed
     t: np.ndarray  # (n,) normalised arc length
+    #: no edge of the curve bows off the run's straight piece between two points by more (m, BG-308)
+    bow: float = float("inf")
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "_m", _spline_second(self.t, self.points) if self.t.size > 1 else self.points * 0)
+        m = bowed_seconds(self.t, self.points, self.bow) if self.t.size > 1 else np.zeros((0, 2, 2))
+        object.__setattr__(self, "_m", m)
 
     def at(self, tq: Any) -> np.ndarray:
         """``(n, 2)`` points of the run at parameters ``tq``; the run's own points at their own ``t``."""
@@ -93,7 +96,7 @@ class RunCurve:
         if self.t.size < 2:
             return np.repeat(self.points[:1], tq.size, axis=0)
         # the spline passes through its knots exactly: a run point at its own t is itself
-        return _spline_eval_vec(self.t, self.points, self._m, tq)  # type: ignore[attr-defined]
+        return bowed_eval(self.t, self.points, self._m, tq)  # type: ignore[attr-defined]
 
 
 @dataclass(frozen=True)
@@ -142,7 +145,8 @@ class FieldReport:
     ``bay_gaps`` holds, for each bay between neighbouring stations, the largest gap to
     the builder measured at its middle (metres) and the run where it was found.
     ``cap_hit`` is True when refinement stopped at ``max_stations`` with a bay still
-    above the fidelity tolerance.
+    above the fidelity tolerance; a ``clamp`` event then names the worst bay, its run
+    and its gap.
     """
 
     stations: tuple[float, ...]
@@ -191,7 +195,8 @@ class BladeField:
         Add stations until every bay is within ``fidelity`` (default). With ``False``
         the field keeps ``zs`` and only measures the gaps.
     max_stations:
-        The station cap: refinement stops there and ``report.cap_hit`` says so.
+        The station cap: refinement stops there, ``report.cap_hit`` says so and a
+        ``clamp`` event names the worst bay, its run and its gap.
     samples:
         Points per run used to measure a gap.
     """
@@ -236,6 +241,14 @@ class BladeField:
             room = int(max_stations) - len(self._curves)
             if room <= 0:
                 cap_hit = True
+                from implicit_geometry_kernel.provenance import emit_event
+
+                gap, z0, z1, name = max(worst)
+                emit_event("clamp", "blade.field",
+                           "the field stopped adding stations at max_stations with bays still further from "
+                           "the blade than the fidelity tolerance",
+                           max_stations=int(max_stations), run=name, z0=z0, z1=z1, gap=gap,
+                           fidelity=tolerances.fidelity, bays=len(worst))
                 break
             worst.sort(reverse=True)
             for _, z0, z1, _ in worst[:room]:
@@ -300,7 +313,9 @@ class BladeField:
         out: dict[str, RunCurve] = {}
         for run in field_runs(graph):
             pts = _dedupe(np.asarray(run.points, float)[:, :2])
-            out[run.name] = RunCurve(run.name, float(z), pts, run_t(pts))
+            # no edge bows off the cut by more than the cut's own tolerance (BG-308)
+            bow = self.tolerances.fidelity * _chord(self.geo, float(z), pts)
+            out[run.name] = RunCurve(run.name, float(z), pts, run_t(pts), bow)
         return out
 
     def _station(self, z: float) -> None:

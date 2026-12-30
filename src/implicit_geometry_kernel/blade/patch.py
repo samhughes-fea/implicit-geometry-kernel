@@ -39,6 +39,7 @@ from implicit_geometry_kernel._numeric import offset_measure
 from implicit_geometry_kernel.blade.skeleton import run_t
 from implicit_geometry_kernel.sdf import distance_hessian
 from implicit_geometry_kernel.structure import PchipLaw, SamplingReport, pchip_slopes
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 CURVATURE_KINDS = ("FLAT", "SINGLY", "DOUBLY", "UMBILIC")
 """Surface kinds by principal curvature, the values of ``SurfaceTensors.kind``."""
@@ -72,6 +73,65 @@ def _spline_second(t: np.ndarray, y: np.ndarray) -> np.ndarray:
         a[k, k + 1] = h[k]
         rhs[k] = 6.0 * (d[k] - d[k - 1])
     return np.linalg.solve(a, rhs)
+
+
+def _chord(geo: Any, z: float, pts: np.ndarray) -> float:
+    """The blade's chord at ``z``, the length the cut's tolerance is a share of; the run's extent without one."""
+    interpolate = getattr(geo, "interpolate", None)
+    if interpolate is not None:
+        return float(interpolate(z)[0])
+    return float(np.max(np.ptp(pts, axis=0)))
+
+
+def bowed_seconds(t: np.ndarray, y: np.ndarray, bow: float) -> np.ndarray:
+    """Second derivatives ``(edge, end, ...)`` of the cubic spline through ``(t, y)`` with no edge bowing more than ``bow`` (BG-308).
+
+    A spline through points that crowd round a corner beside a long straight edge
+    overshoots the edge far, as on a pinched blunt trailing edge. An edge whose spline would leave it
+    by more than ``bow`` is kept straight, and the points on either side get splines of
+    their own, until no curved edge bows more than that. A straight edge is the cut's
+    own outline, which is within the cut's tolerance of the true curve, so keeping one
+    straight never puts the curve further from the blade than the cut is. The test
+    ``(|m_k| + |m_{k+1}|) h^2 / (9 sqrt 3)`` bounds the spline's offset from the edge's
+    chord all along it, an S-shaped edge too (``|a^3 - a| <= 2 / (3 sqrt 3)`` on
+    ``0 <= a <= 1``). With ``bow`` infinite this is the plain spline of :func:`_spline_second`.
+    """
+    t = np.asarray(t, float)
+    y = np.asarray(y, float)
+    n = len(t)
+    m = np.zeros((max(n - 1, 0), 2) + y.shape[1:])
+    todo = [(0, n - 1)]
+    while todo:
+        i, j = todo.pop()
+        if j - i < 2:
+            continue
+        mm = _spline_second(t[i:j + 1], y[i:j + 1])
+        h = np.diff(t[i:j + 1])
+        size = np.linalg.norm(mm.reshape(j - i + 1, -1), axis=1)
+        off = (size[:-1] + size[1:]) * h * h / (9.0 * np.sqrt(3.0))
+        k = int(np.argmax(off))
+        if off[k] <= bow:
+            m[i:j, 0], m[i:j, 1] = mm[:-1], mm[1:]
+            continue
+        todo += [(i, i + k), (i + k + 1, j)]
+    return m
+
+
+def bowed_eval(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: np.ndarray, order: int = 0) -> np.ndarray:
+    """Value (``order`` 0), first or second derivative at ``tq`` of the spline of :func:`bowed_seconds`."""
+    t = np.asarray(t, float)
+    y = np.asarray(y, float)
+    tq = np.atleast_1d(np.asarray(tq, float))
+    k = np.clip(np.searchsorted(t, tq, side="right") - 1, 0, len(t) - 2)
+    h = (t[k + 1] - t[k])[:, None]
+    a = ((t[k + 1] - tq)[:, None]) / h
+    b = ((tq - t[k])[:, None]) / h
+    m0, m1 = m[k, 0], m[k, 1]
+    if order == 0:
+        return a * y[k] + b * y[k + 1] + ((a**3 - a) * m0 + (b**3 - b) * m1) * h * h / 6.0
+    if order == 1:
+        return (y[k + 1] - y[k]) / h + (-(3 * a * a - 1) * m0 + (3 * b * b - 1) * m1) * h / 6.0
+    return a * m0 + b * m1
 
 
 def _spline_eval(t: np.ndarray, y: np.ndarray, m: np.ndarray, tq: float, order: int) -> np.ndarray:
@@ -443,10 +503,10 @@ class PartitionPatch:
                 raise ValueError(f"run {self.name!r} is not on the shell graph at z = {zj:g}")
             pts = _dedupe(np.asarray(runs[self.name].points, float)[:, :2])
             tt = run_t(pts)
-            mm = _spline_second(tt, pts)
-            for i, ti in enumerate(self.t):
-                p = _spline_eval(tt, pts, mm, float(ti), 0)
-                grid[i, j] = (p[0], p[1], float(zj))
+            # no edge may bow off the cut by more than the cut's own tolerance (BG-308)
+            bow = _TOL.fidelity * _chord(geo, float(zj), pts)
+            grid[:, j, :2] = bowed_eval(tt, pts, bowed_seconds(tt, pts, bow), self.t)
+            grid[:, j, 2] = float(zj)
         self.grid = grid
         self.sampling: list[SamplingReport] = []
         self._rows: list[tuple] = []

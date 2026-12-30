@@ -8,7 +8,7 @@ they place an extent. They are those of
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
@@ -40,11 +40,11 @@ def extent_problems(extents: Sequence[Any]) -> list[str]:
     return problems
 
 
-def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
+def extents_at(extents: Sequence[Any], z: float, beyond: Callable[[], frozenset[str]] | None = None) -> list[Any]:
     """The ``extents`` whose span window holds ``z``: the rule of the section cut (``blade.hosts.extents_at``).
 
-    Kept here because ``mesh`` enters ``blade`` through its door. Where a layer is two extents that
-    meet at ``z``, only the one that begins there is kept (BG-273).
+    Kept here because ``mesh`` enters ``blade`` through its door. A window holds its start and
+    not its end, unless its wall ends there too (BG-336).
 
     Parameters
     ----------
@@ -52,6 +52,10 @@ def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
         The extents.
     z : float
         Span position in metres.
+    beyond : callable, optional
+        Gives the partitions with a wall just outboard of ``z`` (a cut's ``_beyond``); asked
+        only where an extent ends at ``z``. An extent on any other host keeps the end of its
+        window. Without it every wall goes on.
 
     Returns
     -------
@@ -60,6 +64,17 @@ def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
     """
     tol = DEFAULT_TOLERANCES.coincident
     here = [e for e in extents if e.z_range is None or e.z_range[0] - tol <= z <= e.z_range[1] + tol]
-    begun = {(e.host, e.layer) for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
-    return [e for e in here if e.z_range is None or (e.host, e.layer) not in begun
-            or z <= e.z_range[0] + tol or z < e.z_range[1] - tol]
+    ending = [e for e in here if e.z_range is not None and z >= e.z_range[1] - tol]
+    if not ending:
+        return here
+    names = None if beyond is None else beyond()
+    begun = {e.host for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
+
+    def stays(host: str) -> bool:
+        """Whether the wall of ``host`` ends at ``z``, with no layer of its region beginning over it."""
+        if names is None or host in names or any(name.split(":", 1)[0] == host for name in names):
+            return False
+        return host.split(":", 1)[0] not in begun
+
+    gone = {id(e) for e in ending if not stays(str(e.host))}
+    return [e for e in here if id(e) not in gone]

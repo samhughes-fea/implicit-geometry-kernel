@@ -8,15 +8,20 @@ is exact for it, or raise where no answer exists.
 It also holds the measure of a layer offset from a curve or a surface
 (:func:`offset_measure`, :func:`offset_moments`): one law that the strip integrals,
 the section jet, the surface patch and the mesh's node records all use, so it sits
-where every layer may import it.
+where every layer may import it. For the same reason it holds where a spar cap that stops in a
+web ends on the skin (:func:`feet_where_it_stops`, BG-317), which the section's split, the shell
+graph's cap runs and the check of those runs share.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+
+from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 
 
 def segment_param(num: ArrayLike, den: ArrayLike, *, clamp: bool = True) -> NDArray[np.float64]:
@@ -153,10 +158,67 @@ def parse_number(text: str) -> float | None:
     return float(token) if _NUMBER.fullmatch(token) else None
 
 
+def _to_polyline(points: np.ndarray, line: np.ndarray) -> np.ndarray:
+    """The shortest vector from each point to an open polyline."""
+    a, along = line[:-1], np.diff(line, axis=0)
+    p = points[:, None, :]
+    t = segment_param(np.sum((p - a) * along, axis=2), np.sum(along * along, axis=1))
+    gaps = a + t[:, :, None] * along - p
+    return gaps[np.arange(len(points)), np.linalg.norm(gaps, axis=2).argmin(axis=1)]
+
+
+def _stops_in(cap: np.ndarray, web: np.ndarray, thickness: float) -> bool:
+    """Whether a cap, given from its end inwards, stops in a web: its end is in the web's thickness and the cap goes across it."""
+    gaps = _to_polyline(cap, web)
+    off = np.linalg.norm(gaps, axis=1)
+    outside = np.nonzero(off > 0.5 * thickness + _TOL.coincident)[0]
+    if not outside.size or outside[0] == 0:
+        return False
+    if off[0] <= _TOL.coincident or gaps[0] @ gaps[outside[0]] <= 0.0:
+        return True  # it reaches the web's mid-line, or ends past it
+    # it ends short of the mid-line: straight on, it would meet it within the web's thickness
+    heading = (cap[0] - cap[1]) / np.linalg.norm(cap[0] - cap[1])
+    return bool(off[0] ** 2 <= thickness * float(gaps[0] @ heading))
+
+
+def feet_where_it_stops(cap: np.ndarray, points: np.ndarray, host_points: np.ndarray,
+                        webs: Sequence[tuple[np.ndarray, float]]) -> tuple[np.ndarray | None, np.ndarray | None]:
+    """The web feet the first and last pair of a cap's bond stand for, ``None`` where the cap does not stop in a web (BG-317).
+
+    A cap's end is paired with the skin square to the skin. Where the skin slants across a web
+    that pair is off the web's foot, by the cap's depth times the tangent of the slant, on
+    either side of it, though the cap stops in the web: its place on the skin is the foot.
+    ``cap`` is the cap's mid-line, ``points`` and ``host_points`` the bond's pairs, and ``webs``
+    each web's mid-line and thickness. The cap stops in a web when its own end is within half
+    the web's thickness of the web's mid-line and the cap goes across the web there. One that
+    runs on past the web's face, or turns to lie along the web at a round nose, does not.
+    """
+    line = cap[:, :2]
+    feet: list[np.ndarray | None] = [None, None]
+    for e in (0, -1):
+        tip = points[e, :2]
+        inwards = next((c for c in (line, line[::-1]) if np.linalg.norm(c[0] - tip) <= _TOL.coincident), None)
+        if inwards is None or not webs:
+            continue
+        mid, thickness = min(((m[:, :2], w) for m, w in webs), key=lambda it: np.linalg.norm(_to_polyline(tip[None], it[0])))
+        if _stops_in(inwards, mid, thickness):
+            ends = mid[[0, -1]]  # the web's foot on the cap's side is the one nearer the cap
+            feet[e] = ends[int(np.linalg.norm(_to_polyline(ends, line), axis=1).argmin())]
+    return feet[0], feet[1]
+
+
+def only_past_the_foot(host_points: np.ndarray, feet: tuple[np.ndarray | None, np.ndarray | None]) -> bool:
+    """Whether a bond runs from a web's foot to the projection of a cap's end that stops in that web: no cap is there (BG-317)."""
+    return any(foot is not None and np.linalg.norm(host_points[other, :2] - foot) <= _TOL.gap
+               for foot, other in zip(feet, (-1, 0)))
+
+
 __all__ = [
     "ROUNDOFF_STEP",
+    "feet_where_it_stops",
     "offset_measure",
     "offset_moments",
+    "only_past_the_foot",
     "outer_graph",
     "parse_number",
     "segment_param",

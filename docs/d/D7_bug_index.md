@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-283, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-308, BG-310, BG-312, BG-313, BG-316, BG-319, BG-321, BG-322, BG-325, BG-328, BG-330 to BG-334 | 62 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-283, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-308, BG-310, BG-312, BG-313, BG-316, BG-317, BG-319, BG-321, BG-322, BG-325, BG-328, BG-330 to BG-334 | 62 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |

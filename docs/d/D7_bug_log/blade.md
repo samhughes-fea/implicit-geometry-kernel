@@ -299,6 +299,7 @@ entries are from a retired repo-root log.
 | [BG-328](#bg-328) | The bond of a sharp trailing edge ends behind the blade in the section solid mesh | Open (#751) |
 | [BG-330](#bg-330) | The section solid mesh refuses some sections with a blunt edge as thin in two places | Open (#755) |
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
+| [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7440,3 +7441,27 @@ blunt edge with the section's own.
 **Workaround.** Use `trailing_edge="medial"`, or compare the walls' area with `section_at(z).solid_regions()`.
 
 **Status.** Open (#757).
+
+## BG-333
+
+**Symptom.** At a bonded (`medial`) blunt trailing edge, `section_solid_mesh` gives more than half of the bond to the two skins
+beside it. It happens in a narrow range of base heights just below the one where the section's bond goes.
+Reproduction: the script in #759.
+
+**Effect on results. Silent.** On a 21 % thick symmetric section of 1 m chord with 3 mm skins and bases of 2.1 to 2.3 mm, the
+bond has 1.4 to 1.7 mm² where the section has 4.5 to 3.7 mm². The skins hold the rest: the outline and the total area are right.
+The bond's own stress and its share of a load are wrong; the section's stiffness hardly moves.
+
+**Affected versions.** `main` at 27deb0d0. 0.9.15, 0.9.17, 0.9.18 and 0.9.19 (each was run) have too much bond there instead, 8.9 mm²,
+as at other low blunt bases (BG-250, BG-251). Pinched edges have no bond, and `layered_solid_mesh` is right.
+
+**Root cause.** The wedge leaves out a column that is less than half the last disc ahead of the base's own columns, to have no
+sliver there. It asked the same of the column where each skin ends. That column is the border between the skin and the bond, so the
+border moved to the base's column.
+
+**Why the tests missed it.** The tests of bonded blunt bases allow 1 mm² a region, and none of their bases is in the range. The area
+check allowed a region an element's worth of difference, some 100 mm², so a bond of 4 mm² could not fail it.
+
+**Workaround.** Compare the mesh's `region_areas()` with `solid_regions(cut)`, or change the base's height by a tenth of a skin.
+
+**Status.** Open (#759).

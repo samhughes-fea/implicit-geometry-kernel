@@ -286,7 +286,7 @@ entries are from a retired repo-root log.
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
 | [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
-| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | Fixed (#PRNUM) |
+| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | Fixed (#763) |
 | [BG-309](#bg-309) | A layer window end a hair past a regular row made a sliver bay in the shell mesh | Fixed (#625) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
@@ -7426,7 +7426,7 @@ the bowed spline, an S-shaped edge, `RunCurve` and `PartitionPatch` within the c
 circle's sagitta (equations), and a far mid-node put on the cut. `tests/test_quadratic_fold_warning.py`
 counts the folded curved elements of the made-up pinched blade: none (13 without the cure). `tests/blade/test_field_probe.py` checks the `clamp` event of a field stopped at its cap.
 
-**Status.** Fixed (#PRNUM, closes #724).
+**Status.** Fixed (#763, closes #724).
 
 ## BG-309
 

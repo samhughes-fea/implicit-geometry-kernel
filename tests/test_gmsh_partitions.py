@@ -1,6 +1,7 @@
 """Gmsh benchmark on the partition mesher's own partitions (plan L9, decision 0019)."""
 
 import importlib.util
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -23,6 +24,29 @@ def geo():
 @pytest.fixture(scope="module")
 def native(geo):
     return partition_mesh(geo, h=0.25)
+
+
+#: Rules of the native mesher's own rows (decisions 0030 and 0052). Gmsh lays out its own rows inside a
+#: partition (decision 0019), so a bond row of its own need not meet a skin node and a triangle may stand anywhere
+NATIVE_ROWS = ("skin triangles outside the trailing-edge closure", "trailing-edge bond rows without a skin node")
+
+
+def _bond_junction(mesh):
+    """The length along which the trailing-edge bond is on the skin, each of its edges on two skin elements."""
+    sides = {s: Counter(frozenset(p) for e, t in zip(mesh.elements, mesh.surface) if t == s
+                        for p in zip(e, (*e[1:], e[0]))) for s in ("skin", "trailing_edge_bond")}
+    skin_nodes = {k for side in sides["skin"] for k in side}
+    on_skin = [side for side in sides["trailing_edge_bond"] if side <= skin_nodes]
+    assert on_skin and all(sides["skin"][side] == 2 for side in on_skin)
+    xyz = np.asarray(mesh.nodes, float)
+    return sum(float(np.linalg.norm(np.subtract(*xyz[list(side)]))) for side in on_skin)
+
+
+def _check_against_native(mesh, native):
+    assert [m for m in check_shell_mesh(mesh) if not m.startswith(NATIVE_ROWS)] == []
+    # what the rule on the bond's rows is for: the bond joins the skin along its whole length. Both junctions
+    # run through the same points of the skeleton, straight between them
+    assert _bond_junction(mesh) == pytest.approx(_bond_junction(native), rel=1e-6)
 
 
 def test_station_rows_close_the_ring_and_match_the_skeleton(native):
@@ -58,7 +82,7 @@ def test_station_rows_need_a_skeleton(geo):
 @needs_gmsh
 def test_gmsh_meshes_the_same_partitions(geo, native):
     mesh = mesh_partitions(geo, h=0.25, native=native)
-    assert check_shell_mesh(mesh) == []
+    _check_against_native(mesh, native)
     assert mesh.provenance()["mesher"] == "gmsh"
     assert set(mesh.constructor) == {"gmsh"}
     assert len(mesh.element_quality) == len(mesh.elements)
@@ -81,7 +105,7 @@ def test_gmsh_meshes_the_same_partitions(geo, native):
 @needs_gmsh
 def test_gmsh_per_bay_keeps_the_native_stations(geo, native):
     mesh = mesh_partitions(geo, h=0.25, native=native, per_bay=True)
-    assert check_shell_mesh(mesh) == []
+    _check_against_native(mesh, native)
     z = np.asarray(mesh.nodes)[:, 2]
     for zs in native.stations:
         assert np.any(np.abs(z - zs) < 1e-9)

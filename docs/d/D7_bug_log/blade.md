@@ -268,13 +268,13 @@ entries are from a retired repo-root log.
 | [BG-255](#bg-255) | A blade with unequal suction and pressure skins cannot be cut | **Open** (#648) |
 | [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
 | [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
-| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
 | [BG-281](#bg-281) | Shell elements carry the wrong cap area where the layout changes just beside a mesh row, or the column count changes | Fixed (#735) |
 | [BG-282](#bg-282) | An element that covers a panel, a cap and the trailing-edge closure at once takes one wall whole | Fixed (#735) |
 | [BG-283](#bg-283) | A section cut close to the place where a cap starts from zero thickness takes gigabytes of memory | Fixed (#735) |
 | [BG-291](#bg-291) | Elements past the end of a layer that shares a mesh row keep the wall from before it | Fixed (#735) |
 | [BG-304](#bg-304) | An element's share is read on the skin across a thin section, in a bay whose layout changes | Fixed (#735) |
 | [BG-310](#bg-310) | An element of the trailing-edge closure keeps its wall whole where a cap starts inside it | **Open** (#726) |
+| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Fixed** (#761) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 | [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
 | [BG-293](#bg-293) | Layers thicker than the section's skin leave a hole and an overlap beside a cap end of the section solid, with no error | **Open** (#704) |
@@ -286,14 +286,21 @@ entries are from a retired repo-root log.
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
 | [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
+| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | **Open** (#724) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 | [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
+| [BG-331](#bg-331) | The section solid mesh refuses a section whose blunt base is just as deep as a skin | Fixed (#758) |
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
+| [BG-328](#bg-328) | The bond of a sharp trailing edge ends behind the blade in the section solid mesh | Open (#751) |
+| [BG-330](#bg-330) | The section solid mesh refuses some sections with a blunt edge as thin in two places | Open (#755) |
+| [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
+| [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
+| [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -6533,15 +6540,23 @@ triangles outside the trailing-edge closure, and trailing-edge bond rows without
 **Effect.** The benchmark mesh from Gmsh does not meet the shell mesh's own invariants. The native
 mesh is not affected.
 
-**Affected versions.** Seen before 0.9.17. Not checked again since.
+**Affected versions.** From the commit that made the medial trailing edge the default (#418, 0.9.15) to 0.9.19.
 
 **Reproduction.** Those two tests, with Gmsh and `libGLU.so.1` installed.
 
-**Root cause.** Not traced yet.
+**Root cause.** The tests are out of date, not the wrapper. Since #418 the trailing edge has a closure and
+a bond by default (decision 0030). `check_shell_mesh` holds the rows the native mesher makes there to two
+rules. Gmsh meshes each partition with rows of its own (decision 0019), so a row of its bond need not meet a
+skin node, and its triangles may stand anywhere in a skin. The two reports are about those rules only.
 
-**Fix.** None yet: both pass, or the invariants are stated not to hold for the benchmark mesh.
+**Fix.** The tests state that the two rules do not hold for the benchmark mesh, and check in their place what
+the rule on the bond is for: every edge of the bond that is on the skin is shared by two skin elements, and
+together they are as long as on the native mesh. Every other invariant is checked as before.
 
-**Status.** Open (#523).
+**Verification.** Both tests pass with Gmsh 4.15.0. The two lengths agree within 2e-8 (numerics; the
+tolerance is 1e-6).
+
+**Status.** Fixed (#761, closes #523).
 
 ## BG-244
 
@@ -7294,3 +7309,201 @@ millimetre stays between them.
 span with their spacing.
 
 **Status.** Open (#698).
+
+## BG-331
+
+**Symptom.** `section_solid_mesh` refuses a section whose blunt trailing edge is just as deep as a skin is thick:
+"2 elements of the section solid mesh are inside out". A base 5 µm lower or 30 µm higher meshes. Reproduction:
+the script in #756, a 21 % thick symmetric section of 1 m chord with a 4.6808 mm base and 3 mm skins, pinched or bonded.
+
+**Effect on results.** None is wrong: the section has no mesh.
+
+**Affected versions.** None that is released. `main` from #656 until this fix; the check added in #700 refuses
+it. 0.9.18 and 0.9.19 mesh it.
+
+**Root cause.** The last disc on the base touches the base and both sides. Its radius is 3.002 mm here, for a skin of
+3.000 mm. A base is taken as closed by the two skins up to one merge distance (0.001 of the element size) past the skin's
+thickness. The wedge between the skins then starts 2 µm behind that disc's centre, where the base's own
+two columns start, so its first column crosses them.
+
+**Why the tests missed it.** The range of bases is 30 µm wide, and the tests' bases were round multiples of the skin.
+
+**Similar code.** `layered_solid_mesh` takes its columns from the shell mesh, not from this rule, and does not have the fault
+(run at a base 10 µm under, at and 10 µm over).
+
+**Fix.** A wedge that starts at that centre to rounding, or behind it, has no columns of its own: the
+base's columns follow the walls directly. Other sections keep their meshes.
+
+**Check that now catches it (code to code).** In `tests/mesh/test_solid_blunt_base.py`,
+`test_a_base_just_as_deep_as_a_skin_has_no_folded_element_bg331` takes bases from 5 µm under to 40 µm over, and
+`test_blunt_bases_near_one_and_two_skins_high_mesh_bg331` takes 16 random sections with bases of one to two skins. Every
+wall's area is the section's own to 1 mm².
+
+**Status.** Fixed (#758, closes #756).
+
+## BG-328
+
+**Symptom.** On an aerofoil with a sharp trailing edge and a bonded (medial) closure, `section_solid_mesh`
+puts the bond's last node where the two skins' outer lines would meet if they were straight, and not at
+the outline's tip. No error is raised. Public reproduction: the script in #751, a NACA 0012 of 1 m chord with
+9 mm skins and no web.
+
+**Effect on results.** The mesh of that section ends 0.62 mm behind the outline, and its bond has 1.3 % too
+much area in 0.9.15 to 0.9.19 and 0.43 % too much (0.6 mm²) on `main`, where the bond has more columns (BG-250).
+With 3 mm skins the node is 0.06 mm out. The skins are not affected.
+
+**Affected versions.** 0.9.15, the first with this mesh, to 0.9.19 (each was run), and `main` at df46b5e6.
+
+**Root cause.** `_tip_point` gives the outline's farthest vertex for a pinched edge. For a bond it gave the mitre's
+point of the loop's corner, half a gauge over the sine of the half angle past the corner. That is the tip only
+where both sides are straight from the corner on. BG-250 made it the outline's vertex where the outline runs on
+past the mitre's point (a cusp), and left the other side: a wall that curves inwards towards the tip closes
+short of that point, which is then behind the blade.
+
+**Why the tests missed it.** The test of BG-250 has cusped aerofoils only, whose tip is the farther of the two
+points, and no test compared the end of a bonded mesh with the outline's end. The area checks allow 2 % of a wall
+region, and the surplus is 0.43 %.
+
+**Similar code.** `layered_solid_mesh` closes its sections with the same routine and has the same fault. A pinched
+edge and an edge with a base use the outline's own points and are right.
+
+**Fix.** Known, not merged: the bond ends on the outline's own tip wherever that is not the mitre's point. The bond's
+area is then within 0.05 %. The bond's last nodes move on every bonded sharp edge, a default mesh, so the change
+waits for the next release.
+
+**Status.** Open (#751).
+
+## BG-308
+
+**Symptom.** `quadratic_shell_mesh` puts mid-side nodes far off their edges where a run of the
+shell graph has points a millimetre or two apart beside one long straight piece, as a pinched blunt
+trailing edge (`trailing_edge="pinch"`) gives. Where that folds an element it raises a
+`FoldedElementsWarning` and still returns the mesh; where it does not, there is no warning. On the
+made-up flatback-to-sharp blade of `tests/test_quadratic_fold_warning.py` (`2D-F-LC-0R`,
+`trailing_edge="pinch"`, `h=0.4`), 13 of 813 curved elements fold; with `trailing_edge="medial"`, none do.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` measured; the patch's spline is older (plan G20),
+so earlier versions are likely affected; not known yet which.
+
+**Effect on results.** Curved shell meshes beside such runs: mid-side nodes off the wall, folded
+elements, and wrong stiffness and mass from them. Node curvature fields (`mesh/shell/fields.py`),
+joint angles (`blade/joints.py`), fibre rules and tows read the same patch. The blade field's run
+curves (`RunCurve`, so `BladeField` and the probe) between a run's points. They run past a pinched blunt edge by
+0.15, 1.05, 3.5, 8.3 and 14 mm at bases of 3, 5.5, 12, 25 and 40 mm on a made-up prismatic section (21 % thick, 1 m chord,
+3 mm skins; 0.9.17, 0.9.19 and `main` measured). The frames there (`reference_frame`, and the `e1`/`e3` of section and
+layered solids that read them) can be off by up to 77 degrees with no warning, and the field then adds stations up to its
+cap of 257, which only `report.cap_hit` reports. Linear shell meshes are
+not affected: their nodes lie on the cut.
+
+**Reproduce.** `tests/test_quadratic_fold_warning.py`'s `_flatback_to_sharp(trailing_edge="pinch")`,
+`partition_mesh(geo, h=0.4)`, `quadratic_shell_mesh(mesh, geo)`: a `FoldedElementsWarning` names 13
+folded trailing-edge elements.
+
+**Root cause.** `PartitionPatch` threads one not-a-knot cubic spline through all of a run's points
+at each station, and `RunCurve` does the same. Beside points that stand close together the spline over a
+long straight piece bows far off it.
+
+**Why the tests missed it.** The patch tests use made-up runs with evenly spaced points. The
+quadratic mesh's checks test the elements' Jacobians, not where the mid-side nodes lie, and a node
+far off can still give a positive Jacobian. The fold warning's own test folded the pinched skin only
+through this overshoot, so the fold was read as a property of the pinch.
+
+**Workaround.** Take the mid-side nodes as the midpoints of the linear mesh's straight edges, or
+use `trailing_edge="medial"`.
+
+**Fix.** Not merged yet; a cure that keeps such an edge straight and checks every mid-side node
+against the cut's curvature is planned for 0.9.21.
+
+**Status.** Open (#724).
+
+## BG-330
+
+**Symptom.** `section_solid_mesh` refuses some sections with a blunt trailing edge between one and two skins high:
+"the section is thinner than two wall stacks in more than one place". The edge is the only thin place.
+Reproduction: the script in #755, an 18 % thick symmetric section of 1 m chord with a 4.5 mm base and 3 mm skins, pinched.
+
+**Effect on results.** None is wrong: the section has no mesh.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` at 27deb0d0. 0.9.15 to 0.9.17 mesh it (each was run).
+
+**Root cause.** The mesher looks for the thin stretch at 1024 places round the loop. On this section one place
+on each side of the edge is thin, with a medial depth of 2.989 and 2.994 mm in a skin of 3.000 mm. The two places
+between them stand on the base. The base is thin too, 1.5 mm, but a quick screen on the distance across
+the section passes over it: square to a base that distance is the blade's length. So one stretch counted as two, and
+two were joined only where they were less than a skin apart. Here they are 4 mm apart. The depths are right, and the
+tolerance on them is not the cause.
+
+**Workaround.** Use a slightly different base height or skin thickness.
+
+**Status.** Open (#755).
+
+## BG-332
+
+**Symptom.** On a blade with a pinched blunt trailing edge, `layered_solid_mesh` leaves out one corner of the base. The outer
+face runs from the base's other corner straight to a point on the skin 3 to 10 mm ahead. For some bases the elements beside that cut turn over and the blade is refused: "2 elements of the layered solid are inside out".
+Reproduction: the script in #757.
+
+**Effect on results. Silent.** On a 21 % thick section of 1 m chord with 3 mm skins and bases of 4.3 to 6.5 mm, the mesh is
+16 to 27 mm² of trailing skin short per section, 0.2 % of the walls. Lower and higher bases lose less: 3 to 8 mm² from 0.5 to
+3 mm, 11 to 12 mm² at 9 and 14 mm. Smaller elements do not cure it.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` (each was run). `section_solid_mesh` does not have it. Bonded (`medial`) edges have a
+larger fault of the same kind (BG-334).
+
+**Root cause.** `layered_solid_mesh` takes its columns from the shell mesh. The section mesher then does not look for a base that
+the two skins share, so the wedge ends on one corner and no column stands on the other.
+
+**Why the tests missed it.** The tests of blunt bases mesh one section. No test compares a layered blade's wall areas at a pinched
+blunt edge with the section's own.
+
+**Workaround.** Compare the walls' area with `section_at(z).solid_regions()`, or mesh the sections with `section_solid_mesh`.
+
+**Status.** Open (#757).
+
+## BG-333
+
+**Symptom.** At a bonded (`medial`) blunt trailing edge, `section_solid_mesh` gives more than half of the bond to the two skins
+beside it. It happens in a narrow range of base heights just below the one where the section's bond goes.
+Reproduction: the script in #759.
+
+**Effect on results. Silent.** On a 21 % thick symmetric section of 1 m chord with 3 mm skins and bases of 2.1 to 2.3 mm, the
+bond has 1.4 to 1.7 mm² where the section has 4.5 to 3.7 mm². The skins hold the rest: the outline and the total area are right.
+The bond's own stress and its share of a load are wrong; the section's stiffness hardly moves.
+
+**Affected versions.** `main` at 27deb0d0. 0.9.15, 0.9.17, 0.9.18 and 0.9.19 (each was run) have too much bond there instead, 8.9 mm²,
+as at other low blunt bases (BG-250, BG-251). Pinched edges have no bond. `layered_solid_mesh` has too much bond
+there for a reason of its own (BG-334).
+
+**Root cause.** The wedge leaves out a column that is less than half the last disc ahead of the base's own columns, to have no
+sliver there. It asked the same of the column where each skin ends. That column is the border between the skin and the bond, so the
+border moved to the base's column.
+
+**Why the tests missed it.** The tests of bonded blunt bases allow 1 mm² a region, and none of their bases is in the range. The area
+check allowed a region an element's worth of difference, some 100 mm², so a bond of 4 mm² could not fail it.
+
+**Workaround.** Compare the mesh's `region_areas()` with `solid_regions(cut)`, or change the base's height by a tenth of a skin.
+
+**Status.** Open (#759).
+
+## BG-334
+
+**Symptom.** On a blade with a bonded (`medial`) blunt trailing edge, `layered_solid_mesh` runs the bond on behind the base, to the
+point where the two skins' outer lines would meet. Reproduction: the script in #760.
+
+**Effect on results. Silent.** On a 21 % thick section of 1 m chord with 3 mm skins the mesh ends 1, 2 and 4 mm behind the edge for
+bases of 0.5, 1 and 2 mm, and has 8.9 mm² of bond where the section has 8.6, 7.9 and 4.9 mm². With 4 mm skins and a 3.5 mm base it
+has 28.6 mm² of bond where the section has none. With a 4 mm base and 3 mm skins, where there is no bond either, one corner of the
+base is left out, 3.3 mm². Smaller elements do not cure it.
+
+**Affected versions.** 0.9.15, 0.9.17, 0.9.18, 0.9.19 and `main` at 27deb0d0 (each was run). `section_solid_mesh` ends the
+bond on the base (its own fault there is BG-333).
+
+**Root cause.** `layered_solid_mesh` takes its columns from the shell mesh. The section mesher then does not look for a base, so the
+wedge ends in one point. BG-332 is the same fault at a pinched edge.
+
+**Why the tests missed it.** The tests of blunt bases mesh one section, and those of layered blades have sharp or wide edges. No test
+compared a layered blade with an exact volume, or its outermost node with the outline.
+
+**Workaround.** Mesh the sections with `section_solid_mesh`, or compare the bond's `region_volumes()` with the section's `solid_regions`.
+
+**Status.** Open (#760).

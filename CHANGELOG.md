@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Tests: nine checks that CI does not run (they need published blade files or Gmsh) follow the behaviour decided since they were written: caps only where the file places them (BG-182), webs that end with their layers (BG-142) and the medial trailing edge's closure and bond (BG-258, #523; decisions 0030 and 0052). (#PRNUM)
 - Tests: nine checks that CI does not run (they need published blade files or Gmsh) follow the behaviour decided since they were written: caps only where the file places them (BG-182), webs that end with their layers (BG-142) and the medial trailing edge's closure and bond (decisions 0030 and 0052). (#PRNUM)
 - **Fixed:** `section_solid_mesh` meshes a section whose blunt trailing edge is just as deep as a skin is thick, to within about 0.03 mm (BG-331, #756). The columns of a wedge a few microns long crossed the base's own, and the section was refused as inside out. No release has the fault, and no other mesh moves. (#758)
 - **Known issue:** where a windIO layer's edge crosses a web's foot, or another end of a partition, between two span samples, the layer is too narrow on both sides of it, with no error (BG-289, #698). Two layers that meet there in the file leave a narrow strip with only the layers around it, and a section analysis that reads its laminates from the layers gets far too little torsional stiffness. More span samples (`zs` of `layer_extents_from_windio`) make the strip shorter along the span.

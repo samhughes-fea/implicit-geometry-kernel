@@ -268,13 +268,13 @@ entries are from a retired repo-root log.
 | [BG-255](#bg-255) | A blade with unequal suction and pressure skins cannot be cut | **Open** (#648) |
 | [BG-256](#bg-256) | `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them | **Open** (#657) |
 | [BG-257](#bg-257) | The trailing-edge bond's normal changes side, so its layers can be listed upside down | **Open** (#572) |
-| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Open** (#523) |
 | [BG-281](#bg-281) | Shell elements carry the wrong cap area where the layout changes just beside a mesh row, or the column count changes | Fixed (#735) |
 | [BG-282](#bg-282) | An element that covers a panel, a cap and the trailing-edge closure at once takes one wall whole | Fixed (#735) |
 | [BG-283](#bg-283) | A section cut close to the place where a cap starts from zero thickness takes gigabytes of memory | Fixed (#735) |
 | [BG-291](#bg-291) | Elements past the end of a layer that shares a mesh row keep the wall from before it | Fixed (#735) |
 | [BG-304](#bg-304) | An element's share is read on the skin across a thin section, in a bay whose layout changes | Fixed (#735) |
 | [BG-310](#bg-310) | An element of the trailing-edge closure keeps its wall whole where a cap starts inside it | **Open** (#726) |
+| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Fixed** (#PRNUM) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 | [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
 | [BG-293](#bg-293) | Layers thicker than the section's skin leave a hole and an overlap beside a cap end of the section solid, with no error | **Open** (#704) |
@@ -6518,15 +6518,23 @@ triangles outside the trailing-edge closure, and trailing-edge bond rows without
 **Effect.** The benchmark mesh from Gmsh does not meet the shell mesh's own invariants. The native
 mesh is not affected.
 
-**Affected versions.** Seen before 0.9.17. Not checked again since.
+**Affected versions.** From the commit that made the medial trailing edge the default (#418, 0.9.15) to 0.9.19.
 
 **Reproduction.** Those two tests, with Gmsh and `libGLU.so.1` installed.
 
-**Root cause.** Not traced yet.
+**Root cause.** The tests are out of date, not the wrapper. Since #418 the trailing edge has a closure and
+a bond by default (decision 0030). `check_shell_mesh` holds the rows the native mesher makes there to two
+rules. Gmsh meshes each partition with rows of its own (decision 0019), so a row of its bond need not meet a
+skin node, and its triangles may stand anywhere in a skin. The two reports are about those rules only.
 
-**Fix.** None yet: both pass, or the invariants are stated not to hold for the benchmark mesh.
+**Fix.** The tests state that the two rules do not hold for the benchmark mesh, and check in their place what
+the rule on the bond is for: every edge of the bond that is on the skin is shared by two skin elements, and
+together they are as long as on the native mesh. Every other invariant is checked as before.
 
-**Status.** Open (#523).
+**Verification.** Both tests pass with Gmsh 4.15.0. The two lengths agree within 2e-8 (numerics; the
+tolerance is 1e-6).
+
+**Status.** Fixed (#PRNUM, closes #523).
 
 ## BG-244
 

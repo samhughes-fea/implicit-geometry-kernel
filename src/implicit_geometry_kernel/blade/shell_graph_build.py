@@ -8,6 +8,7 @@ import numpy as np
 
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES as _TOL
 from implicit_geometry_kernel.blade.cut import SectionWall
+from implicit_geometry_kernel._numeric import feet_where_it_stops, only_past_the_foot
 
 if TYPE_CHECKING:
     from implicit_geometry_kernel.blade.cut import SectionCut
@@ -49,6 +50,7 @@ def _mid_surface(cut: SectionCut) -> MidSurface:
     # caps: which skin vertices carry a stacked footprint (xy stays the skin mid)
     capped: Dict[Tuple[str, int], str] = {}
     skin_of = {w.label: w for w in skins}
+    web_lines = [(w.xy, float(w.thickness)) for w in webs]
     for cap in caps:
         for host_label, (ic, ih) in cap.bonds.items():
             host = skin_of.get(host_label)
@@ -63,12 +65,20 @@ def _mid_surface(cut: SectionCut) -> MidSurface:
             # footprint), or cap colour (and the run name) flickers along span.
             if bonded_len < cap.thickness and bonded_len < 0.5 * host_len:
                 continue
+            order = np.argsort(ih, kind="stable")
+            pairs = host.xy[np.asarray(ih, int)[order]]
+            feet = feet_where_it_stops(cap.xy, cap.xy[np.asarray(ic, int)[order]], pairs, web_lines)
+            if only_past_the_foot(pairs, feet):
+                continue
             for _a, b in zip(ic, ih):
                 capped[(host_label, int(b))] = cap.label
             arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(host.xy, axis=0), axis=1))])
             lo, hi = int(np.min(ih)), int(np.max(ih))
-            for edge, rest, gap in ((lo, range(0, lo), arc[lo]), (hi, range(hi + 1, len(host.xy)), arc[-1] - arc[hi])):
-                if len(rest) and gap < cap.thickness:
+            for rest, gap, end, foot in ((range(0, lo), arc[lo], host.xy[0], feet[0]),
+                                         (range(hi + 1, len(host.xy)), arc[-1] - arc[hi], host.xy[-1], feet[1])):
+                # a cap that stops in the web at this end of the panel covers it to the web's foot (BG-317)
+                to_foot = foot is not None and np.linalg.norm(end - foot) <= _TOL.gap
+                if len(rest) and (gap < cap.thickness or to_foot):
                     for v in rest:
                         capped[(host_label, v)] = cap.label
     segments = []  # type: ignore

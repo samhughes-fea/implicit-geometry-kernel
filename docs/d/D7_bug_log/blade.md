@@ -301,6 +301,7 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
+| [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7163,6 +7164,7 @@ the base a wall of its own.
 **Check.** None yet: such a mesh is returned.
 
 **Status.** Open (#734). The fix is written and is to follow.
+
 ## BG-321
 
 **Symptom.** With `IGK_REDISTANCE=1` under NumPy 1.x, the grid property backend never re-distanced its field: the
@@ -7229,7 +7231,6 @@ cannot diverge.
 (the refusal reaches the caller, and no event stands in for it, under NumPy 1.26 and 2).
 
 **Status.** Fixed by refusal (#746, closes #737); stable scheme not built.
-
 
 ## BG-273
 
@@ -7507,3 +7508,52 @@ compared a layered blade with an exact volume, or its outermost node with the ou
 **Workaround.** Mesh the sections with `section_solid_mesh`, or compare the bond's `region_volumes()` with the section's `solid_regions`.
 
 **Status.** Open (#760).
+
+## BG-317
+
+**Symptom.** Where the skin slants across a web, a spar cap that stops in the web was given a few millimetres of skin
+past the web's foot in the section cut (#730). The shell mesh then kept a column of narrow elements beside the foot, with
+one count along the span from root to tip. There was no warning and no recorded event.
+
+**Effect.** The section's solid regions keep their total area; about 8 mm2 of skin at each end changes its name. A
+reader that gives the cap's run the cap's thickness counts more cap than there is. On a made-up blade 2 m long with 30
+degrees of root twist and 9 mm caps, the suction side's run at the root was 118.1 mm long where the cap's own wall is
+114.6 mm and the skin between the webs' feet 114.1 mm: 66 mm2 of extra cap, 1.4 % of the section's area. A user measured
+1.4 % on mass per length and 0.7 to 1.7 % on bending stiffness there. The shell mesh had elements 1.3 mm to 4.0 mm wide
+beside the feet at 25 mm elements. On a second made-up blade, 1.4 m long, a node was 0.44 mm from a foot at 12 mm elements.
+
+**Affected versions.** 0.9.18 and 0.9.19 (measured). 0.9.17 cuts the section right; the fix of BG-207 (#598) brought it in.
+
+**Reproduction.** The two blades of the test below.
+
+**Root cause.** A cap's end is paired with the skin square to the skin. A web that is not square to the skin puts its foot
+elsewhere, off by the cap's depth times the tangent of the slant: past the pair at one web, short of it at the other.
+`split_skin_at_cap_footprints` judged the piece past the foot by its length. Since BG-207 it is kept as cap when it is
+longer than the skin is thick and than half the web, which a slant of 30 degrees reaches with a cap 9 mm thick. Length
+cannot tell a cap that runs on past its web from one whose end is only projected past it.
+
+**Fix.** `feet_where_it_stops` looks at the cap's own end. Where it is within half the web's thickness of the web's
+mid-line, and the cap goes across the web there, the cap stops in that web, and its place on the skin is the web's foot,
+on either side. A cap that runs on past the web's face keeps its piece, as BG-207 asks. So does one that turns to lie along
+the web at a round nose, short of the mid-line: near the tip of some layouts the nose is no deeper than that, and the cap is
+bonded to the skin past the foot. A cap whose end pairs short of the foot is filled up to the foot. Where the skin panel
+past the web is bonded only from the foot to the projected end,
+`only_past_the_foot` says so and the panel gets no cap. `_check_cap_runs` measures the footprint the same way. In the shell
+mesh a cap's end and the foot of the web it stops in are now one line at every station, where they were two lines that the
+mesher had to join.
+
+**Why the tests missed it.** BG-207's test has a cap that runs on past its webs by 40 mm on an untwisted section, and the
+catalogue's sections are nearly square to their webs: 115 of 5,530 cuts tried on 114 layouts have the fault, at 0.3 to 1.5 %
+of the cap's width, most of them in the first fifth of the span and the rest where a cap nears the nose
+further out. No check compared a cap's run with the inputs where a cap ends on a web.
+
+**Similar code.** The section solid mesh takes its region names from the same split, so it had the fault too: on the
+first blade 7.9 mm2 and 6.8 mm2 of skin were named cap at the root, 0.6 % of each cap. The same fix cures it. The shell
+mesh reads the same runs. So does the layered solid mesh of a span: on the first blade it had 7.9 mm2 and 6.9 mm2 too much
+cap at the root, and the same fix cures it.
+
+**Check.** `tests/section/test_cap_stops_in_its_web.py`: a cap's run goes from foot to foot at five twists and two cap
+thicknesses (equations), the rule itself, for a cap that crosses a web and one that lies along it (equations), and no narrow
+column beside a foot (numerics).
+
+**Status.** Fixed (#764, closes #730).

@@ -540,9 +540,15 @@ def _whole_loop_table(layer: Mapping[str, Any], anchors: Mapping[str, Any]) -> d
     if start is None or end is None:
         return None
     grid, values = _curve(layer["thickness"])
-    covers = (np.interp(grid, *start) <= 1e-6) & (np.interp(grid, *end) >= 1.0 - 1e-6)
+    rows = np.unique(np.concatenate([grid, start[0], end[0]]))
+    rows = rows[(rows >= grid[0]) & (rows <= grid[-1])]
+    covers = (np.interp(rows, *start) <= 1e-6) & (np.interp(rows, *end) >= 1.0 - 1e-6)
     if not covers.any():
         return None
+    if covers.all():
+        return {"grid": grid, "values": values}
+    # the arcs open or close the loop at rows of their own, which the thickness may not have (BG-286)
+    grid, values = rows, np.interp(rows, grid, values)
     return {"grid": grid, "values": np.where(covers, values, 0.0)}
 
 

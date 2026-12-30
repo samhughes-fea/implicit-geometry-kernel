@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from implicit_geometry_kernel import Airfoil, BladeGeometry, Station
 from implicit_geometry_kernel.blade.windio_layers import windio_layer_extents
@@ -117,8 +118,12 @@ def test_a_zero_width_window_places_nothing_there(geo):
     extents, skipped = windio_layer_extents(structure, geo, Z_OF_S, zs=np.linspace(0.0, 5.0, 11))
     assert skipped == ()
     assert extents and check_layer_extents(extents) == []
-    # Not a wrap of the whole loop at the root: no extent reaches z = 0.
-    assert min(e.z_range[0] for e in extents) == pytest.approx(0.5)
+    # It opens at the root, so it starts there with the narrowest window (BG-284), not as a wrap of the whole loop.
+    assert min(e.z_range[0] for e in extents) == 0.0
+    for e in extents:
+        if e.z_range[0] == 0.0:
+            t0, t1 = e.t_window(0.0)
+            assert 0.0 < float(t1) - float(t0) < 1.01e-4
     for e in extents:
         t0, t1 = e.t_window(2.5)
         assert float(t1) - float(t0) < 1.0
@@ -322,6 +327,48 @@ def test_a_layer_whose_width_closes_with_its_thickness_reaches_the_zero_row(pris
         for z in e.z_range:
             t0, t1 = (float(v) for v in e.t_window(z))
             assert 0.0 < t1 - t0 < 1.01e-4 and float(e.thickness_at(t0, z)) == 0.0
+
+
+EDGES = {   # rows of the thickness, start and end arcs; the span the layer has; its opening's integral over s
+    "closes between two rows": ([0.0, 1.0], ([0, 1], [0.05, 0.35]), ([0, 1], [0.2, 0.2]), (0.0, 2.5), 0.0375),
+    "opens between two rows": ([0.0, 0.25, 0.5, 0.75, 1.0], ([0, 1], [0.35, 0.05]), ([0, 1], [0.2, 0.2]), (2.5, 5.0), 0.0375),
+    "is open at one row only": ([0.0, 1.0], ([0, 1], [0.06, 0.06]), ([0, 0.4, 0.5, 0.6, 1], [0.02, 0.02, 0.18, 0.02, 0.02]),
+                                (2.125, 2.875), 0.009),
+    "bends at a row of its own": ([0.0, 1.0], ([0, 1], [0.02, 0.02]), ([0, 0.5, 1], [0.05, 0.18, 0.05]), (0.0, 5.0), 0.095),
+    "closes in a step": ([0.0, 1.0], ([0, 1], [0.06, 0.06]), ([0, 0.5, 0.5001, 1], [0.18, 0.18, 0.03, 0.03]), (0.0, 2.5), 0.06),
+}
+
+
+@pytest.mark.parametrize("case", EDGES)
+def test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says(prism, few_probes, case):
+    """A layer stopped at the last sample where it was open (BG-284), and a bend between two samples was missed (BG-286)."""
+    grid, start, end, span, opening = EDGES[case]
+    structure = _patch(grid, [0.002] * len(grid))
+    structure["layers"][0] |= {"start_nd_arc": _table(*start), "end_nd_arc": _table(*end)}
+    extents, skipped = windio_layer_extents(structure, prism, Z_OF_S)
+    assert skipped == ()
+    assert np.allclose((min(e.z_range[0] for e in extents), max(e.z_range[1] for e in extents)), span, rtol=0.0, atol=1e-7)
+    length = {run.name: np.linalg.norm(np.diff(np.asarray(run.points)[:, :2], axis=0), axis=1).sum()
+              for run in prism.section_at(1.0).shell_graph().loop}
+    area = sum(length[e.host] * trapezoid([np.ptp(e.t_window(z)) for z in zs], zs)
+               for e in extents for zs in [np.linspace(*e.z_range, 401)])
+    outline = np.linalg.norm(np.diff(np.asarray(prism.oml_polyline(1.0))[:, :2], axis=0), axis=1).sum()
+    assert area == pytest.approx(opening * 5.0 * outline, rel=BAND_ON_THE_MID_LINE)
+
+
+@pytest.mark.parametrize("end, there", [
+    (([0, 0.4, 0.4, 1], [1.0, 1.0, 0.7, 0.7]), {0.3: 0.006, 0.45: 0.0}),   # the loop opens in a step, between two rows of the thickness
+    (([0, 1], [1.0, 1.0]), {0.3: 0.006, 0.45: 0.006}),
+])
+def test_the_skin_gauge_reads_a_layers_arcs_at_their_own_rows(end, there):
+    """BG-286: whether a layer goes all round was asked at its thickness's rows alone."""
+    from implicit_geometry_kernel.blade.windio_blade import _whole_loop_table
+
+    layer = {"name": "skin", "thickness": _table([0, 1], [0.006, 0.006]),
+             "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table(*end)}
+    table = _whole_loop_table(layer, {})
+    for s, thickness in there.items():
+        assert np.interp(s, table["grid"], table["values"]) == pytest.approx(thickness, abs=1e-9)
 
 
 def _with_base(extra):

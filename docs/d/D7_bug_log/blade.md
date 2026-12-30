@@ -302,6 +302,9 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
+| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
+| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
+| [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7183,6 +7186,7 @@ the base a wall of its own.
 **Check.** None yet: such a mesh is returned.
 
 **Status.** Open (#734). The fix is written and is to follow.
+
 ## BG-321
 
 **Symptom.** With `IGK_REDISTANCE=1` under NumPy 1.x, the grid property backend never re-distanced its field: the
@@ -7249,7 +7253,6 @@ cannot diverge.
 (the refusal reaches the caller, and no event stands in for it, under NumPy 1.26 and 2).
 
 **Status.** Fixed by refusal (#746, closes #737); stable scheme not built.
-
 
 ## BG-273
 
@@ -7527,3 +7530,116 @@ compared a layered blade with an exact volume, or its outermost node with the ou
 **Workaround.** Mesh the sections with `section_solid_mesh`, or compare the bond's `region_volumes()` with the section's `solid_regions`.
 
 **Status.** Open (#760).
+
+## BG-284
+
+**Symptom.** A windIO layer whose start and end arcs meet between two span samples stopped at the last
+sample where it was still open, with the width it had there, and with no error. With the arcs 0.05 to
+0.35 and 0.2 to 0.2 over the span, and thickness rows at every quarter, the layer ran to a quarter of
+the span; its edges meet at a half (#693). A layer that opens between two samples started late in the
+same way, and one that is open at one row only was lost, or read as a wrap of the whole loop.
+
+**Effect.** The rest of the layer is missing, up to half of it on the example. The mesh has a blunt end
+where the file has a point.
+
+**Affected versions.** 0.9.18 and 0.9.19 (the rule that a closed window places nothing came with BG-130).
+A model that takes its layers from a file with such a layer has to be built again.
+
+**Root cause.** The fault of BG-273, in width: `windio_layer_extents` kept the samples where the window
+is open, and the place where the edges meet was not a sample.
+
+**Fix.** The arc tables are linear between their rows, so the place where the two edges cross is known
+(`_closings`). It is a sample, and the layer has the narrowest window there, on the partitions it has
+beside it. Two rows closer together than the width that comes or goes between them, in metres along
+the outline, are a step and not a taper, as in BG-273: the layer stops with its width.
+
+**Limit.** Where a layer's edge crosses from one partition of the section to the next between two
+samples, its part on each partition still ends at a sample. windIO gives no rule for values between
+rows; the reader is linear.
+
+**Test.** `tests/blade/test_windio_layers.py`,
+`test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says`: a layer that closes, one that
+opens, one open at one row only and one that closes in a step, each with the file's area.
+`test_a_zero_width_window_places_nothing_there` expected the fault (a start at the first sample with
+width) and now expects the start at the row where the layer opens.
+
+**Status.** Fixed (#765, closes #693).
+
+## BG-286
+
+**Symptom.** A windIO layer's edge that bends at a row of its own arc table ran straight past the bend,
+with no error, unless the layer's thickness table or the blade had a row there too. With the end arc
+0.05, 0.18, 0.05 at 0, a half and 1 of the span, and thickness rows at 0 and 1, the layer had the
+width of its ends all along (#694).
+
+**Effect.** The layer is too narrow or too wide between the samples.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Root cause.** Each windIO table has its own span grid, and one table was read at the rows of another.
+`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in two more
+readers: `web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs,
+and the skin gauge asked at the thickness rows alone whether a layer goes all round.
+
+**Fix.** Each reads the rows of all the tables it combines.
+
+**Still open.** `resolve_arc_widths` turns a width in metres into an arc at the aerofoil positions and
+at the width's own rows, not at the rows of the chord. Where the chord bends between them, a band of
+constant width in the file is a little too wide or too narrow, with no error.
+
+**Similar code.** The cap windows, the web feet and the chord with the pitch axis already use the rows
+of both tables. A web layer covers its web whole, so its web's arcs only choose the web.
+
+**Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
+name BG-286.
+
+**Status.** Open in part (#694): widths in metres. Fixed for the arc tables and the web ends in #765.
+
+## BG-317
+
+**Symptom.** Where the skin slants across a web, a spar cap that stops in the web was given a few millimetres of skin
+past the web's foot in the section cut (#730). The shell mesh then kept a column of narrow elements beside the foot, with
+one count along the span from root to tip. There was no warning and no recorded event.
+
+**Effect.** The section's solid regions keep their total area; about 8 mm2 of skin at each end changes its name. A
+reader that gives the cap's run the cap's thickness counts more cap than there is. On a made-up blade 2 m long with 30
+degrees of root twist and 9 mm caps, the suction side's run at the root was 118.1 mm long where the cap's own wall is
+114.6 mm and the skin between the webs' feet 114.1 mm: 66 mm2 of extra cap, 1.4 % of the section's area. A user measured
+1.4 % on mass per length and 0.7 to 1.7 % on bending stiffness there. The shell mesh had elements 1.3 mm to 4.0 mm wide
+beside the feet at 25 mm elements. On a second made-up blade, 1.4 m long, a node was 0.44 mm from a foot at 12 mm elements.
+
+**Affected versions.** 0.9.18 and 0.9.19 (measured). 0.9.17 cuts the section right; the fix of BG-207 (#598) brought it in.
+
+**Reproduction.** The two blades of the test below.
+
+**Root cause.** A cap's end is paired with the skin square to the skin. A web that is not square to the skin puts its foot
+elsewhere, off by the cap's depth times the tangent of the slant: past the pair at one web, short of it at the other.
+`split_skin_at_cap_footprints` judged the piece past the foot by its length. Since BG-207 it is kept as cap when it is
+longer than the skin is thick and than half the web, which a slant of 30 degrees reaches with a cap 9 mm thick. Length
+cannot tell a cap that runs on past its web from one whose end is only projected past it.
+
+**Fix.** `feet_where_it_stops` looks at the cap's own end. Where it is within half the web's thickness of the web's
+mid-line, and the cap goes across the web there, the cap stops in that web, and its place on the skin is the web's foot,
+on either side. A cap that runs on past the web's face keeps its piece, as BG-207 asks. So does one that turns to lie along
+the web at a round nose, short of the mid-line: near the tip of some layouts the nose is no deeper than that, and the cap is
+bonded to the skin past the foot. A cap whose end pairs short of the foot is filled up to the foot. Where the skin panel
+past the web is bonded only from the foot to the projected end,
+`only_past_the_foot` says so and the panel gets no cap. `_check_cap_runs` measures the footprint the same way. In the shell
+mesh a cap's end and the foot of the web it stops in are now one line at every station, where they were two lines that the
+mesher had to join.
+
+**Why the tests missed it.** BG-207's test has a cap that runs on past its webs by 40 mm on an untwisted section, and the
+catalogue's sections are nearly square to their webs: 115 of 5,530 cuts tried on 114 layouts have the fault, at 0.3 to 1.5 %
+of the cap's width, most of them in the first fifth of the span and the rest where a cap nears the nose
+further out. No check compared a cap's run with the inputs where a cap ends on a web.
+
+**Similar code.** The section solid mesh takes its region names from the same split, so it had the fault too: on the
+first blade 7.9 mm2 and 6.8 mm2 of skin were named cap at the root, 0.6 % of each cap. The same fix cures it. The shell
+mesh reads the same runs. So does the layered solid mesh of a span: on the first blade it had 7.9 mm2 and 6.9 mm2 too much
+cap at the root, and the same fix cures it.
+
+**Check.** `tests/section/test_cap_stops_in_its_web.py`: a cap's run goes from foot to foot at five twists and two cap
+thicknesses (equations), the rule itself, for a cap that crosses a web and one that lies along it (equations), and no narrow
+column beside a foot (numerics).
+
+**Status.** Fixed (#764, closes #730).

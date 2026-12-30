@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Tuple
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import feet_where_it_stops
 from implicit_geometry_kernel.tolerance import DEFAULT_TOLERANCES
 
 if TYPE_CHECKING:
@@ -586,6 +587,21 @@ def _clockwise_loop(loop: Tuple[ShellRun, ...]) -> Tuple[ShellRun, ...]:
 
 
 
+def _footprint_length(cap, cap_idx: np.ndarray, host: np.ndarray, host_idx: np.ndarray, webs) -> float:
+    """The length of skin under one bond of a cap; an end that stops in a web is at that web's foot (BG-317)."""
+    line = np.asarray(cap.points, float)
+    order = np.argsort(host_idx, kind="stable")
+    pairs = host[host_idx[order]]
+    length = _polyline_length(pairs)
+    for e, foot in zip((0, -1), feet_where_it_stops(line, line[cap_idx[order]], pairs, webs)):
+        if foot is None:
+            continue
+        inward = pairs[1 if e == 0 else -2] - pairs[e]
+        gap = pairs[e] - foot
+        length += float(np.copysign(np.linalg.norm(gap), gap @ inward))
+    return max(length, 0.0)
+
+
 def _check_cap_runs(cut: SectionCut, loop) -> None:
     """Raise if a cap's runs on the skin loop are not as long as its footprint (BG-207).
 
@@ -613,6 +629,7 @@ def _check_cap_runs(cut: SectionCut, loop) -> None:
     """
 
     walls = {w.label: w for w in cut.walls}
+    webs = [(np.asarray(w.points, float), float(w.thickness)) for w in cut.walls_of("web")]
     runs: dict = {}
     sides: dict = {}
     for run in loop:
@@ -623,13 +640,14 @@ def _check_cap_runs(cut: SectionCut, loop) -> None:
             runs[base] = runs.get(base, 0.0) + _polyline_length(run.points)
     for cap in cut.walls_of("cap"):
         footprint, skin = 0.0, 0.0
-        for host_label, (_cap_idx, host_idx) in cap.bonds.items():
+        for host_label, (cap_idx, host_idx) in cap.bonds.items():
             host = walls.get(host_label)
             if host is None:
                 continue
             idx = np.unique(np.asarray(host_idx, int))
             if idx.size > 1:
-                footprint += _polyline_length(np.asarray(host.points, float)[idx])
+                footprint += _footprint_length(cap, np.asarray(cap_idx, int), np.asarray(host.points, float)[:, :2],
+                                               np.asarray(host_idx, int), webs)
             skin = max(skin, float(host.thickness))
         # the split leaves to the skin a piece that ends inside a web (half its thickness)
         corner = max([skin, *(0.5 * float(w.thickness) for w in cut.walls_of("web"))])

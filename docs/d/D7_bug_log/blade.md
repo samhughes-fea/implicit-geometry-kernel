@@ -304,7 +304,7 @@ entries are from a retired repo-root log.
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
-| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#PRNUM336) |
+| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771336) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7638,4 +7638,4 @@ station, with an error, since it reads both ends too; that is not changed here.
 
 **Test.** `tests/blade/test_layer_ends_on_a_cut.py`.
 
-**Status.** Fixed (#PRNUM336, closes #766).
+**Status.** Fixed (#771336, closes #766).

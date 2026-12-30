@@ -286,6 +286,7 @@ entries are from a retired repo-root log.
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
 | [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
+| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | **Open** (#724) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
@@ -7351,3 +7352,42 @@ area is then within 0.05 %. The bond's last nodes move on every bonded sharp edg
 waits for the next release.
 
 **Status.** Open (#751).
+
+## BG-308
+
+**Symptom.** `quadratic_shell_mesh` puts mid-side nodes far off their edges where a run of the
+shell graph has points a millimetre or two apart beside one long straight piece, as a pinched blunt
+trailing edge (`trailing_edge="pinch"`) gives. Where that folds an element it raises a
+`FoldedElementsWarning` and still returns the mesh; where it does not, there is no warning. On the
+made-up flatback-to-sharp blade of `tests/test_quadratic_fold_warning.py` (`2D-F-LC-0R`,
+`trailing_edge="pinch"`, `h=0.4`), 13 of 813 curved elements fold; with `trailing_edge="medial"`, none do.
+
+**Affected versions.** 0.9.18, 0.9.19 and `main` measured; the patch's spline is older (plan G20),
+so earlier versions are likely affected; not known yet which.
+
+**Effect on results.** Curved shell meshes beside such runs: mid-side nodes off the wall, folded
+elements, and wrong stiffness and mass from them. Node curvature fields (`mesh/shell/fields.py`),
+joint angles (`blade/joints.py`), fibre rules and tows read the same patch. The blade field's run
+curves (`RunCurve`, so `BladeField` and the probe) between a run's points. Linear shell meshes are
+not affected: their nodes lie on the cut.
+
+**Reproduce.** `tests/test_quadratic_fold_warning.py`'s `_flatback_to_sharp(trailing_edge="pinch")`,
+`partition_mesh(geo, h=0.4)`, `quadratic_shell_mesh(mesh, geo)`: a `FoldedElementsWarning` names 13
+folded trailing-edge elements.
+
+**Root cause.** `PartitionPatch` threads one not-a-knot cubic spline through all of a run's points
+at each station, and `RunCurve` does the same. Beside points that stand close together the spline over a
+long straight piece bows far off it.
+
+**Why the tests missed it.** The patch tests use made-up runs with evenly spaced points. The
+quadratic mesh's checks test the elements' Jacobians, not where the mid-side nodes lie, and a node
+far off can still give a positive Jacobian. The fold warning's own test folded the pinched skin only
+through this overshoot, so the fold was read as a property of the pinch.
+
+**Workaround.** Take the mid-side nodes as the midpoints of the linear mesh's straight edges, or
+use `trailing_edge="medial"`.
+
+**Fix.** Not merged yet; a cure that keeps such an edge straight and checks every mid-side node
+against the cut's curvature is planned for 0.9.21.
+
+**Status.** Open (#724).

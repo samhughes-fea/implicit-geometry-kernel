@@ -300,6 +300,7 @@ entries are from a retired repo-root log.
 | [BG-330](#bg-330) | The section solid mesh refuses some sections with a blunt edge as thin in two places | Open (#755) |
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
+| [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7430,7 +7431,8 @@ Reproduction: the script in #757.
 16 to 27 mm² of trailing skin short per section, 0.2 % of the walls. Lower and higher bases lose less: 3 to 8 mm² from 0.5 to
 3 mm, 11 to 12 mm² at 9 and 14 mm. Smaller elements do not cure it.
 
-**Affected versions.** 0.9.18, 0.9.19 and `main` (each was run). `section_solid_mesh` and bonded (`medial`) edges do not have it.
+**Affected versions.** 0.9.18, 0.9.19 and `main` (each was run). `section_solid_mesh` does not have it. Bonded (`medial`) edges have a
+larger fault of the same kind (BG-334).
 
 **Root cause.** `layered_solid_mesh` takes its columns from the shell mesh. The section mesher then does not look for a base that
 the two skins share, so the wedge ends on one corner and no column stands on the other.
@@ -7438,7 +7440,7 @@ the two skins share, so the wedge ends on one corner and no column stands on the
 **Why the tests missed it.** The tests of blunt bases mesh one section. No test compares a layered blade's wall areas at a pinched
 blunt edge with the section's own.
 
-**Workaround.** Use `trailing_edge="medial"`, or compare the walls' area with `section_at(z).solid_regions()`.
+**Workaround.** Compare the walls' area with `section_at(z).solid_regions()`, or mesh the sections with `section_solid_mesh`.
 
 **Status.** Open (#757).
 
@@ -7453,7 +7455,8 @@ bond has 1.4 to 1.7 mm² where the section has 4.5 to 3.7 mm². The skins hold t
 The bond's own stress and its share of a load are wrong; the section's stiffness hardly moves.
 
 **Affected versions.** `main` at 27deb0d0. 0.9.15, 0.9.17, 0.9.18 and 0.9.19 (each was run) have too much bond there instead, 8.9 mm²,
-as at other low blunt bases (BG-250, BG-251). Pinched edges have no bond, and `layered_solid_mesh` is right.
+as at other low blunt bases (BG-250, BG-251). Pinched edges have no bond. `layered_solid_mesh` has too much bond
+there for a reason of its own (BG-334).
 
 **Root cause.** The wedge leaves out a column that is less than half the last disc ahead of the base's own columns, to have no
 sliver there. It asked the same of the column where each skin ends. That column is the border between the skin and the bond, so the
@@ -7465,3 +7468,26 @@ check allowed a region an element's worth of difference, some 100 mm², so a bon
 **Workaround.** Compare the mesh's `region_areas()` with `solid_regions(cut)`, or change the base's height by a tenth of a skin.
 
 **Status.** Open (#759).
+
+## BG-334
+
+**Symptom.** On a blade with a bonded (`medial`) blunt trailing edge, `layered_solid_mesh` runs the bond on behind the base, to the
+point where the two skins' outer lines would meet. Reproduction: the script in #760.
+
+**Effect on results. Silent.** On a 21 % thick section of 1 m chord with 3 mm skins the mesh ends 1, 2 and 4 mm behind the edge for
+bases of 0.5, 1 and 2 mm, and has 8.9 mm² of bond where the section has 8.6, 7.9 and 4.9 mm². With 4 mm skins and a 3.5 mm base it
+has 28.6 mm² of bond where the section has none. With a 4 mm base and 3 mm skins, where there is no bond either, one corner of the
+base is left out, 3.3 mm². Smaller elements do not cure it.
+
+**Affected versions.** 0.9.15, 0.9.17, 0.9.18, 0.9.19 and `main` at 27deb0d0 (each was run). `section_solid_mesh` ends the
+bond on the base (its own fault there is BG-333).
+
+**Root cause.** `layered_solid_mesh` takes its columns from the shell mesh. The section mesher then does not look for a base, so the
+wedge ends in one point. BG-332 is the same fault at a pinched edge.
+
+**Why the tests missed it.** The tests of blunt bases mesh one section, and those of layered blades have sharp or wide edges. No test
+compared a layered blade with an exact volume, or its outermost node with the outline.
+
+**Workaround.** Mesh the sections with `section_solid_mesh`, or compare the bond's `region_volumes()` with the section's `solid_regions`.
+
+**Status.** Open (#760).

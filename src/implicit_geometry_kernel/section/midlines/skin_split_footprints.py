@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from implicit_geometry_kernel._numeric import feet_where_it_stops
 from implicit_geometry_kernel.contract import ShellMidlineStrip
 from implicit_geometry_kernel.section.curves import open_polyline_prefix_lengths
 
@@ -53,6 +54,7 @@ def split_skin_at_cap_footprints(
             side_hosts[side].append((i, s))
 
     webs = [s for s in strips if wall_cell_face(s.label) == "web"]
+    web_lines = [(np.asarray(w.midline_twisted_pitch_axis_blade_frame, dtype=float), float(w.thickness_m)) for w in webs]
     new_skins: list[ShellMidlineStrip] = []
     for side in (_SUCTION, _PRESSURE):
         hosts = side_hosts[side]
@@ -85,16 +87,18 @@ def split_skin_at_cap_footprints(
                 continue
             if _surface_side(st.surface) != _surface_side(side):
                 continue
+            st_line = np.asarray(st.midline_twisted_pitch_axis_blade_frame, dtype=float)
             for bond in st.bonds:
                 hp = np.asarray(bond.host_points, dtype=float)
                 if hp.shape[0] < 2:
                     continue
-                s_lo, s_hi = sorted(
-                    (_s_on_polyline(hp[0], pts), _s_on_polyline(hp[-1], pts))
-                )
                 # a cut closer than this to a panel's end would leave a sliver of skin
                 floor = max(tol, 1e-3)
                 min_remnant = max(floor, 0.01 * max(L, 1e-12))
+                feet = feet_where_it_stops(st_line, np.asarray(bond.points, dtype=float), hp, web_lines)
+                s_lo, s_hi = sorted(
+                    _s_on_polyline(hp[e] if foot is None else foot, pts) for e, foot in zip((0, -1), feet)
+                )
                 # but a piece of cap is dropped only if it lies in the corner of a
                 # junction: shorter than the skin is thick, or than half the nearest web,
                 # so it ends inside that web. A cap that runs on past a web's face is

@@ -288,6 +288,7 @@ entries are from a retired repo-root log.
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | **Open** (#724) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
+| [BG-318](#bg-318) | The skins' mesh lines kink where the trailing-edge closing wall stops | Fixed (#765) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
@@ -7120,6 +7121,41 @@ there the cap is parted by design.
 **Check.** None yet: such a mesh is returned.
 
 **Status.** Open (#682). The fix is written and is to follow.
+
+## BG-318
+
+**Symptom.** With `trailing_edge="medial"` the skins' mesh lines sheared by up to 73 degrees in the row where the
+trailing-edge closing wall stops (#731). Nothing was reported.
+
+**Effect.** 26 of 818 elements over 45 degrees off square on a made-up blade 0.3 m long at `h` = 20 mm with one column
+count along the span, all in one row. The rows further out had many short elements at the trailing edge.
+
+**Affected versions.** 0.9.17 and 0.9.19 (reported), and `main` at 8787bfcb (measured).
+
+**Reproduction.** The blade of the test below.
+
+**Root cause.** A face lower than two plies has no closing wall (decision 0030, amendment 1), and each skin keeps about
+half of it: 0.06 mm to 0.22 mm, 65 to 72 degrees off the skin. The edge measure (R9.4) read that corner as a tight curve
+and asked for elements a few millimetres long. One row inboard the closing wall had the face and the skin ended at the corner, so
+nothing was asked for there, and the columns crowded towards the trailing edge from one row to the next.
+
+**Fix.** An end piece past a corner that is no longer than two plies is left out of the curvature (`graded_edge`, `stub`), so
+the rows on both sides of the wall's end are sized the same. The worst quad of that mesh is 13 degrees off square, with 613
+elements for 818. Only `trailing_edge="medial"` is changed; a pinched edge has no closing wall that could stop.
+
+**Not covered.** With `counts="width"` quads where the column count changes stay up to about 41 degrees off square on this blade, as
+on any (BG-277).
+
+**Why the tests missed it.** The tests of the medial trailing edge read its thickness and its nodes, not the shape
+of the skin's elements in the row where the wall stops.
+
+**Similar code.** The span's rows are set from the same edges and take the same limit. Webs are not sized by
+curvature. The partition mesher is the only reader of this edge.
+
+**Check.** `tests/mesh/test_shell_blunt_remnant.py`: no skin quad over 30 degrees at two sizes (numerics), and the edge asked for
+beside a corner, at a smooth end and past the limit (equations).
+
+**Status.** Fixed (#765, closes #731).
 
 ## BG-319
 

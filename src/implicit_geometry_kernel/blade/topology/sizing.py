@@ -91,7 +91,27 @@ def window_kappa(pts: np.ndarray, window: float) -> np.ndarray:
 GRADING = 0.25
 
 
-def graded_edge(pts: np.ndarray, h: float, chord: float | None) -> np.ndarray:
+#: A turn of this many degrees at one vertex is a corner of the outline, not a sample of a curve.
+_CORNER_TURN = 30.0
+
+
+def _past_a_corner(pts: np.ndarray, stub: float) -> tuple[int, int]:
+    """The first and last vertex of an open run without an end piece past a corner that is at most ``stub`` metres long."""
+    xy = np.asarray(pts, float)[:, :2]
+    skip = []
+    for side in (xy, xy[::-1]):
+        d = np.diff(side, axis=0)
+        at = np.cumsum(np.linalg.norm(d, axis=1))
+        found = 0
+        for i in range(1, int(np.count_nonzero(at <= stub)) + 1):
+            if i < len(d) and np.any(d[i - 1]) and np.any(d[i]):
+                turn = np.arctan2(d[i - 1, 0] * d[i, 1] - d[i - 1, 1] * d[i, 0], d[i - 1] @ d[i])
+                found = i if abs(np.degrees(turn)) > _CORNER_TURN else found
+        skip.append(found)
+    return skip[0], len(xy) - 1 - skip[1]
+
+
+def graded_edge(pts: np.ndarray, h: float, chord: float | None, stub: float = 0.0) -> np.ndarray:
     """Target edge at each point of an open run: ``h``, or the sagitta edge where shorter, graded.
 
     On a skin run (``chord`` given) the local edge is the smaller of ``h`` and
@@ -99,13 +119,21 @@ def graded_edge(pts: np.ndarray, h: float, chord: float | None) -> np.ndarray:
     It then grows by at most :data:`GRADING` per metre of arc away from each
     short edge, so a nose or trailing-edge corner refines its neighbourhood and
     not the whole run. Both shell meshers use this rule.
+
+    ``stub``, in metres, is the longest end piece past a corner that is left out
+    of the curvature: the half of a blunt face too low for a closing wall of its
+    own (R9 Section 3.3). A turn onto it is a corner, which one chord may cut by
+    at most ``stub``, and no edge length makes it smooth.
     """
     pts = np.asarray(pts, float)
     edge = np.full(len(pts), float(h))
     if chord is None or chord <= 0.0 or len(pts) < 3:
         return edge
     seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1)
-    kap = window_kappa(pts, KAPPA_WINDOW * float(chord))
+    a, b = _past_a_corner(pts, float(stub)) if stub > 0.0 else (0, len(pts) - 1)
+    kap = np.zeros(len(pts))
+    if b - a >= 2:
+        kap[a:b + 1] = window_kappa(pts[a:b + 1], KAPPA_WINDOW * float(chord))
     with np.errstate(divide="ignore"):
         sag = np.where(kap > KAPPA_FLOOR,
                        np.sqrt(8.0 * EPS_OVER_C * float(chord) / np.maximum(kap, KAPPA_FLOOR)), np.inf)

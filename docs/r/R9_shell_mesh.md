@@ -160,6 +160,13 @@ one short segment, so a polyline glitch does not shrink the mesh. Each partition
 is measured on its own points, so a sharp TE or any other partition end is a mesh
 line, not a curvature.
 
+A bonded (`trailing_edge="medial"`) blunt face lower than two plies $t_{\min}$ has no closing
+wall (decision 0030, amendment 1), and each skin runs on over its half of the face. That end piece is past
+a corner, a turn of more than 30° at one vertex. No edge length makes a corner smooth, so
+where the piece is at most $t_{\min}$ long $\hat\kappa$ is measured on the run without it. The chord that
+cuts the corner is then at most $t_{\min}$ from the outline, the height below which the section models no wall either.
+Each row's edges are then those of the row before the wall stopped, where the corner was the skin's end (BG-318).
+
 **Grading.** The edge is then limited so that it grows by at most $g = 0.25$ per
 metre of arc, by one forward and one backward sweep over the run's points:
 
@@ -1597,7 +1604,7 @@ the mesh. The report keeps the step apart from the lean between the edges: `step
 | (R9.1) | `mesh.shell.stations._target_edge`, `TIP_H_OVER_C` |
 | (R9.2) | `mesh.shell.stations._n_bays`, `_fill_gaps`, `mesh_stations`; `blade.topology.anchor_stations` |
 | (R9.3) | `blade.topology.crossings.web_events`, `closure_events`, `_bracket_change`, `shell_events`, `_key_crossings` (read by `mesh.shell.stations`) |
-| (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
+| (R9.4)–(R9.7) | `blade.topology.sizing.window_kappa`, `_past_a_corner`, `graded_edge`, `edge_measure`, `mesh.shell.partition_mesh._edge_measure`; `blade.topology.sizing.EPS_OVER_C` |
 | (R9.8) | `mesh.shell.partition_mesh._ts_between`, `_StationLoop`, and the counts in `partition_mesh` |
 | (R9.9) | `mesh.shell.partition_mesh._held_u`, `_hold_absent`, `_hold_among_feet`, `_ring_breaks`; the order on one point: `mesh.shell.line_order._ring_order` |
 | Section 3.18 | `mesh.shell.partition_mesh._start_at_te`, `_collapse_closure`, `_skin_bay`, `_segment_fractions`; `mesh.shell.orient._oriented`, `_in_plane_direction`; `mesh.shell.invariants._check_trailing_edge`; `mesh.shell.quadratic.quadratic_shell_mesh` |

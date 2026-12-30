@@ -54,7 +54,7 @@ from implicit_geometry_kernel.blade.loft.parallel_cuts import ParallelCuts, pref
 from implicit_geometry_kernel.blade.digest import geometry_digest
 from implicit_geometry_kernel.blade.hosts import resolve_insets
 from implicit_geometry_kernel.blade.skeleton import run_point_at, run_t
-from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME, CLOSURE_NAME
+from implicit_geometry_kernel.blade.trailing_edge import BOND_NAME, CLOSURE_NAME, structural_min_thickness
 from implicit_geometry_kernel.blade.topology.sizing import EPS_OVER_C, GRADING, graded_edge
 from implicit_geometry_kernel.mesh.fill import triangulate_ring
 from implicit_geometry_kernel.mesh.shell.orient import _oriented
@@ -791,10 +791,10 @@ class _StationLoop:
     """
 
     def __init__(self, graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
-                 seam: int | None = None):
+                 seam: int | None = None, stub: float = 0.0):
         by_name = {r.name: r for r in graph.loop}
         self.runs = [by_name[n] for n in loop_names]
-        self._h, self._chord = float(h), float(chord)
+        self._h, self._chord, self._stub = float(h), float(chord), float(stub)
         self._cones: tuple[tuple[float, float], ...] = ()
         #: ``(u, edge)``: the cap on the edge that grading along the span puts on this station.
         self.span_cap: tuple[np.ndarray, np.ndarray] | None = None
@@ -844,7 +844,7 @@ class _StationLoop:
                     if _span is not None:
                         out = np.minimum(out, np.interp((_s0 + s_local) / self.length, _span[0], _span[1]))
                     return out
-            tt, w = _edge_measure(p, self._h, self._chord, cap)
+            tt, w = _edge_measure(p, self._h, self._chord, cap, self._stub)
             if len(tt) != len(p):  # a run of zero length
                 continue
             keep = slice(1, None) if pts_all else slice(None)
@@ -1111,8 +1111,8 @@ def _ends_on_feet(loops: Sequence[Any], feet: dict, foot_lines: list[dict], boun
 
 
 def _station_loop(graph, flip: frozenset, loop_names: Sequence[str], h: float, chord: float,
-                  seam: int | None = None) -> _StationLoop:
-    return _StationLoop(graph, flip, loop_names, h, chord, seam)
+                  seam: int | None = None, stub: float = 0.0) -> _StationLoop:
+    return _StationLoop(graph, flip, loop_names, h, chord, seam, stub)
 
 
 def _seam_at_te(graph, flip: frozenset, loop_names: Sequence[str]) -> tuple[tuple, int | None]:
@@ -1473,7 +1473,8 @@ def _end_cap(s: np.ndarray, ends: Sequence[tuple[float, float]]) -> np.ndarray:
     return out
 
 
-def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> tuple[np.ndarray, np.ndarray]:
+def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None,
+                  stub: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     """``(t, W)`` at the run's points: ``W(t)`` is how many edges fit from the start to ``t``.
 
     The local edge is ``h``, or on the skin (``chord`` given) the sagitta edge
@@ -1482,7 +1483,8 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> t
     :data:`_GRADING` per metre of arc, which spreads the leading-edge refinement
     smoothly into the flatter skin. ``cap``, if given, maps arc length from
     the run start (metres) to a further edge cap (junction refinement), already
-    graded. Equal steps in ``W`` give the node spacing.
+    graded. ``stub`` is that of :func:`graded_edge`. Equal steps in ``W`` give the
+    node spacing.
     """
     pts = np.asarray(pts, float)
     tt = run_t(pts)
@@ -1490,7 +1492,7 @@ def _edge_measure(pts: np.ndarray, h: float, chord: float | None, cap=None) -> t
     length = float(seg.sum())
     if length <= 0.0 or len(pts) < 2:
         return np.array([0.0, 1.0]), np.array([0.0, 0.0])
-    edge = graded_edge(pts, h, chord)
+    edge = graded_edge(pts, h, chord, stub)
     if cap is not None:
         s_at = np.concatenate([[0.0], np.cumsum(seg)])
         edge = np.minimum(edge, np.asarray(cap(s_at), float))
@@ -1529,7 +1531,16 @@ _SAGITTA_EXTRA = 4
 _SPAN_OVER_EDGE = 1.25
 
 
-def _typical_loop_edge(graph, h: float, chord: float) -> float:
+def _stub(geo) -> float:
+    """The longest end piece of a skin that stands for a blunt face lower than its closing wall may be, in metres.
+
+    With ``trailing_edge="medial"`` a face lower than two plies has no closing
+    wall (decision 0030, amendment 1) and each skin runs on over its half.
+    """
+    return structural_min_thickness(geo) if getattr(geo, "trailing_edge", None) == "medial" else 0.0
+
+
+def _typical_loop_edge(graph, h: float, chord: float, stub: float = 0.0) -> float:
     """The graded edge that half the skin loop's length is at least as long as, at one station.
 
     The median of the local edge over the loop's arc length. The mean (loop
@@ -1542,7 +1553,7 @@ def _typical_loop_edge(graph, h: float, chord: float) -> float:
         pts = np.asarray(run.points, float)
         if len(pts) < 2:
             continue
-        edge = graded_edge(pts, h, chord)
+        edge = graded_edge(pts, h, chord, stub)
         edges.append(0.5 * (edge[1:] + edge[:-1]))
         lengths.append(np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1))
     if not edges:
@@ -1562,7 +1573,7 @@ def _grade_span(geo, z_list: list[float], graphs: list, h: float) -> tuple[list[
     quads there would be long in span and short across it. One pass, evenly,
     and never into steps under ``h / 2``.
     """
-    mean = [_typical_loop_edge(g, h, float(geo.interpolate(z)[0])) for z, g in zip(z_list, graphs)]
+    mean = [_typical_loop_edge(g, h, float(geo.interpolate(z)[0]), _stub(geo)) for z, g in zip(z_list, graphs)]
     splits: list[list[float]] = []
     for i in range(len(z_list) - 1):
         za, zb = z_list[i], z_list[i + 1]
@@ -1755,7 +1766,7 @@ def _loops_past_ends(geo, z_list: Sequence[float], h: float, chords: Sequence[fl
         g = shell_graph_at(geo, z + side)
         flip = _flipped(g)
         names, seam = _seam_at_te(g, flip, _start_at_te(g, flip, _graph_signature(g)[0], np.asarray(te_pts[j], float)))
-        out[j] = _station_loop(g, flip, names, float(h), chords[j], seam)
+        out[j] = _station_loop(g, flip, names, float(h), chords[j], seam, _stub(geo))
     return out
 
 
@@ -1844,7 +1855,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         names_at.append(names)
         seams.append(seam)
     loop_names = sorted({n for c in chains for n in c})
-    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j], seams[j]) for j, g in enumerate(graphs)]
+    loops = [_station_loop(g, flips[j], names_at[j], float(h), chords[j], seams[j], _stub(geo)) for j, g in enumerate(graphs)]
     past_ends = _loops_past_ends(geo, z_list, float(h), chords, te_pts)
 
     # Webs may start or stop inside the span. Each web's stations must be one

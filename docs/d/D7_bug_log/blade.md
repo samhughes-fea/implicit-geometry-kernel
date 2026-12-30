@@ -304,6 +304,7 @@ entries are from a retired repo-root log.
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
+| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771336) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7607,3 +7608,34 @@ thicknesses (equations), the rule itself, for a cap that crosses a web and one t
 column beside a foot (numerics).
 
 **Status.** Fixed (#764, closes #730).
+
+## BG-336
+
+**Symptom.** A section cut exactly at the span position where one layer extent ends and another begins
+has both of them, with no error. A spar cap of 6 mm in two ply groups that meet at 3 m has 12 mm of plies in
+the cut at 3 m, and 6 mm in a cut a micrometre to either side (#766).
+
+**Effect.** `SectionJet.layer_assignment` and `point_layers` report a wall that is too thick, and
+`section_solid_mesh(extents=)` builds it. Section stiffness taken from such a cut is too high. A layer that ends
+where nothing begins is still in the cut at its end, though the blade's own wall there is the one past the end.
+A shell mesh that is given the extents is right: each end is a row, and an element takes its layers at its
+middle. In a shell mesh built without them, an element whose middle is exactly on such a position has both
+layers and is flagged in `straddles`.
+
+**Affected versions.** 0.9.12 to 0.9.19; `section_solid_mesh` from 0.9.18, where it began to take extents. A
+cut moved by a micrometre avoids it.
+
+**Root cause.** A layer's span window was read with both its ends in it, so two windows that meet share a
+position. BG-273 dropped the one that ends, but only where the one that begins has the same layer key.
+
+**Fix.** One rule for every reader of a cut (`extents_at`, decision 0061): a window holds its start and not its end, except
+where the layer's wall ends there too: at the tip, or at the end of a web, a cap or a bay of the skin. Which walls
+go on is read from the section just outboard, and only where a layer ends on the cut. The element's middle follows the rule in `assign_layer_extents` (R9, section 3.27).
+
+**Similar code.** `LayerExtent.contains` still includes both ends: it says whether a point is in the band, not
+which layers a wall has there. `layered_solid_mesh(layers=)` refuses `SpanLayer` sub-layers that meet at a
+station, with an error, since it reads both ends too; that is not changed here.
+
+**Test.** `tests/blade/test_layer_ends_on_a_cut.py`.
+
+**Status.** Fixed (#771336, closes #766).

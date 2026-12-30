@@ -291,7 +291,7 @@ entries are from a retired repo-root log.
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 | [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
-| [BG-331](#bg-331) | The section solid mesh refuses a section whose blunt base is just as deep as a skin | Fixed (#PRNUM331) |
+| [BG-331](#bg-331) | The section solid mesh refuses a section whose blunt base is just as deep as a skin | Fixed (#758) |
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
@@ -7309,4 +7309,4 @@ base's columns follow the walls directly. Other sections keep their meshes.
 `test_blunt_bases_near_one_and_two_skins_high_mesh_bg331` takes 16 random sections with bases of one to two skins. Every
 wall's area is the section's own to 1 mm².
 
-**Status.** Fixed (#PRNUM331, closes #756).
+**Status.** Fixed (#758, closes #756).

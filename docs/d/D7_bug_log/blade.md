@@ -7370,7 +7370,11 @@ so earlier versions are likely affected; not known yet which.
 **Effect on results.** Curved shell meshes beside such runs: mid-side nodes off the wall, folded
 elements, and wrong stiffness and mass from them. Node curvature fields (`mesh/shell/fields.py`),
 joint angles (`blade/joints.py`), fibre rules and tows read the same patch. The blade field's run
-curves (`RunCurve`, so `BladeField` and the probe) between a run's points. Linear shell meshes are
+curves (`RunCurve`, so `BladeField` and the probe) between a run's points. They run past a pinched blunt edge by
+0.15, 1.05, 3.5, 8.3 and 14 mm at bases of 3, 5.5, 12, 25 and 40 mm on a made-up prismatic section (21 % thick, 1 m chord,
+3 mm skins; 0.9.17, 0.9.19 and `main` measured). The frames there (`reference_frame`, and the `e1`/`e3` of section and
+layered solids that read them) can be off by up to 77 degrees with no warning, and the field then adds stations up to its
+cap of 257, which only `report.cap_hit` reports. Linear shell meshes are
 not affected: their nodes lie on the cut.
 
 **Reproduce.** `tests/test_quadratic_fold_warning.py`'s `_flatback_to_sharp(trailing_edge="pinch")`,

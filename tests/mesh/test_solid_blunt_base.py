@@ -216,3 +216,31 @@ def test_a_fold_at_an_elements_corner_is_refused_bg249():
     assert section_solid_mesh(cut, element_size=0.02, order=2, regions="walls").min_jacobians().min() > 0.0
     with pytest.raises(ValueError, match="2 elements .* inside out at a corner"):
         section_solid_mesh(cut, element_size=0.008, order=2, regions="walls")
+
+
+@pytest.mark.parametrize("kind", ["pinch", "medial"])
+@pytest.mark.parametrize("base", [4.676e-3, 4.6808e-3, 4.686e-3, 4.701e-3, 4.721e-3])
+def test_a_base_just_as_deep_as_a_skin_has_no_folded_element_bg331(kind, base):
+    """Code to code: the last disc on the base is a skin's thickness in radius, from 5 um under to 40 um over.
+
+    The wedge began behind that disc's centre, where the base's own columns begin, and crossed them.
+    """
+    cut = _cut(kind, 0.21, base, 3e-3)
+    mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+    got, want = mesh.region_areas(), _walls(cut)
+    assert mesh.min_jacobians().min() > 0.0
+    assert {name: got.get(name, 0.0) for name in want} == pytest.approx(want, abs=AREA)
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_blunt_bases_near_one_and_two_skins_high_mesh_bg331(seed):
+    """Code to code: random sections, half with a base within 2 % of one or two skins high and half anywhere between."""
+    rng = np.random.default_rng([331, seed])
+    for near in (True, False, True, False):
+        skin, thickness = rng.uniform(2e-3, 5e-3), rng.uniform(0.12, 0.40)
+        base = skin * (rng.integers(1, 3) + rng.uniform(-0.02, 0.02) if near else rng.uniform(0.9, 2.1))
+        cut = _cut(("pinch", "medial")[int(rng.integers(2))], thickness, base, skin)
+        mesh = section_solid_mesh(cut, element_size=0.02, order=2, regions="walls")
+        got, want = mesh.region_areas(), _walls(cut)
+        assert mesh.min_jacobians().min() > 0.0, (thickness, base, skin)
+        assert {name: got.get(name, 0.0) for name in want} == pytest.approx(want, abs=AREA), (thickness, base, skin)

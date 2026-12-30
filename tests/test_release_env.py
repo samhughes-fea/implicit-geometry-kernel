@@ -21,7 +21,7 @@ def _script():
 
 
 def test_the_current_release_has_its_constraints_file():
-    assert _script().check(_script().version(), runtime=False) == []
+    assert _script().check(_script().version().split("+")[0], runtime=False) == []
 
 
 def test_release_files_are_never_edited_into_another_version():

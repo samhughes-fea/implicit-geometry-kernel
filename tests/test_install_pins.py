@@ -16,7 +16,7 @@ PIN = re.compile(r"implicit-geometry-kernel(?:\[[^\]]*\])? @ git\+https://github
 
 
 def test_install_commands_pin_the_current_version():
-    version = implicit_geometry_kernel.__version__
+    version = implicit_geometry_kernel.__version__.split("+")[0]  # a label after "+" names fixes on top of the release
     stale = []
     for page in PAGES:
         pins = PIN.findall((ROOT / page).read_text(encoding="utf-8"))

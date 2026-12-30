@@ -301,6 +301,8 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
+| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#PRNUM) |
+| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #PRNUM, not for widths in metres |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7491,3 +7493,67 @@ compared a layered blade with an exact volume, or its outermost node with the ou
 **Workaround.** Mesh the sections with `section_solid_mesh`, or compare the bond's `region_volumes()` with the section's `solid_regions`.
 
 **Status.** Open (#760).
+
+## BG-284
+
+**Symptom.** A windIO layer whose start and end arcs meet between two span samples stopped at the last
+sample where it was still open, with the width it had there, and with no error. With the arcs 0.05 to
+0.35 and 0.2 to 0.2 over the span, and thickness rows at every quarter, the layer ran to a quarter of
+the span; its edges meet at a half (#693). A layer that opens between two samples started late in the
+same way, and one that is open at one row only was lost, or read as a wrap of the whole loop.
+
+**Effect.** The rest of the layer is missing, up to half of it on the example. The mesh has a blunt end
+where the file has a point.
+
+**Affected versions.** 0.9.18 and 0.9.19 (the rule that a closed window places nothing came with BG-130).
+A model that takes its layers from a file with such a layer has to be built again.
+
+**Root cause.** The fault of BG-273, in width: `windio_layer_extents` kept the samples where the window
+is open, and the place where the edges meet was not a sample.
+
+**Fix.** The arc tables are linear between their rows, so the place where the two edges cross is known
+(`_closings`). It is a sample, and the layer has the narrowest window there, on the partitions it has
+beside it. Two rows closer together than the width that comes or goes between them, in metres along
+the outline, are a step and not a taper, as in BG-273: the layer stops with its width.
+
+**Limit.** Where a layer's edge crosses from one partition of the section to the next between two
+samples, its part on each partition still ends at a sample. windIO gives no rule for values between
+rows; the reader is linear.
+
+**Test.** `tests/blade/test_windio_layers.py`,
+`test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says`: a layer that closes, one that
+opens, one open at one row only and one that closes in a step, each with the file's area.
+`test_a_zero_width_window_places_nothing_there` expected the fault (a start at the first sample with
+width) and now expects the start at the row where the layer opens.
+
+**Status.** Fixed (#PRNUM, closes #693).
+
+## BG-286
+
+**Symptom.** A windIO layer's edge that bends at a row of its own arc table ran straight past the bend,
+with no error, unless the layer's thickness table or the blade had a row there too. With the end arc
+0.05, 0.18, 0.05 at 0, a half and 1 of the span, and thickness rows at 0 and 1, the layer had the
+width of its ends all along (#694).
+
+**Effect.** The layer is too narrow or too wide between the samples.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Root cause.** Each windIO table has its own span grid, and one table was read at the rows of another.
+`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in two more
+readers: `web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs,
+and the skin gauge asked at the thickness rows alone whether a layer goes all round.
+
+**Fix.** Each reads the rows of all the tables it combines.
+
+**Still open.** `resolve_arc_widths` turns a width in metres into an arc at the aerofoil positions and
+at the width's own rows, not at the rows of the chord. Where the chord bends between them, a band of
+constant width in the file is a little too wide or too narrow, with no error.
+
+**Similar code.** The cap windows, the web feet and the chord with the pitch axis already use the rows
+of both tables. A web layer covers its web whole, so its web's arcs only choose the web.
+
+**Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
+name BG-286.
+
+**Status.** Open in part (#694): widths in metres. Fixed for the arc tables and the web ends in #PRNUM.

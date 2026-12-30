@@ -304,7 +304,8 @@ entries are from a retired repo-root log.
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
-| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771336) |
+| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771) |
+| [BG-338](#bg-338) | `section_at` raises a `TypeError` at a span position of round-off size near the root | **Open** (#772) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7638,4 +7639,29 @@ station, with an error, since it reads both ends too; that is not changed here.
 
 **Test.** `tests/blade/test_layer_ends_on_a_cut.py`.
 
-**Status.** Fixed (#771336, closes #766).
+**Status.** Fixed (#771, closes #766).
+
+## BG-338
+
+**Symptom.** A user reports that `BladeGeometry.section_at` raises a `TypeError` at `z = 5.55e-17`, a span
+position that is zero up to round-off (#772). The traceback and the blade's options are not known yet.
+
+**Effect.** The call stops with an error, so no wrong number is given. A run that cuts at such a position
+cannot go on.
+
+**Affected versions.** 0.9.19 as reported; others not known yet.
+
+**Reproduce.** Not found yet. On a made-up blade, none of these raise on main or on 0.9.19: `section_at`
+at `5.55e-17`, `-5.55e-17` and `1e-13` with the pinch and the medial trailing edge, on blades whose root
+station is at `0`, `5.55e-17`, `-5.55e-17` or `1e-10`; `probe` at `s = 0` and `s = 5.55e-17` on both planes,
+with `layer_assignment` of extents that start at `0`; `shell_mesh` and `column_shell_mesh`; and a blade
+from `BladeGeometry.from_section` with a root circle blend. The script list is on #772.
+
+**Root cause.** Not known yet. `section_at` rounds `z` to 9 decimals before it builds a cut (`_cut_key`),
+so every call inside it sees `0.0`. A fault that needs the raw value would be in code that reads `z` outside
+that key: a caller's own span law, a section jet's `z` (`probe` keeps `z_at(s)` unrounded, `5.548e-17` at
+`s = 5.55e-17`), or a field station.
+
+**Fix.** Not known yet.
+
+**Status.** Open (#772).

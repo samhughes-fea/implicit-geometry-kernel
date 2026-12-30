@@ -288,7 +288,7 @@ entries are from a retired repo-root log.
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
 | [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | **Open** (#724) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
-| [BG-318](#bg-318) | The skins' mesh lines kink where the trailing-edge closing wall stops | Fixed (#765) |
+| [BG-318](#bg-318) | The skins' mesh lines kink where the trailing-edge closing wall stops | Fixed (#768) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
@@ -7155,7 +7155,7 @@ curvature. The partition mesher is the only reader of this edge.
 **Check.** `tests/mesh/test_shell_blunt_remnant.py`: no skin quad over 30 degrees at two sizes (numerics), and the edge asked for
 beside a corner, at a smooth end and past the limit (equations).
 
-**Status.** Fixed (#765, closes #731).
+**Status.** Fixed (#768, closes #731).
 
 ## BG-319
 

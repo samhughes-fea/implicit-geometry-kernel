@@ -50,6 +50,18 @@ def _assert_unique_closed_loop(cut, needs_caps=True):
             assert d <= tol, (web.name, i, d)
     if g.webs or needs_caps:
         assert any(r.kind == "cap" for r in g.loop)
+    elif needs_caps is None:  # the file places no cap here (BG-182)
+        assert not any(r.kind == "cap" for r in g.loop)
+
+
+def _needs_caps(geo, z):
+    """Whether the cut at ``z`` has caps: where the file places them, and nowhere else (BG-182, 0.9.18), so not inboard
+    of a cap layer's first station or outboard of its last. ``None`` where the file says none."""
+    own = getattr(geo, "_cap_windows_fn", None)
+    if own is None:
+        return False
+    window = own(float(z))
+    return None if window == {} else window is not None
 
 
 _08_CASES = (
@@ -81,7 +93,7 @@ def test_windio_loop_run_names_unique_at_root_and_max_chord(rel, zs):
     ns = runpy.run_path(str(ROOT / "examples" / "_shared" / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     for z in zs:
-        _assert_unique_closed_loop(geo.section_at(float(z)))
+        _assert_unique_closed_loop(geo.section_at(float(z)), needs_caps=_needs_caps(geo, z))
 
 
 def _max_chord_z(geo) -> float:
@@ -114,7 +126,12 @@ def test_iea22_painted_cap_matches_yaml_window(z_key):
     _name, geo, z_of_s = ns["load_windio"](path)
     z = float(geo.stations[0].z) if z_key == "root" else _max_chord_z(geo)
     cut = geo.section_at(z)
-    _assert_unique_closed_loop(cut)
+    needs_caps = _needs_caps(geo, z)
+    _assert_unique_closed_loop(cut, needs_caps=needs_caps)
+    if z_key == "max_chord":
+        assert needs_caps
+    if needs_caps is None:  # the file's cap layer starts outboard of this station (BG-182): the section has no cap
+        return
     import yaml
 
     structure = yaml.safe_load(path.read_text(encoding="utf-8"))["components"]["blade"]["structure"]
@@ -137,9 +154,7 @@ def test_published_blades_closed_conformal_loop_at_landmarks(rel):
     for _key, z, _label in landmarks(geo):
         # caps bound by the webs exist only where webs are live; caps the file
         # places itself (cap windows) wherever it places them
-        own = getattr(geo, "_cap_windows_fn", None)
-        _assert_unique_closed_loop(geo.section_at(float(z)),
-                                   needs_caps=own is not None and own(float(z)) is not None)
+        _assert_unique_closed_loop(geo.section_at(float(z)), needs_caps=_needs_caps(geo, z))
 
 
 @pytest.mark.skipif(_catalogue() is None, reason="private blade data not cloned")

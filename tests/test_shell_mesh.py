@@ -125,14 +125,25 @@ def test_published_blade_mesh_is_all_quad_and_conforming(rel):
                             / "private_data.py"))
     _name, geo, _ = ns["load_windio"](ns["catalogue_yaml"](_catalogue(), rel))
     m = shell_mesh(geo, h=0.05 * max(float(s.chord) for s in geo.stations))
-    assert all(len(e) == 4 for e, s in zip(m.elements, m.surface) if s in ("skin", "web"))
+    # quads, but for the triangles of a trailing-edge closure's changeover bay (decisions 0030 and 0052;
+    # the medial trailing edge is the default since 0.9.15)
+    odd = {(s, p) for e, s, p in zip(m.elements, m.surface, m.partition) if s in ("skin", "web") and len(e) != 4}
+    assert odd <= {("skin", "trailing_edge_closure")}
+    assert all(len(e) == 3 for e, s in zip(m.elements, m.surface) if s in ("skin", "web") and len(e) != 4)
     assert all(len(e) == 3 for e, s in zip(m.elements, m.surface) if s in ("rib", "tip_closure"))
     z_root = float(geo.stations[0].z)
     web = {k for e, s in zip(m.elements, m.surface) if s == "web" for k in e}
+    skin = {k for e, s in zip(m.elements, m.surface) if s == "skin" for k in e}
+    bond = {frozenset(side) for e, s in zip(m.elements, m.surface) if s == "trailing_edge_bond"
+            for side in zip(e, e[1:] + e[:1])}
     for (a, b), n in m.edge_use().items():
         if n != 1:
             continue
-        # open only along the root, or along a web's start or end line
+        # open only along the root, along a web's start or end line, or along the free sides of a
+        # trailing-edge bond, whose forward side is on the skin (decision 0030)
+        if frozenset((a, b)) in bond:
+            assert not (a in skin and b in skin)
+            continue
         on_root = abs(m.nodes[a, 2] - z_root) < 1e-9 and abs(m.nodes[b, 2] - z_root) < 1e-9
         assert on_root or (a in web and b in web)
 

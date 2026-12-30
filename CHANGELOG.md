@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Known issue:** on an aerofoil with a sharp trailing edge and a bonded (medial) closure, `section_solid_mesh` and `layered_solid_mesh` end the bond where the two skins' outer lines would meet, not at the outline's tip, with no error (BG-328, #751). On a NACA 0012 of 1 m chord with 9 mm skins the mesh ends 0.6 mm behind the blade and the bond has 0.4 % too much area; with 3 mm skins, 0.06 mm. The skins, and pinched edges, are right. (#PRNUM)
 - Tests: nine checks that CI does not run (they need published blade files or Gmsh) follow the behaviour decided since they were written: caps only where the file places them (BG-182), webs that end with their layers (BG-142) and the medial trailing edge's closure and bond (BG-258, #523; decisions 0030 and 0052). (#PRNUM)
 - Tests: nine checks that CI does not run (they need published blade files or Gmsh) follow the behaviour decided since they were written: caps only where the file places them (BG-182), webs that end with their layers (BG-142) and the medial trailing edge's closure and bond (decisions 0030 and 0052). (#PRNUM)
 - **Fixed:** `section_solid_mesh` meshes a section whose blunt trailing edge is just as deep as a skin is thick, to within about 0.03 mm (BG-331, #756). The columns of a wedge a few microns long crossed the base's own, and the section was refused as inside out. No release has the fault, and no other mesh moves. (#758)

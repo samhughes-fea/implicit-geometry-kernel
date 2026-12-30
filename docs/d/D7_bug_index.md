@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-283, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-310, BG-312, BG-313, BG-316, BG-319, BG-321, BG-322, BG-325, BG-331 | 56 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-283, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-310, BG-312, BG-313, BG-316, BG-319, BG-321, BG-322, BG-325, BG-328, BG-331 | 57 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -56,7 +56,6 @@ A shell mesh that looks wrong: start at
 - [BG-255](D7_bug_log/blade.md#bg-255): a blade with unequal suction and pressure skins cannot be cut: the two skins do not meet at the nose (#648).
 - [BG-256](D7_bug_log/blade.md#bg-256): `blade_from_windio` reads a skin given as sectors round the loop as one stack of all of them, so the skin is several times too thick (#657).
 - [BG-257](D7_bug_log/blade.md#bg-257): the trailing-edge bond's normal changes side with the taper, so its layers can be placed upside down (#572).
-- [BG-258](D7_bug_log/blade.md#bg-258): two Gmsh partition tests fail where Gmsh can be imported; CI does not install it (#523).
 - [BG-293](D7_bug_log/blade.md#bg-293): layers thicker than the section's skin leave a hole and an overlap beside a cap end of the section solid, with no error (#704).
 - [BG-294](D7_bug_log/blade.md#bg-294): a cap that ends on a web's face folds an element of the section solid (#705).
 - [BG-296](D7_bug_log/blade.md#bg-296): layers thicker than the section's whole wall move a cap's end near 1e302 (#706).
@@ -70,6 +69,7 @@ A shell mesh that looks wrong: start at
 - [BG-276](D7_bug_log/blade.md#bg-276): a web inside a cap's width cuts or overlaps the cap's layers in the layered section solid, with no error (#682).
 - [BG-279](D7_bug_log/blade.md#bg-279): a windIO web whose layers taper to nothing starts and ends at their first and last rows with thickness, with no error (#680).
 - [BG-289](D7_bug_log/blade.md#bg-289): a windIO layer whose edge crosses a partition's end between two span samples is too narrow there, with no error (#698).
+- [BG-328](D7_bug_log/blade.md#bg-328): the bond of a sharp medial trailing edge ends where the skins' outer lines would meet, behind the outline's tip, in the section solid mesh (#751).
 - [SG-043](D7_bug_log/section.md#sg-043): a spar cap's bond spills 0.52 mm onto the skin panel past the aft web foot (#242).
 
 [BG-082](D7_bug_log/blade.md#bg-082) to [BG-089](D7_bug_log/blade.md#bg-089) and

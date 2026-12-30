@@ -295,6 +295,7 @@ entries are from a retired repo-root log.
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
+| [BG-328](#bg-328) | The bond of a sharp trailing edge ends behind the blade in the section solid mesh | Open (#751) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7318,3 +7319,35 @@ base's columns follow the walls directly. Other sections keep their meshes.
 wall's area is the section's own to 1 mm².
 
 **Status.** Fixed (#758, closes #756).
+
+## BG-328
+
+**Symptom.** On an aerofoil with a sharp trailing edge and a bonded (medial) closure, `section_solid_mesh`
+puts the bond's last node where the two skins' outer lines would meet if they were straight, and not at
+the outline's tip. No error is raised. Public reproduction: the script in #751, a NACA 0012 of 1 m chord with
+9 mm skins and no web.
+
+**Effect on results.** The mesh of that section ends 0.62 mm behind the outline, and its bond has 1.3 % too
+much area in 0.9.15 to 0.9.19 and 0.43 % too much (0.6 mm²) on `main`, where the bond has more columns (BG-250).
+With 3 mm skins the node is 0.06 mm out. The skins are not affected.
+
+**Affected versions.** 0.9.15, the first with this mesh, to 0.9.19 (each was run), and `main` at df46b5e6.
+
+**Root cause.** `_tip_point` gives the outline's farthest vertex for a pinched edge. For a bond it gave the mitre's
+point of the loop's corner, half a gauge over the sine of the half angle past the corner. That is the tip only
+where both sides are straight from the corner on. BG-250 made it the outline's vertex where the outline runs on
+past the mitre's point (a cusp), and left the other side: a wall that curves inwards towards the tip closes
+short of that point, which is then behind the blade.
+
+**Why the tests missed it.** The test of BG-250 has cusped aerofoils only, whose tip is the farther of the two
+points, and no test compared the end of a bonded mesh with the outline's end. The area checks allow 2 % of a wall
+region, and the surplus is 0.43 %.
+
+**Similar code.** `layered_solid_mesh` closes its sections with the same routine and has the same fault. A pinched
+edge and an edge with a base use the outline's own points and are right.
+
+**Fix.** Known, not merged: the bond ends on the outline's own tip wherever that is not the mitre's point. The bond's
+area is then within 0.05 %. The bond's last nodes move on every bonded sharp edge, a default mesh, so the change
+waits for the next release.
+
+**Status.** Open (#751).

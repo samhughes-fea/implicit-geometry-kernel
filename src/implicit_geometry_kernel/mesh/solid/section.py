@@ -2499,6 +2499,14 @@ class _Mesher:
             room = base.touch - base.centre
             return bool(float((base.centre - (o - m * ray)) @ room) > 0.5 * float(room @ room))
 
+        def starts_at_fork(a: float) -> bool:
+            """Whether the column at ``a`` meets the medial axis at the base's fork or behind it."""
+            if base is None or self.columns is not None:
+                return False
+            m, o, ray = medial(a)
+            aft = base.touch - base.centre
+            return bool(float((base.centre - (o - m * ray)) @ aft) <= _SOLVE * self.h * float(np.linalg.norm(aft)))
+
         def across(a: float, window: tuple[float, float]) -> float:
             """The position on the other side whose column meets the one at ``a`` on the medial axis."""
             m, o, ray = medial(a)
@@ -2529,7 +2537,9 @@ class _Mesher:
             s_st = [a_s % L, *inside]
         s_st, partner = self._wedge_columns(s_st, a_s, tip, a_p, step, across)
         # behind the fork of the medial axis the columns are the base's own (its two corners')
-        kept = [q for q, a in enumerate(s_st) if q == 0 or before_base(a)]
+        # and a wedge that starts a rounding short of that fork, or behind it, is the base's columns alone: its own
+        # would cross them (BG-331)
+        kept = [] if starts_at_fork(a_s) else [q for q, a in enumerate(s_st) if q == 0 or before_base(a)]
         s_st, partner = [s_st[q] for q in kept], [partner[q] for q in kept]
         self._wedge_start = (self.column_point(a_s, 0.0), self.column_point(a_p, 0.0))
         entries: list[list[Any]] = []     # [a, side, scale, tip, partner entry or None, follower]

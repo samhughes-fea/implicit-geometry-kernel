@@ -291,6 +291,7 @@ entries are from a retired repo-root log.
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
 | [BG-322](#bg-322) | The grid re-distancing that `IGK_REDISTANCE=1` turned on diverged | Fixed |
 | [BG-325](#bg-325) | A section cut stops where a cap ends a hair past a vertex of the skin | Fixed (#750) |
+| [BG-331](#bg-331) | The section solid mesh refuses a section whose blunt base is just as deep as a skin | Fixed (#758) |
 | [BG-273](#bg-273) | The windIO reader loses the part of a layer that tapers to nothing | Fixed (#752) |
 | [BG-279](#bg-279) | A web whose layers taper to nothing starts and ends at their first and last rows with thickness | Open (#680) |
 | [BG-289](#bg-289) | A windIO layer whose edge crosses into the next partition between two span samples is too narrow there | **Open** (#698) |
@@ -7278,3 +7279,34 @@ millimetre stays between them.
 span with their spacing.
 
 **Status.** Open (#698).
+
+## BG-331
+
+**Symptom.** `section_solid_mesh` refuses a section whose blunt trailing edge is just as deep as a skin is thick:
+"2 elements of the section solid mesh are inside out". A base 5 µm lower or 30 µm higher meshes. Reproduction:
+the script in #756, a 21 % thick symmetric section of 1 m chord with a 4.6808 mm base and 3 mm skins, pinched or bonded.
+
+**Effect on results.** None is wrong: the section has no mesh.
+
+**Affected versions.** None that is released. `main` from #656 until this fix; the check added in #700 refuses
+it. 0.9.18 and 0.9.19 mesh it.
+
+**Root cause.** The last disc on the base touches the base and both sides. Its radius is 3.002 mm here, for a skin of
+3.000 mm. A base is taken as closed by the two skins up to one merge distance (0.001 of the element size) past the skin's
+thickness. The wedge between the skins then starts 2 µm behind that disc's centre, where the base's own
+two columns start, so its first column crosses them.
+
+**Why the tests missed it.** The range of bases is 30 µm wide, and the tests' bases were round multiples of the skin.
+
+**Similar code.** `layered_solid_mesh` takes its columns from the shell mesh, not from this rule, and does not have the fault
+(run at a base 10 µm under, at and 10 µm over).
+
+**Fix.** A wedge that starts at that centre to rounding, or behind it, has no columns of its own: the
+base's columns follow the walls directly. Other sections keep their meshes.
+
+**Check that now catches it (code to code).** In `tests/mesh/test_solid_blunt_base.py`,
+`test_a_base_just_as_deep_as_a_skin_has_no_folded_element_bg331` takes bases from 5 µm under to 40 µm over, and
+`test_blunt_bases_near_one_and_two_skins_high_mesh_bg331` takes 16 random sections with bases of one to two skins. Every
+wall's area is the section's own to 1 mm².
+
+**Status.** Fixed (#758, closes #756).

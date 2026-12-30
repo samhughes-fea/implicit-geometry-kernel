@@ -301,8 +301,8 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
-| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#PRNUM) |
-| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #PRNUM, not for widths in metres |
+| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#764) |
+| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #764, not for widths in metres |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7526,7 +7526,7 @@ opens, one open at one row only and one that closes in a step, each with the fil
 `test_a_zero_width_window_places_nothing_there` expected the fault (a start at the first sample with
 width) and now expects the start at the row where the layer opens.
 
-**Status.** Fixed (#PRNUM, closes #693).
+**Status.** Fixed (#764, closes #693).
 
 ## BG-286
 
@@ -7556,4 +7556,4 @@ of both tables. A web layer covers its web whole, so its web's arcs only choose 
 **Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
 name BG-286.
 
-**Status.** Open in part (#694): widths in metres. Fixed for the arc tables and the web ends in #PRNUM.
+**Status.** Open in part (#694): widths in metres. Fixed for the arc tables and the web ends in #764.

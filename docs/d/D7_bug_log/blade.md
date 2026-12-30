@@ -274,7 +274,7 @@ entries are from a retired repo-root log.
 | [BG-291](#bg-291) | Elements past the end of a layer that shares a mesh row keep the wall from before it | Fixed (#735) |
 | [BG-304](#bg-304) | An element's share is read on the skin across a thin section, in a bay whose layout changes | Fixed (#735) |
 | [BG-310](#bg-310) | An element of the trailing-edge closure keeps its wall whole where a cap starts inside it | **Open** (#726) |
-| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Fixed** (#PRNUM) |
+| [BG-258](#bg-258) | Two Gmsh partition tests fail where Gmsh can be imported | **Fixed** (#761) |
 | [BG-312](#bg-312) | A cap's end close to a web's foot gets no cut, so a short panel is all cap or all skin | **Open** (#727) |
 | [BG-313](#bg-313) | A section cut stops where a cap ends a hair short of a web's foot | **Fixed** (#729, #733) |
 | [BG-293](#bg-293) | Layers thicker than the section's skin leave a hole and an overlap beside a cap end of the section solid, with no error | **Open** (#704) |
@@ -6540,7 +6540,7 @@ together they are as long as on the native mesh. Every other invariant is checke
 **Verification.** Both tests pass with Gmsh 4.15.0. The two lengths agree within 2e-8 (numerics; the
 tolerance is 1e-6).
 
-**Status.** Fixed (#PRNUM, closes #523).
+**Status.** Fixed (#761, closes #523).
 
 ## BG-244
 

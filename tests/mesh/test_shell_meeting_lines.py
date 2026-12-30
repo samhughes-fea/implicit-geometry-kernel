@@ -137,6 +137,13 @@ def four_webs():
     return mesh, list(record)
 
 
+@pytest.fixture(scope="module")
+def five_webs():
+    with capture_events() as record:
+        mesh = shell_mesh(_09_geo("5D-F-PA-10R"), h=H)
+    return mesh, list(record)
+
+
 def test_a_closure_that_reaches_further_at_the_root_builds(four_webs):
     """Plan row SS4b: the closure covers one web more at the root than from the next row on."""
     mesh, _ = four_webs
@@ -149,9 +156,12 @@ def test_a_closure_that_reaches_further_at_the_root_builds(four_webs):
     assert [p for p in check_shell_mesh(mesh) if "Jacobian" not in p] == []
 
 
-def test_a_strip_between_meeting_lines_ends_in_triangles_at_the_meeting(four_webs):
-    """Plan row SS4c: the aft web runs into the trailing edge; the strips beside it end where they are e edges wide."""
-    mesh, events = four_webs
+def test_a_strip_between_meeting_lines_ends_in_triangles_at_the_meeting(five_webs):
+    """Plan row SS4c: the aft web runs into the trailing edge; the strips beside it end where they are e edges wide.
+
+    With four webs the lines that met were a cap's end and the foot of the web it stops in, which are one line now (BG-317).
+    """
+    mesh, events = five_webs
     met = [e for e in events if e.kind == "clamp" and e.data.get("meeting")]
     assert met and all(e.data["distance"] <= E * H * (1 + 1e-9) for e in met)
     triangles = [i for i, (e, s, p) in enumerate(zip(mesh.elements, mesh.surface, mesh.partition))
@@ -172,6 +182,6 @@ def test_a_triangle_where_the_closure_gives_way_is_the_closures():
     assert all(0 <= i0 < i1 <= 2 for _e, _own, (i0, i1) in owned)
 
 
-def test_the_five_web_layout_passes_the_strict_check():
+def test_the_five_web_layout_passes_the_strict_check(five_webs):
     """Where a web starts beside the closure, 1.9 m from the root, the closure's triangle is the closure's."""
-    assert check_shell_mesh(shell_mesh(_09_geo("5D-F-PA-10R"), h=0.12)) == []
+    assert check_shell_mesh(five_webs[0]) == []

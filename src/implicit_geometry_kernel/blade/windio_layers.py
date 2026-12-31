@@ -31,7 +31,7 @@ import numpy as np
 
 from implicit_geometry_kernel._numeric import segment_param
 
-from implicit_geometry_kernel.blade.topology import anchor_stations
+from implicit_geometry_kernel.blade.topology import anchor_stations, span_law_knots
 from implicit_geometry_kernel.blade.trailing_edge import CLOSURE_NAME
 from implicit_geometry_kernel.blade.windio_nd import (
     _STEP,
@@ -289,15 +289,19 @@ def _hosts(geo, z: float) -> frozenset[str]:
 _PROBES = 400
 
 
-def _partition_changes(geo, samples: Sequence[float]) -> list[tuple[float, float]]:
+def _partition_changes(geo, samples: Sequence[float], knots: Sequence[float] = ()) -> list[tuple[float, float]]:
     """Each change of the section's partitions between consecutive ``samples``, as ``(a, b)``.
 
     ``a`` has the partitions inboard of the change and ``b`` those outboard, at most
     ``_EVENT_SIDE`` apart: each interval whose ends differ is halved until it is that
     short. A partition can go and come back between two samples with the same
     partitions (a sliver bay where a cap edge runs along a web foot), so each
-    interval is first probed at most ``span / _PROBES`` apart (BG-141); a change that
-    comes and goes between two probes is still not seen.
+    interval is first probed at most ``span / _PROBES`` apart (BG-141). Between two
+    probes with the same partitions each of ``knots`` there is probed too: the knots
+    of the laws the partitions are cut from. A bay that a kink of a law makes, where a
+    cap edge dips off a web foot and back, is alive at the kink's knot however short it
+    lives (BG-137). A change that comes and goes between two probes on a smooth
+    stretch of the laws is still not seen.
     """
     zs = sorted(set(float(z) for z in samples))
     if len(zs) >= 2:
@@ -320,12 +324,52 @@ def _partition_changes(geo, samples: Sequence[float]) -> list[tuple[float, float
         split(m, b)
 
     for a, b in zip(zs, zs[1:]):
-        split(a, b)
+        inside = [float(k) for k in knots if a < float(k) < b] if known[a] == known[b] else []
+        if not inside:
+            split(a, b)
+            continue
+        # The probes either side agree: a knot between them that does not sees a partition
+        # live for less than the probes' pitch (BG-137). Only then is the interval cut there,
+        # so a change the probes found is placed as before.
+        for k in inside:
+            known.setdefault(k, _hosts(geo, k))
+        cuts = [a, *sorted(set(inside)), b]
+        if all(known[k] == known[a] for k in cuts):
+            continue
+        for c, d in zip(cuts, cuts[1:]):
+            split(c, d)
     return out
 
 
-def _span_samples(geo, base: Sequence[float]) -> tuple[list[float], dict[float, float]]:
+def _table_knots(structure: Mapping[str, Any], z_of_s: np.ndarray | None) -> list[float]:
+    """The span positions, in metres, of the rows of every table in the file's layers, webs and anchors.
+
+    A cap edge or a web foot read from the file bends only at these rows, so the
+    partitions of a section change between two of them only on a smooth stretch
+    (BG-137).
+    """
+    out: list[float] = []
+
+    def walk(item: Any) -> None:
+        if isinstance(item, Mapping):
+            grid = item.get("grid")
+            if grid is not None:
+                out.extend(_grid_to_z(np.asarray(grid, float).reshape(-1), z_of_s).tolist())
+            for value in item.values():
+                walk(value)
+        elif isinstance(item, (list, tuple)):
+            for value in item:
+                walk(value)
+
+    for key in ("layers", "webs", "anchors"):
+        walk(structure.get(key) or ())
+    return out
+
+
+def _span_samples(geo, base: Sequence[float], knots: Sequence[float] = ()) -> tuple[list[float], dict[float, float]]:
     """``base`` and the topology events, with a sample either side of each change of partitions.
+
+    The changes are looked for at ``knots`` too (:func:`_partition_changes`).
 
     A partition appears or goes where a web starts or stops or a cap edge crosses a
     web foot, often between two of the blade's stations. A layer's table on a host
@@ -343,7 +387,7 @@ def _span_samples(geo, base: Sequence[float]) -> tuple[list[float], dict[float, 
     out = list(inside)
     at: dict[float, float] = {}
     rows = {round(float(z), 9) for z in anchor_stations(geo, defining=False)}
-    for a, b in _partition_changes(geo, inside):
+    for a, b in _partition_changes(geo, inside, knots):
         out.extend((a, b))
         if round(a, 9) in rows:
             at[round(b, 9)] = a
@@ -501,7 +545,8 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     anchors = _anchors_by_name(structure)
     webs = {str(w.get("name")): w for w in (structure.get("webs") or ()) if isinstance(w, Mapping)}
     z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
-    base, at_change = _span_samples(geo, [float(s.z) for s in geo.stations] if zs is None else zs)
+    knots = (*span_law_knots(geo), *_table_knots(structure, z_of_s))
+    base, at_change = _span_samples(geo, [float(s.z) for s in geo.stations] if zs is None else zs, knots)
     extents: list[LayerExtent] = []
     skipped: list[str] = []
     n = len(layers)

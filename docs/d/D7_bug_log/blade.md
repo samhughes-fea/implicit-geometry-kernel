@@ -149,7 +149,7 @@ entries are from a retired repo-root log.
 | [BG-134](#bg-134) | A share-mode layer gives no share to a triangle with no two nodes on one row, so the element gets no layer | **Fixed** |
 | [BG-135](#bg-135) | Near a small tip a run's trailing-edge end lands on the other surface, so windIO layer windows cover the wrong part of a loop partition | **Fixed** |
 | [BG-136](#bg-136) | An element in one station's plane has no centroid `t` on its partition, so it gets no layer | **Fixed** |
-| [BG-137](#bg-137) | A partition that lives for less than one mesh row has no row at its death, so its elements get no layer | **Open** |
+| [BG-137](#bg-137) | A partition that lives for less than the layer reader's probe pitch gets no layer, so a section cut in its life has none | Fixed (#777) |
 | [BG-138](#bg-138) | The windIO layer reader imported the span events from the shell mesher, so the blade package depended on the mesh package | **Fixed** |
 | [BG-139](#bg-139) | A windIO anchor arc given as a width in metres was read as the file's placeholder arc, so a trailing-edge band covered the whole loop | **Fixed** |
 | [BG-140](#bg-140) | A held mesh line between two neighbours at one place stopped the partition mesher with a `TypeError` | **Fixed** |
@@ -302,6 +302,7 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
+| [BG-339](#bg-339) | Beside a layout change in the shell mesh, a layer extent's span is tested at one place of the element, so a layer that ends there loses part of its share | **Open** (#775) |
 | [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
 | [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
@@ -3543,17 +3544,48 @@ partition.
 
 ## BG-137
 
-**Symptom.** On a public wind reference blade at h = 0.5 m, four skin elements near
-87.4 m (0.08 m² of 1,086 m²) have no layer. Their partition, a pressure-side bay,
-exists on the mesh row at 87.30 m and not at their centroids.
+**Symptom.** On a public wind reference blade, four skin elements beside one mesh row had no layer. Their
+partition, a pressure-side bay, was on that row and lived for less than one row's length. On main (f7316dc9) the
+shell mesh no longer shows it: at h = 1, 0.75 and 0.5 m no skin element of four public wind reference blades lacks
+a layer. A section cut in the bay's life still does: the windIO layer reader gives such a bay no extent, and its
+segments have no layer, with no error.
 
-**Root cause.** The bay lives for less than one mesh row. The partition mesher has a
-row where it exists but none where it ends, so the row's elements carry the
-partition past its end. The layer samples do not see it either: it comes and goes
-between two samples whose partitions are the same.
+**Affected versions.** The reader: 0.9.18 and 0.9.19 (the layer reader came in 0.9.18). The shell mesh: the
+symptom above, on the code of 26 December; in 0.9.18 and 0.9.19 the elements are measured level by level in
+such a bay (BG-240) and take the layers of what they lie on.
 
-**Status.** Open: the partition's end should be a mesh row (a topology event), or its
-elements should take the partition they lie on.
+**Reproduction.** A 4 m elliptic blade, layout `2D-F-LC-0R`, webs at 0.35 and 0.60 of the chord, with the cap's
+aft edge at 0.65 of the chord except at 2.003 m, where its table has a knot at 0.55. A bay lives from 2.0025 m to
+2.0035 m. `windio_layer_extents` with one skin layer over the whole loop gives the bay no extent, and the section
+cut at 2.003 m has no layer on it.
+
+**Root cause.** `_partition_changes` (`blade/windio_layers.py`) looks for changes of the section's partitions at
+the samples and at probes `span / 400` apart (BG-141), and bisects where two neighbours differ. A partition that
+is born and dies between two probes is never seen. The partitions are cut from span laws (cap edges, web feet),
+and a bay that lives that short is made by a kink of one of them: a cap edge that dips off a web foot and back at
+one row of a table.
+
+**Fix.** Between two probes with the same partitions, the reader probes at every knot of the laws there:
+`span_law_knots` (`blade.topology`, the knots of the blade's own tabulated laws, also used by the event probes)
+and the rows of every table in the file's layers, webs and anchors. Where a knot has other partitions, the
+interval is cut at the knots and bisected as before. A change the probes found is placed exactly as before: the
+layer extents of four public wind reference blades are the same to the bit. A partition that comes and goes between
+two probes on a smooth stretch of every law is still not seen.
+
+**Why the tests missed it.** BG-141's test has a bay that lives for a fifth of the span. No test had a bay shorter
+than the probe pitch, and the layer checks on published blades read the shell mesh, which a cut through the bay
+does not.
+
+**Similar code.** The shell mesher's key crossings are looked for between consecutive rows; a crossing pair
+inside one bay of rows is not seen either, so that bay has no row and no elements (no layer is lost; the
+neighbours cover it). Measuring beside the layout change found BG-339.
+
+**Tests.** `tests/blade/test_windio_layers.py`:
+`test_a_bay_that_lives_between_two_probes_at_a_kink_of_a_law_gets_its_layers` (numerics),
+`test_a_section_cut_through_a_bay_that_lives_between_two_probes_gives_the_bay_its_layer` (numerics) and
+`test_every_element_of_a_bay_that_lives_round_one_mesh_row_has_its_layer` (numerics, shell mesh).
+
+**Status.** Fixed (#777, closes #774).
 
 ## BG-138
 
@@ -7722,3 +7754,28 @@ that key: a caller's own span law, a section jet's `z` (`probe` keeps `z_at(s)` 
 **Fix.** Not known yet.
 
 **Status.** Open (#772).
+
+## BG-339
+
+**Symptom.** In a bay of the shell mesh where the layout changes along the span, a layer whose extents stop
+where their partition does carries less than its thickness on some skin elements, with no error. On a made-up
+blade a single 2 mm skin layer given on every loop partition carries 0.63 to 0.90 of it on 8 skin elements beside
+the change at h = 0.4 m. The same layer with `z_range=None` is exact. The windIO reader writes extents that stop
+where their partition does.
+
+**Affected versions.** 0.9.18, 0.9.19 and main f7316dc9: the level measure came with BG-240.
+
+**Reproduction.** A 4 m elliptic blade, layout `2D-F-LC-0R`, webs at 0.35 and 0.60 of the chord, cap window
+`(0.45, aft(z))` with `aft` 0.65 at 0, 1.8, 2.2 and 4 m and 0.55 at 2.0 m; `shell_mesh(blade, h=0.4)`. One
+`LayerExtent` of 2 mm, `t` window (0, 1), on each loop partition for each stretch of span it lives;
+`assign_layer_extents`. Skin elements between 1.79 m and 2.21 m carry less than 2 mm.
+
+**Root cause.** In `_element_shares` (`mesh/shell/fields.py`), where an element's bay is measured level by level,
+an extent counts when its `z_range` holds the element's one `z` (its centroid's, clipped), and then counts its
+area over every level of the bay. An extent whose `z_range` ends inside the bay gives the element all of its
+area there or none of it.
+
+**Fix.** Not known yet: the levels should be measured against each extent's `z_range`.
+
+**Status.** Open (#775).
+

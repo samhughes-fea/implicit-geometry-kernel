@@ -40,7 +40,7 @@ from implicit_geometry_kernel.blade.topology.network import (
     WallBranch,
     wall_meta_from_cut,
 )
-from implicit_geometry_kernel.blade.topology.crossings import ShellEvent, anchor_stations, shell_events
+from implicit_geometry_kernel.blade.topology.crossings import ShellEvent, anchor_stations, shell_events, span_law_knots
 
 __all__ = [
     "Anchor",
@@ -67,6 +67,7 @@ __all__ = [
     "section_cut_near",
     "shell_events",
     "signatures_compatible",
+    "span_law_knots",
     "wall_meta_from_cut",
     "te_opening",
     "te_ridge_point",

@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 22,025 lines, 450 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 22,084 lines, 451 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -631,17 +631,18 @@ Blade definition: spanwise stations, skin regions and shear webs. Module, 233 li
 
 ## `implicit_geometry_kernel.blade.topology`
 
-Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 74 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
+Authored wall-region graph and mapped loft: named regions keep their identity along the span. Package, 75 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/__init__.py).
 
 ## `implicit_geometry_kernel.blade.topology.crossings`
 
-Span events: where the section's topology changes along the span. Module, 419 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
+Span events: where the section's topology changes along the span. Module, 432 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/crossings.py).
 
 | Name | Kind | Summary |
 |---|---|---|
 | `key_crossing_stations` | function | Spans between consecutive `zs` where two skin keys swap order, to `rel_tol` of the span. |
 | `ShellEvent` | class | A span constraint with feature identity and, when sampled, its bracket. |
 | `unique_z` | function | Sorted stations merged when closer than `abs_tol` (metres). |
+| `span_law_knots` | function | The span positions, in metres, where the blade's authored laws have a knot. |
 | `web_events` | function | Locate geometric web entries and exits between the blade's defining cuts. |
 | `closure_events` | function | Find cap/closure contacts before regular meshing rows are chosen. |
 | `shell_events` | function | Inventory of authored and observed shell constraints used to place rows. |
@@ -852,7 +853,7 @@ A whole blade from a windIO 2.x file: its outer shape, then its structure. Modul
 
 ## `implicit_geometry_kernel.blade.windio_layers`
 
-windIO layers placed on the blade as layer extents (decision 0028). Module, 556 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
+windIO layers placed on the blade as layer extents (decision 0028). Module, 601 lines, [source](../../../src/implicit_geometry_kernel/blade/windio_layers.py).
 
 | Name | Kind | Summary |
 |---|---|---|

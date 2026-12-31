@@ -80,13 +80,10 @@ def resolve_nd_arc_table(block: Any, anchors: Mapping[str, Any]) -> tuple[np.nda
 
 def _frac_along(start: tuple[np.ndarray, np.ndarray],
                 end: tuple[np.ndarray, np.ndarray] | None) -> tuple[np.ndarray, np.ndarray]:
-    g, v = start
-    fracs = np.empty(v.size, float)
-    for i, s in enumerate(v):
-        xs = [nd_arc_to_chord_frac(float(s))]
-        if end is not None:
-            xs.append(nd_arc_to_chord_frac(float(np.interp(float(g[i]), end[0], end[1]))))
-        fracs[i] = float(np.mean(xs))
+    """The chord fraction half way between two arc tables, at the rows of both (BG-286)."""
+    g = start[0] if end is None else np.unique(np.concatenate([start[0], end[0]]))
+    arcs = np.column_stack([np.interp(g, *table) for table in (start, end) if table is not None])
+    fracs = np.array([np.mean([nd_arc_to_chord_frac(float(s)) for s in row]) for row in arcs])
     return g, fracs
 
 

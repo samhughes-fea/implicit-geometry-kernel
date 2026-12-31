@@ -22,7 +22,7 @@ Graph types and builders live in :mod:`implicit_geometry_kernel.blade.shell_grap
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, ClassVar, Dict, Optional, Tuple
 
 import numpy as np
 
@@ -128,6 +128,9 @@ class SectionCut:
     _te_measures: Optional[TrailingEdgeMeasures] = field(default=None, repr=False, compare=False)
     # The closed outer mould line at z, (N, 2), the points of ``oml_polyline`` (BG-170).
     _outline: Optional[np.ndarray] = field(default=None, repr=False, compare=False)
+    # Gives the partitions with a wall just outboard of z, none at the blade's tip. Asked
+    # only where a layer ends at z (BG-336).
+    _beyond: Optional[Callable[[], frozenset[str]]] = field(default=None, repr=False, compare=False)
 
     def wall(self, label: str) -> SectionWall:
         """The wall with a given label.

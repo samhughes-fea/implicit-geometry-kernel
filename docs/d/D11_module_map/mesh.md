@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-68 modules, 25,319 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 25,465 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -66,7 +66,7 @@ Write a `ShellMesh` as binary XML VTK (`.vtu`). Module, 318 lines, [source](../.
 
 ## `implicit_geometry_kernel.mesh.extent_checks`
 
-Whether a set of layer extents can be placed on a mesh. Module, 65 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
+Whether a set of layer extents can be placed on a mesh. Module, 80 lines, [source](../../../src/implicit_geometry_kernel/mesh/extent_checks.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -318,7 +318,7 @@ Fibre angles of layers on a shell mesh: the fibre rules of decision 0051, evalua
 
 ## `implicit_geometry_kernel.mesh.shell.fields`
 
-Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,575 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
+Per-element (t, z) coordinates, thickness fields and per-node thickness on a shell mesh. Module, 1,577 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/fields.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -435,7 +435,7 @@ The share of each partition an element covers, where a mesh line is not on the p
 
 ## `implicit_geometry_kernel.mesh.shell.quadratic`
 
-Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 667 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
+Optional curved, second-order shell mesh: 8-node quads and 6-node triangles (plan G20). Module, 794 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/quadratic.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -644,7 +644,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,850 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,851 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -667,7 +667,7 @@ The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,
 
 ## `implicit_geometry_kernel.mesh.solid.wall_extents`
 
-Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 661 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
+Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decision 0050 rules 3 and 7). Module, 662 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/wall_extents.py).
 
 | Name | Kind | Summary |
 |---|---|---|

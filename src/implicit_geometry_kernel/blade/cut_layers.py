@@ -292,7 +292,7 @@ def _cut_layer_assignment(cut: Any, geo: Any, extents: Sequence[Any], field: Any
     """
     z = float(cut.z)
     angles = _Angles(geo, field, z, extents)
-    extents = resolve_insets(extents_at(extents, z), geo, (z,))
+    extents = resolve_insets(extents_at(extents, z, cut._beyond), geo, (z,))
     mid = cut.mid_surface()
     P = np.asarray(mid.points, float)[:, :2]
     hosts: list[str] = []
@@ -340,7 +340,7 @@ def _cut_layer_share_rates(cut: Any, geo: Any, extents: Sequence[Any]) -> tuple[
     ``extents`` as for :func:`_cut_layer_assignment`, whose segments and shares these are.
     """
     z = float(cut.z)
-    extents = resolve_insets(extents_at(extents, z), geo, (z,))
+    extents = resolve_insets(extents_at(extents, z, cut._beyond), geo, (z,))
     tol = _TOL.parameter
     out = []
     for i, (_run, length, on_segment) in enumerate(_segment_extents(cut, geo, extents)):
@@ -438,7 +438,7 @@ def point_layers(cut: Any, geo: Any, extents: Sequence[Any], host: str, t: Any, 
         raise KeyError(f"{host!r} is not a loop or web run of the section at z = {z:g}")
     is_web = host in {r.name for r in graph.webs}
     by_host: dict[str, list[Any]] = {}
-    for e in resolve_insets(extents_at(extents, z), geo, (z,)):
+    for e in resolve_insets(extents_at(extents, z, cut._beyond), geo, (z,)):
         by_host.setdefault(e.host, []).append(e)
     reach = extents_on(by_host, (*graph.loop, *graph.webs), host)
     reach = [reach[k] for k in sorted(range(len(reach)), key=lambda k: (reach[k][0].position, k))]

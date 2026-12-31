@@ -1466,6 +1466,19 @@ cut of the row at its bay's root. A row placed for a window's end therefore stan
 cut at or just outboard of the end, less than a nanometre from it: the wall of the bay that
 starts on the row is then the wall past the end, whichever way the end rounds (BG-245).
 
+A section cut and a point follow the same side (decision 0061). A layer with the window $[z_0, z_1]$ is in the
+cut at $z$ where
+
+$$ z_0 \le z < z_1, \qquad\text{or}\quad z = z_1 \ \text{and the layer's wall ends at } z_1 $$
+
+both to the coincidence tolerance. Every wall ends at the tip of the blade; a web, a cap or
+a bay of the skin ends where the section just outboard has no partition of that name. A cut
+there has the layers that reach the wall's end, since nothing is outboard of it, unless a layer given
+to the whole region begins over it. Everywhere else the cut on an end has the
+layers just outboard, as the element that starts on that row does. With both ends in the
+window, a cut where one layer ends and another begins had the two of them (BG-336). An element
+of a mesh built without the extents, whose middle is on an end, follows the same rule.
+
 ### 3.28 The wall of an element a window's end lies inside
 
 The blade's own wall may step at the end of a layer's span window: a skin one ply

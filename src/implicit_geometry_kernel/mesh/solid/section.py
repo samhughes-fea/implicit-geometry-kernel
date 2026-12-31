@@ -1464,6 +1464,7 @@ class _JetCut:
         self.z = float(jet.z)
         self.chord = float(jet.cut.chord)
         self._graph: Any = None
+        self._beyond = getattr(jet.cut, "_beyond", None)
         line = getattr(jet.cut, "_outline", None)
         self._outline = None if line is None else np.asarray(jet._plane_xy(line), float)[:, :2]
 

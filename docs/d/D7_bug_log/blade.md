@@ -286,7 +286,8 @@ entries are from a retired repo-root log.
 | [BG-302](#bg-302) | A layered section solid puts one layer in place of another over a whole wall, with no error | **Open** (#716) |
 | [BG-303](#bg-303) | A web that ends just inside a spar cap's end is up to 2 % too large in the section solid, and in the layered solid, with no error | **Open** in both (#717) |
 | [BG-305](#bg-305) | A layered section solid turns a blunt trailing edge into a point past the blade where the skin gauge is deeper than the base, with no error | **Open** (#718) |
-| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | **Open** (#724) |
+| [BG-308](#bg-308) | A curved shell mesh folds beside a pinched blunt trailing edge: mid-side nodes stand off the cut | Fixed (#763) |
+| [BG-309](#bg-309) | A layer window end a hair past a regular row made a sliver bay in the shell mesh | Fixed (#625) |
 | [BG-276](#bg-276) | A web inside a spar cap's width cuts or overlaps the cap's layers in the layered section solid, with no error | **Open** (#682) |
 | [BG-319](#bg-319) | The section solid mesh cuts off the corners of a wide blunt base that two pinched skins share, with no error | **Open** (#734) |
 | [BG-321](#bg-321) | `IGK_REDISTANCE=1` was skipped under NumPy 1.x by a NumPy 2 only call | Fixed |
@@ -301,7 +302,11 @@ entries are from a retired repo-root log.
 | [BG-332](#bg-332) | The layered solid mesh leaves out one corner of a pinched blunt edge, with no error | **Open** (#757) |
 | [BG-333](#bg-333) | The section solid mesh gives part of a blunt edge's bond to the skins, with no error | **Open** (#759) |
 | [BG-334](#bg-334) | The layered solid mesh runs the bond past a blunt trailing edge, with no error | **Open** (#760) |
+| [BG-284](#bg-284) | A windIO layer whose width narrows to nothing stops where it is still open | Fixed (#765) |
+| [BG-286](#bg-286) | A windIO table is read only at another table's rows, so a bend between them is lost | **Open** in part (#694): fixed for arcs and web ends in #765, not for widths in metres |
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
+| [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771) |
+| [BG-338](#bg-338) | `section_at` raises a `TypeError` at a span position of round-off size near the root | **Open** (#772) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7376,46 +7381,102 @@ waits for the next release.
 
 ## BG-308
 
-**Symptom.** `quadratic_shell_mesh` puts mid-side nodes far off their edges where a run of the
-shell graph has points a millimetre or two apart beside one long straight piece, as a pinched blunt
-trailing edge (`trailing_edge="pinch"`) gives. Where that folds an element it raises a
-`FoldedElementsWarning` and still returns the mesh; where it does not, there is no warning. On the
-made-up flatback-to-sharp blade of `tests/test_quadratic_fold_warning.py` (`2D-F-LC-0R`,
-`trailing_edge="pinch"`, `h=0.4`), 13 of 813 curved elements fold; with `trailing_edge="medial"`, none do.
+**Symptom.** `quadratic_shell_mesh` put mid-side nodes far off their edges, with no warning, where a
+run of the shell graph has points close together beside one long straight piece, as a
+pinched blunt trailing edge (`trailing_edge="pinch"`) gives. On a made-up windIO blade (round root,
+blunt foil, 241 aerofoil points, `trailing_edge="pinch"`, `h=0.5`) 76 edges had the mid-node more
+than a quarter of the edge from its middle, the worst 0.89 m from an edge 52 mm long (#724).
+Where a node so far off folds an element, `quadratic_shell_mesh` raises a `FoldedElementsWarning`
+and still returns the mesh (`strict=True` refuses it); where it does not fold one, there is no
+warning. On the made-up flatback-to-sharp blade of `tests/test_quadratic_fold_warning.py`
+(`2D-F-LC-0R`, `trailing_edge="pinch"`, `h=0.4`) 13 of 813 curved elements fold; with
+`trailing_edge="medial"` none do.
 
-**Affected versions.** 0.9.18, 0.9.19 and `main` measured; the patch's spline is older (plan G20),
-so earlier versions are likely affected; not known yet which.
+**Affected versions.** 0.9.18, 0.9.19 and `main` at a9031f4 measured (the 13 folds above on each;
+the field's overshoot on 0.9.17 too); the
+patch's spline is older (plan G20), so earlier versions are likely affected; not known yet which.
+Linear shell meshes are not affected: their nodes lie on the cut.
 
-**Effect on results.** Curved shell meshes beside such runs: mid-side nodes off the wall, folded
-elements, and wrong stiffness and mass from them. Node curvature fields (`mesh/shell/fields.py`),
-joint angles (`blade/joints.py`), fibre rules and tows read the same patch. The blade field's run
-curves (`RunCurve`, so `BladeField` and the probe) between a run's points. They run past a pinched blunt edge by
-0.15, 1.05, 3.5, 8.3 and 14 mm at bases of 3, 5.5, 12, 25 and 40 mm on a made-up prismatic section (21 % thick, 1 m chord,
-3 mm skins; 0.9.17, 0.9.19 and `main` measured). The frames there (`reference_frame`, and the `e1`/`e3` of section and
-layered solids that read them) can be off by up to 77 degrees with no warning, and the field then adds stations up to its
-cap of 257, which only `report.cap_hit` reports. Linear shell meshes are
-not affected: their nodes lie on the cut.
+**Effect on results.** Every value read from a partition's patch where such a run is: the quadratic
+shell mesh's mid-side nodes, and the folded elements and wrong stiffness and mass they give, node curvature fields (`mesh/shell/fields.py`), joint angles
+(`blade/joints.py`), fibre rules and tows. The blade field's run curves (`blade/field.py`,
+`RunCurve`), so `BladeField` and the probe, between a run's points. At a pinched blunt trailing edge the field ran past the edge: on a made-up prismatic section (21 % thick, 1 m chord, 3 mm skins) by 0.15 mm at a 3 mm base, 1.05 mm at 5.5 mm, 3.5 mm at 12 mm, 8.3 mm at 25 mm and 14 mm at 40 mm (0.9.17, 0.9.19 and `main`). Its frames there (`reference_frame`, and the `e1`/`e3` of the section and layered solids that read them) were off by up to 77 degrees over the base's length, with no warning, and the field added stations up to its cap of 257, which no count of stations closes, so `layered_solid_mesh` took minutes; only `report.cap_hit` said so. Runs without such a piece
+(the default trailing edge, webs, caps) are off by a fraction of a millimetre.
 
-**Reproduce.** `tests/test_quadratic_fold_warning.py`'s `_flatback_to_sharp(trailing_edge="pinch")`,
-`partition_mesh(geo, h=0.4)`, `quadratic_shell_mesh(mesh, geo)`: a `FoldedElementsWarning` names 13
-folded trailing-edge elements.
+**Root cause.** `PartitionPatch` threads one not-a-knot cubic spline (`_spline_second`) through all
+of a run's points at each station, and `RunCurve` does the same. Beside points close together the
+spline over a long straight piece bows far off it.
 
-**Root cause.** `PartitionPatch` threads one not-a-knot cubic spline through all of a run's points
-at each station, and `RunCurve` does the same. Beside points that stand close together the spline over a
-long straight piece bows far off it.
+**Why the tests missed it.** The patch tests use made-up runs with evenly spaced points, and the
+quadratic mesh's checks (`check_quadratic_shell_mesh`, the fold warning) test the elements' Jacobians,
+not where the mid-side nodes lie: a node metres off can still give a positive Jacobian. Where one
+did fold an element the mesh was returned with only a warning, which a long run can lose. The fold
+warning's own test folded a pinched trailing-edge skin only through this overshoot, so it was read as
+a property of the pinch; it now forces the fold by putting the free spline back, and a second test
+checks that the same mesh no longer folds.
 
-**Why the tests missed it.** The patch tests use made-up runs with evenly spaced points. The
-quadratic mesh's checks test the elements' Jacobians, not where the mid-side nodes lie, and a node
-far off can still give a positive Jacobian. The fold warning's own test folded the pinched skin only
-through this overshoot, so the fold was read as a property of the pinch.
+**Similar code.** `mesh/solid/section.py` already keeps such an edge straight (`_edge_curvatures`,
+bowed by at most a share of the wall's gauge), so the solid mesher does not have the fault.
+`blade/field.py`'s `spline_derivatives` uses the plain spline too; it is not called on cuts.
 
-**Workaround.** Take the mid-side nodes as the midpoints of the linear mesh's straight edges, or
-use `trailing_edge="medial"`.
+**Fix.** `blade/patch.py` `bowed_seconds` keeps an edge straight wherever the spline would bow more
+than the cut's own tolerance (`Tolerances.fidelity` times the chord; the bound `(|m_k| + |m_k+1|) h^2 / (9 sqrt 3)` holds along
+the whole edge, an S-shaped one too), and splines the points either
+side on their own. A straight edge is the cut's own outline, so keeping one never puts the patch
+further from the blade than the cut is. `PartitionPatch` and `RunCurve` use it. `quadratic_shell_mesh`
+then checks the mid-side node of every edge along a station on a sheet (`_hold_to_curvature`); an
+edge across a bay is left out, as its offset can come from the span's curvature (a root transition,
+prebend, a curved taper), which no cut gives. An edge is judged on the piece of its partition it
+lies on (a partition can come in pieces); one with no piece within the cut's tolerance of both its
+ends, as on a sizing row between the patch's stations, is not judged and is counted as `unchecked`
+in the event. Of all curves joining the edge's
+ends with curvature at most `k`, the circular arc lies furthest from the chord:
+`(1 - sqrt(1 - (k L / 2)^2)) / k` for an edge `L` long while `k L <= 2`, else half the arc length.
+`k` is the largest curvature of the circle through three neighbouring points of the cut between the
+corners (exact on a sampled circle). The limit is never less than the outline's own height over the
+edge (a corner of a pinched edge), plus the cut's tolerance. A node beyond it goes on the cut, with a
+`fallback` event. If the cut has none nearer, it is refused. On the made-up blade, no edge is
+then off by more than a quarter, and the worst is 7 mm on a 19 mm edge at a true corner.
 
-**Fix.** Not merged yet; a cure that keeps such an edge straight and checks every mid-side node
-against the cut's curvature is planned for 0.9.21.
+A field that stops at `max_stations` with a bay still further from the blade than the fidelity
+tolerance now records a `clamp` event that names the bay, its run and its gap, beside
+`report.cap_hit`.
 
-**Status.** Open (#724).
+**Check that now catches it.** `tests/blade/test_patch_overshoot.py`: the plain spline's overshoot,
+the bowed spline, an S-shaped edge, `RunCurve` and `PartitionPatch` within the cut's tolerance, the limit against a
+circle's sagitta (equations), and a far mid-node put on the cut. `tests/test_quadratic_fold_warning.py`
+counts the folded curved elements of the made-up pinched blade: none (13 without the cure). `tests/blade/test_field_probe.py` checks the `clamp` event of a field stopped at its cap.
+
+**Status.** Fixed (#763, closes #724).
+
+## BG-309
+
+**Symptom.** In 0.9.18 a layer's span window end a hair past a regular row of the partition shell
+mesh became a row of its own, so the mesh had a bay a fraction of a millimetre long, a row of sliver
+elements, with no warning. On the gallery layout 2D-F-LC-0R at `h=0.12` a cap layer ending 0.04 mm
+past a regular row gives a bay 0.04 mm long (#725).
+
+**Affected versions.** 0.9.18 (window ends as rows came with it); fixed in 0.9.19.
+
+**Effect on results.** Meshes with layer extents: a row of elements a fraction of a millimetre long,
+whose stiffness and time step are those of slivers.
+
+**Root cause.** That of BG-224: `_partition_mesh` placed the regular rows first and added the window
+ends after them, so an end close to a regular row did not stand on it. BG-216's merge joined an end
+only to rows placed before it, not to the regular rows. BG-224's entry gives the short pieces as 0.1
+to 0.5 of an edge; this is the extreme of the same fault.
+
+**Why the tests missed it.** BG-224's test puts the end 0.3 of an edge from a row, and BG-216's two
+ends a hair apart from each other, not an end a hair from a regular row.
+
+**Similar code.** Ribs and observed events were placed before the regular rows already.
+
+**Fix.** That of BG-224 (#625): the window ends are rows before the regular rows are filled in.
+
+**Check that now catches it.** `tests/mesh/test_shell_event_rows.py::test_a_window_end_a_hair_past_a_regular_row_makes_no_sliver_bay`
+fails on 0.9.18 and passes on 0.9.19 and `main`.
+
+**Status.** Fixed (#625, closes #725).
 
 ## BG-330
 
@@ -7509,6 +7570,70 @@ compared a layered blade with an exact volume, or its outermost node with the ou
 
 **Status.** Open (#760).
 
+## BG-284
+
+**Symptom.** A windIO layer whose start and end arcs meet between two span samples stopped at the last
+sample where it was still open, with the width it had there, and with no error. With the arcs 0.05 to
+0.35 and 0.2 to 0.2 over the span, and thickness rows at every quarter, the layer ran to a quarter of
+the span; its edges meet at a half (#693). A layer that opens between two samples started late in the
+same way, and one that is open at one row only was lost, or read as a wrap of the whole loop.
+
+**Effect.** The rest of the layer is missing, up to half of it on the example. The mesh has a blunt end
+where the file has a point.
+
+**Affected versions.** 0.9.18 and 0.9.19 (the rule that a closed window places nothing came with BG-130).
+A model that takes its layers from a file with such a layer has to be built again.
+
+**Root cause.** The fault of BG-273, in width: `windio_layer_extents` kept the samples where the window
+is open, and the place where the edges meet was not a sample.
+
+**Fix.** The arc tables are linear between their rows, so the place where the two edges cross is known
+(`_closings`). It is a sample, and the layer has the narrowest window there, on the partitions it has
+beside it. Two rows closer together than the width that comes or goes between them, in metres along
+the outline, are a step and not a taper, as in BG-273: the layer stops with its width.
+
+**Limit.** Where a layer's edge crosses from one partition of the section to the next between two
+samples, its part on each partition still ends at a sample. windIO gives no rule for values between
+rows; the reader is linear.
+
+**Test.** `tests/blade/test_windio_layers.py`,
+`test_a_layers_edges_follow_their_own_rows_and_meet_where_the_file_says`: a layer that closes, one that
+opens, one open at one row only and one that closes in a step, each with the file's area.
+`test_a_zero_width_window_places_nothing_there` expected the fault (a start at the first sample with
+width) and now expects the start at the row where the layer opens.
+
+**Status.** Fixed (#765, closes #693).
+
+## BG-286
+
+**Symptom.** A windIO layer's edge that bends at a row of its own arc table ran straight past the bend,
+with no error, unless the layer's thickness table or the blade had a row there too. With the end arc
+0.05, 0.18, 0.05 at 0, a half and 1 of the span, and thickness rows at 0 and 1, the layer had the
+width of its ends all along (#694).
+
+**Effect.** The layer is too narrow or too wide between the samples.
+
+**Affected versions.** 0.9.9 to 0.9.19.
+
+**Root cause.** Each windIO table has its own span grid, and one table was read at the rows of another.
+`windio_layer_extents` sampled the thickness rows and not the arc rows. The same pattern was in two more
+readers: `web_position_table_from_windio_structure` read a web's end arcs at the rows of its start arcs,
+and the skin gauge asked at the thickness rows alone whether a layer goes all round.
+
+**Fix.** Each reads the rows of all the tables it combines.
+
+**Still open.** `resolve_arc_widths` turns a width in metres into an arc at the aerofoil positions and
+at the width's own rows, not at the rows of the chord. Where the chord bends between them, a band of
+constant width in the file is a little too wide or too narrow, with no error.
+
+**Similar code.** The cap windows, the web feet and the chord with the pitch axis already use the rows
+of both tables. A web layer covers its web whole, so its web's arcs only choose the web.
+
+**Test.** `tests/blade/test_windio_layers.py` and `tests/test_windio_web_positions.py`, the tests that
+name BG-286.
+
+**Status.** Open in part (#694): widths in metres. Fixed for the arc tables and the web ends in #765.
+
 ## BG-317
 
 **Symptom.** Where the skin slants across a web, a spar cap that stops in the web was given a few millimetres of skin
@@ -7557,3 +7682,59 @@ thicknesses (equations), the rule itself, for a cap that crosses a web and one t
 column beside a foot (numerics).
 
 **Status.** Fixed (#764, closes #730).
+
+## BG-336
+
+**Symptom.** A section cut exactly at the span position where one layer extent ends and another begins
+has both of them, with no error. A spar cap of 6 mm in two ply groups that meet at 3 m has 12 mm of plies in
+the cut at 3 m, and 6 mm in a cut a micrometre to either side (#766).
+
+**Effect.** `SectionJet.layer_assignment` and `point_layers` report a wall that is too thick, and
+`section_solid_mesh(extents=)` builds it. Section stiffness taken from such a cut is too high. A layer that ends
+where nothing begins is still in the cut at its end, though the blade's own wall there is the one past the end.
+A shell mesh that is given the extents is right: each end is a row, and an element takes its layers at its
+middle. In a shell mesh built without them, an element whose middle is exactly on such a position has both
+layers and is flagged in `straddles`.
+
+**Affected versions.** 0.9.12 to 0.9.19; `section_solid_mesh` from 0.9.18, where it began to take extents. A
+cut moved by a micrometre avoids it.
+
+**Root cause.** A layer's span window was read with both its ends in it, so two windows that meet share a
+position. BG-273 dropped the one that ends, but only where the one that begins has the same layer key.
+
+**Fix.** One rule for every reader of a cut (`extents_at`, decision 0061): a window holds its start and not its end, except
+where the layer's wall ends there too: at the tip, or at the end of a web, a cap or a bay of the skin. Which walls
+go on is read from the section just outboard, and only where a layer ends on the cut. The element's middle follows the rule in `assign_layer_extents` (R9, section 3.27).
+
+**Similar code.** `LayerExtent.contains` still includes both ends: it says whether a point is in the band, not
+which layers a wall has there. `layered_solid_mesh(layers=)` refuses `SpanLayer` sub-layers that meet at a
+station, with an error, since it reads both ends too; that is not changed here.
+
+**Test.** `tests/blade/test_layer_ends_on_a_cut.py`.
+
+**Status.** Fixed (#771, closes #766).
+
+## BG-338
+
+**Symptom.** A user reports that `BladeGeometry.section_at` raises a `TypeError` at `z = 5.55e-17`, a span
+position that is zero up to round-off (#772). The traceback and the blade's options are not known yet.
+
+**Effect.** The call stops with an error, so no wrong number is given. A run that cuts at such a position
+cannot go on.
+
+**Affected versions.** 0.9.19 as reported; others not known yet.
+
+**Reproduce.** Not found yet. On a made-up blade, none of these raise on main or on 0.9.19: `section_at`
+at `5.55e-17`, `-5.55e-17` and `1e-13` with the pinch and the medial trailing edge, on blades whose root
+station is at `0`, `5.55e-17`, `-5.55e-17` or `1e-10`; `probe` at `s = 0` and `s = 5.55e-17` on both planes,
+with `layer_assignment` of extents that start at `0`; `shell_mesh` and `column_shell_mesh`; and a blade
+from `BladeGeometry.from_section` with a root circle blend. The script list is on #772.
+
+**Root cause.** Not known yet. `section_at` rounds `z` to 9 decimals before it builds a cut (`_cut_key`),
+so every call inside it sees `0.0`. A fault that needs the raw value would be in code that reads `z` outside
+that key: a caller's own span law, a section jet's `z` (`probe` keeps `z_at(s)` unrounded, `5.548e-17` at
+`s = 5.55e-17`), or a field station.
+
+**Fix.** Not known yet.
+
+**Status.** Open (#772).

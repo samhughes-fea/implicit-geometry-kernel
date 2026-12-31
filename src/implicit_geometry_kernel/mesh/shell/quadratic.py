@@ -92,6 +92,8 @@ _END_T = DEFAULT_TOLERANCES.parameter
 #: The share of an edge a mid-side node may slide from its middle: at a quarter the Jacobian
 #: vanishes at the corner.
 _QUARTER = 0.25
+#: A mid-side node this share of its edge from the edge's middle or nearer is not checked (BG-308).
+_DEGENERATE = 1e-3
 _SHEETS = ("skin", "web", "stringer", "trailing_edge_bond")
 
 
@@ -333,6 +335,11 @@ class _Cuts:
                 return r
         return None
 
+    def runs(self, z: float, name: str) -> list:
+        """Every run of partition ``name`` in the cut at ``z``: a partition can come in pieces."""
+        g = self.graph(z)
+        return [r for r in (*g.loop, *g.webs, *getattr(g, "branches", ())) if r.name == name]
+
     def loop(self, z: float) -> np.ndarray:
         return np.asarray(self.graph(z).loop_polygon(), float)
 
@@ -408,6 +415,53 @@ def _section_mid(cuts: _Cuts, member: str, pa: np.ndarray, pb: np.ndarray) -> np
         s, _, _ = _project(poly, mid)
         xy = _point_at(poly, s)
     return np.array([xy[0], xy[1], zm])
+
+
+def _explained_offset(poly: np.ndarray, pa: np.ndarray, pb: np.ndarray, eps: float) -> float:
+    """The largest distance from the edge ``pa``-``pb`` at which its cut's curvature can put a mid-side node (BG-308).
+
+    Of all curves joining two points ``L`` apart whose curvature is at most ``k``, the circular
+    arc of curvature ``k`` lies furthest from the chord: ``(1 - sqrt(1 - (k L / 2)^2)) / k``
+    while ``k L <= 2``. Past that the curve can turn back; it then lies within half its arc
+    length ``l`` of either end. ``k`` is the largest curvature of the circle through three
+    neighbouring points of the cut's own outline between the corners' projections (one point
+    more each side), exact on a sampled circle; ``l`` is the outline's length between them.
+    Where the outline has a corner (a pinched trailing edge) the circle through it can be
+    flatter than the corner, so the limit is never less than the outline's own height over
+    the edge: the furthest of its points between the projections from the edge's line.
+    ``eps`` is the cut's own tolerance.
+    """
+    pts = np.asarray(poly, float)[:, :2]
+    sa, _, _ = _project(pts, pa)
+    sb, _, _ = _project(pts, pb)
+    lo, hi = min(sa, sb), max(sa, sb)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s0 = np.concatenate([[0.0], np.cumsum(seg)])
+    inside = np.flatnonzero((s0 > lo) & (s0 < hi))
+    first = int(np.searchsorted(s0, lo, side="right")) - 1
+    last = int(np.searchsorted(s0, hi))
+    kappa = 0.0
+    for i in sorted({*inside.tolist(), first, first + 1, last - 1, last}):
+        if 0 < i < len(pts) - 1:
+            u, v, w = pts[i] - pts[i - 1], pts[i + 1] - pts[i], pts[i + 1] - pts[i - 1]
+            span = float(np.linalg.norm(w))
+            if span > 0.0 and seg[i - 1] > 0.0 and seg[i] > 0.0:
+                sine = abs(float(u[0] * v[1] - u[1] * v[0])) / (seg[i - 1] * seg[i])
+                kappa = max(kappa, 2.0 * sine / span)
+    a2, b2 = np.asarray(pa, float)[:2], np.asarray(pb, float)[:2]
+    chord = float(np.linalg.norm(b2 - a2))
+    height = 0.0
+    if chord > 0.0 and inside.size:
+        e = (b2 - a2) / chord
+        rel = pts[inside] - a2
+        height = float(np.max(np.abs(rel[:, 0] * e[1] - rel[:, 1] * e[0])))
+    if kappa * chord >= 2.0:
+        bound = 0.5 * (hi - lo)
+    elif kappa > 0.0:
+        bound = (1.0 - np.sqrt(1.0 - (0.5 * kappa * chord) ** 2)) / kappa
+    else:
+        bound = 0.0
+    return float(max(bound, height) + eps)
 
 
 def _place_across(curve: np.ndarray, tm: float, pa: np.ndarray, pb: np.ndarray) -> float | None:
@@ -539,6 +593,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
     requests: dict = {}  # (patch id, z) -> [(edge, t)]
     bond_across: list = []  # (edge, bay): trailing-edge bond edges across a bay, off the junction
     patch_by_id: dict = {}
+    run_of: dict[tuple[int, int], tuple[str, str]] = {}  # edge -> (member, part) of a mid-node on a sheet
     for edge, els in users.items():
         a, b = edge
         pa, pb = nodes[a], nodes[b]
@@ -557,6 +612,7 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         part = mesh.partition[i0]
         member = "loop" if mesh.surface[i0] == "skin" else mesh.name[i0]
         ta, tb = node_t(a, part), node_t(b, part)
+        run_of[edge] = (member, part)
         if mesh.surface[i0] == "trailing_edge_bond":
             # The bond is a strip a few skin thicknesses wide; the trailing
             # edge's sagitta across a bay can be wider. An edge along a station
@@ -609,6 +665,8 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
                 mids[k] = mids[k] + shift[bay][0]
                 methods[k] = shift[bay][1]
 
+    _hold_to_curvature(mids, methods, edge_ids, run_of, nodes, cuts, chord_at)
+
     n_lin = len(nodes)
     mid_arr = np.asarray(mids, float).reshape(-1, 3)
     edges = list(users)
@@ -633,6 +691,75 @@ def quadratic_shell_mesh(mesh: ShellMesh, geo, *, n_t: int = 33, tol: float = 1e
         return assert_quadratic_shell_mesh(curved)
     _warn_on_folds(curved)
     return curved
+
+
+def _run_under(runs, pa: np.ndarray, pb: np.ndarray, eps: float) -> np.ndarray | None:
+    """The points of the run, of a partition's pieces, that the edge ``pa``-``pb`` lies on:
+    the nearest, and only if both ends are within ``eps`` of it, else ``None``."""
+    best = None
+    for run in runs:
+        poly = np.asarray(run.points, float)[:, :2]
+        if len(poly) < 2:
+            continue
+        d = max(_to_run(poly, np.asarray(pa, float)[:2]), _to_run(poly, np.asarray(pb, float)[:2]))
+        if best is None or d < best[0]:
+            best = (d, np.asarray(run.points, float))
+    return best[1] if best is not None and best[0] <= eps else None
+
+
+def _to_run(poly: np.ndarray, p: np.ndarray) -> float:
+    """Distance from ``p`` to the polyline ``poly``; a piece of no length counts as its point."""
+    a, d = poly[:-1], np.diff(poly, axis=0)
+    dd = np.einsum("ij,ij->i", d, d)
+    t = np.zeros(len(a))
+    long = dd > 0.0
+    t[long] = np.clip(np.einsum("ij,ij->i", p - a[long], d[long]) / dd[long], 0.0, 1.0)
+    return float(np.min(np.linalg.norm(a + t[:, None] * d - p, axis=1)))
+
+
+def _hold_to_curvature(mids, methods, edge_ids, run_of, nodes, cuts, chord_at) -> None:
+    """Refuse a mid-side node further from its edge than its cut's curvature explains (BG-308).
+
+    A node of an edge along a station that is too far is put on the cut instead, with a
+    ``fallback`` event; one still too far raises: the mesher never hands back a node off the
+    blade. The limit is :func:`_explained_offset` on the edge's own cut. An edge across a
+    bay is not checked: its offset can come from the span's curvature (a root transition,
+    prebend, a curved taper), which no cut gives; nor is one with no piece of its partition
+    in the cut within the cut's tolerance of both its ends (counted in the event). A
+    partition can come in pieces; the edge is judged on the piece it lies on.
+    """
+    from implicit_geometry_kernel.provenance import emit_event
+
+    moved = unread = 0
+    for edge, (member, part) in run_of.items():
+        k = edge_ids[edge]
+        pa, pb = nodes[edge[0]], nodes[edge[1]]
+        if abs(float(pa[2]) - float(pb[2])) > DEFAULT_TOLERANCES.coincident:
+            continue
+        off = float(np.linalg.norm(mids[k] - 0.5 * (pa + pb)))
+        if off <= _DEGENERATE * float(np.linalg.norm(pb - pa)):
+            continue
+        z = float(pa[2])
+        poly = _run_under(cuts.runs(z, part), pa, pb, DEFAULT_TOLERANCES.fidelity * chord_at(z))
+        if poly is None:
+            unread += 1
+            continue
+        limit = _explained_offset(poly, pa, pb, DEFAULT_TOLERANCES.fidelity * chord_at(z))
+        if off <= limit:
+            continue
+        q = _section_mid(cuts, member, pa, pb)
+        if q is not None and float(np.linalg.norm(q - 0.5 * (pa + pb))) <= limit:
+            mids[k] = q
+            methods[k] = "section"
+            moved += 1
+            continue
+        raise ValueError(f"quadratic_shell_mesh: the mid-side node of an edge of {part!r} at z = {pa[2]:.6g} to "
+                         f"{pb[2]:.6g} m is {off:.3g} m from the edge, more than the cut's curvature allows "
+                         f"({limit:.3g} m), and the cut gives none nearer (BG-308)")
+    if moved or unread:
+        emit_event("fallback", "mesh.shell.quadratic",
+                   "mid-side nodes further from their edges than the cut's curvature allows are put on the cut",
+                   edges=moved, unchecked=unread)
 
 
 def _warn_on_folds(curved: QuadraticShellMesh) -> None:

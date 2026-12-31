@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -30,6 +31,9 @@ from implicit_geometry_kernel.section.layout.thickness_limits import (
     MIN_REALISTIC_SPAR_WALL_THICKNESS_M as _MIN_CAP,
     MIN_REALISTIC_WEB_WALL_THICKNESS_M as _MIN_WEB,
 )
+
+#: How far outboard of an end the walls that go on are read (m).
+_JUST_OUTBOARD = _TOL.solve
 
 def _gauge_values(value) -> tuple[float, ...]:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -476,6 +480,16 @@ class LoftCutMixin:
             self._section_cache.popitem(last=False)
         return cut
 
+    def _walls_beyond(self: LoftGeometry, z: float) -> frozenset[str]:
+        """The partitions with a wall just outboard of ``z``; none at the tip.
+
+        A layer that ends at ``z`` on a partition that is not among them ends with its wall (BG-336).
+        """
+        if z + _JUST_OUTBOARD > float(self.stations[-1].z):
+            return frozenset()
+        graph = self.section_at(z + _JUST_OUTBOARD).shell_graph()
+        return frozenset(r.name for r in (*graph.loop, *graph.webs, *graph.branches))
+
     def _build_cut(self: LoftGeometry, z: float, interpolated) -> SectionCut:
         """Build the cut at ``z`` from ``interpolate``'s tuple (no cache).
 
@@ -629,6 +643,7 @@ class LoftCutMixin:
             tip_closure=self._tip_closure_at(z),
             _wall_reference=getattr(self, "wall_reference", "mid"),
             _outline=self._outline_xy(interpolated),
+            _beyond=partial(self._walls_beyond, z),
         )
         if getattr(self, "trailing_edge", "pinch") == "medial":
             from implicit_geometry_kernel.blade.trailing_edge import measures_for_cut

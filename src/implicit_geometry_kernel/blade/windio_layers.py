@@ -243,6 +243,31 @@ def _thickness_at(z: float, zt: np.ndarray, t: np.ndarray) -> float | None:
     return float(t[0]) if np.isinf(zt[0]) else float(np.interp(z, zt, t))
 
 
+def _closings(geo, z_of_s: np.ndarray | None, start: tuple[np.ndarray, np.ndarray],
+              end: tuple[np.ndarray, np.ndarray]) -> list[float]:
+    """The span positions where a layer's two edges meet, so that it narrows to nothing there (BG-284).
+
+    The arc tables are linear between their rows, so between a row where the window is open and the
+    next one where it is closed the layer narrows to the point where its edges cross. Two rows
+    closer together than the width that comes or goes, in metres, are a step, not a taper: the
+    layer stops at the open one with its width, as it does where its thickness steps (BG-273).
+    """
+    s = np.unique(np.concatenate([start[0], end[0]]))
+    z = _grid_to_z(s, z_of_s)
+    width = np.interp(s, *end) - np.interp(s, *start)
+    z_lo, z_hi = float(geo.stations[0].z), float(geo.stations[-1].z)
+    found = []
+    for i, j in ((i, j) for a in range(len(s) - 1) for i, j in ((a, a + 1), (a + 1, a))):
+        if not width[i] > _ZERO_WIDTH >= width[j]:
+            continue
+        meet = float(z[i] + (z[j] - z[i]) * width[i] / (width[i] - min(width[j], 0.0)))
+        outline = np.asarray(geo.oml_polyline(float(np.clip(z[i], z_lo, z_hi))), float)[:, :2]
+        around = float(np.linalg.norm(np.diff(outline, axis=0), axis=1).sum())
+        if z_lo <= meet <= z_hi and abs(meet - float(z[i])) > width[i] * around:
+            found.append(meet)
+    return found
+
+
 _SEAM = DEFAULT_TOLERANCES.solve  # nd arc; the arc given to a base the file leaves out
 _ZERO_WIDTH = 1e-9  # nd arc; a window this narrow covers nothing
 #: nd arc; a run's end point this far from its neighbour landed on the other surface
@@ -399,17 +424,28 @@ def _layer_on_section(geo, z: float, s0: float, s1: float, web: bool, wraps: boo
 
 
 def _piece_on_hosts(geo, piece: Sequence[tuple[float, float]], arcs: Mapping[float, tuple[float, float]], web: bool,
-                    wraps: bool, arc_convention: str) -> dict[str, list[list[tuple[float, float, float, float]]]]:
+                    wraps: bool, arc_convention: str,
+                    closings: Sequence[float] = ()) -> dict[str, list[list[tuple[float, float, float, float]]]]:
     """``{partition: runs}`` of a layer over one piece of its span, each run rows ``(z, t0, t1, thickness)``.
 
     Rows at consecutive samples form one run; a sample between two rows where the layer is
-    absent from the partition splits them.
+    absent from the partition splits them. At one of ``closings`` (:func:`_closings`) the layer
+    has the narrowest window, on the partitions it has at the samples beside.
     """
     found = [_layer_on_section(geo, z, *arcs[z], web, wraps, arc_convention) if th > 0.0 else {} for z, th in piece]
     for i, near in ((0, 1), (len(piece) - 1, len(piece) - 2)):
         if len(piece) > 1 and piece[i][1] <= 0.0:
             z = piece[i][0]
             found[i] = _layer_on_section(geo, z, *arcs[z], web, wraps, arc_convention, found[near])
+    meets = {round(z, 9) for z in closings}
+    narrowed = {}
+    for i, (z, th) in enumerate(piece):
+        if th > 0.0 and not found[i] and round(z, 9) in meets:
+            beside = {**(found[i + 1] if i + 1 < len(piece) else {}), **(found[i - 1] if i else {})}
+            if beside:
+                narrowed[i] = _layer_on_section(geo, z, *arcs[z], web, wraps, arc_convention, beside)
+    for i, windows in narrowed.items():
+        found[i] = windows
     out: dict[str, list[list[tuple[float, float, float, float]]]] = {}
     last: dict[str, int] = {}
     for i, ((z, th), windows) in enumerate(zip(piece, found)):
@@ -445,10 +481,11 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
     zs:
         Span samples; default the blade's stations. The mesh's topology events are
         added, with a sample either side of each change of the section's partitions
-        (BG-132), and so is each layer's own thickness grid, so a layer starts and
-        stops where the file says. The thickness is linear between the file's rows: a
-        layer that grows from a row of zero thickness, or fades to one, reaches that
-        row (BG-273). It stops with its full thickness where the table ends, beside a
+        (BG-132), and so are the rows of each layer's own thickness and arc tables, so a
+        layer starts, stops and bends where the file says (BG-286). Its edges and its thickness are
+        linear between the file's rows: a layer whose edges meet narrows to nothing where
+        they do (BG-284), and one that grows from a row of zero thickness, or fades to one,
+        reaches that row (BG-273). It stops with its full thickness where the table ends, beside a
         missing value, at a span position given twice, and between two rows closer
         together than the thickness that comes or goes there.
     outer_first:
@@ -481,7 +518,10 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
             skipped.append(name)
             continue
         zt = _grid_to_z(thick[0], z_of_s)
-        samples = sorted({round(z, 9): z for z in [*base, *zt.tolist()] if z_lo <= z <= z_hi}.values())
+        # the edges bend at the rows of their own tables, and may meet between two of them
+        edges = [] if web else [*_grid_to_z(start[0], z_of_s).tolist(), *_grid_to_z(end[0], z_of_s).tolist()]
+        closings = [] if web else _closings(geo, z_of_s, start, end)
+        samples = sorted({round(z, 9): z for z in [*base, *zt.tolist(), *edges, *closings] if z_lo <= z <= z_hi}.values())
         pieces = [[(z, th) for z in samples if (th := _thickness_at(z, *piece)) is not None]
                   for piece in _live_pieces(zt, thick[1], np.diff(thick[0]) <= 1.5 * _STEP)]
         arcs = {z: (float(np.interp(z, _grid_to_z(start[0], z_of_s), start[1])),
@@ -493,7 +533,8 @@ def windio_layer_extents(structure: Mapping[str, Any], geo, z_of_s: np.ndarray |
         wraps = not any(arcs[z][1] - arcs[z][0] > _ZERO_WIDTH for piece in pieces for z, th in piece if th > 0.0)
         per_host: dict[str, list[list[tuple[float, float, float, float]]]] = {}
         for piece in pieces:
-            for host, runs in _piece_on_hosts(geo, piece, arcs, bool(web), wraps, arc_convention).items():
+            for host, runs in _piece_on_hosts(
+                    geo, piece, arcs, bool(web), wraps, arc_convention, closings).items():
                 per_host.setdefault(host, []).extend(runs)
         position = float(n - idx) if outer_first else float(idx)
         placed = False

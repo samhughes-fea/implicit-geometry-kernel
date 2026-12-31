@@ -71,7 +71,8 @@ def extent_thickness(extents: Sequence[Any], geo: Any, z: float) -> Callable[[st
     The extent of that key on that host whose window is nearest ``t``; ``default`` (the
     run's own layer) where the host has none of the key.
     """
-    here = on_partitions(resolve_insets(extents_at(extents, z), geo, (z,)), geo, z)
+    beyond = getattr(geo.section_at(z), "_beyond", None)
+    here = on_partitions(resolve_insets(extents_at(extents, z, beyond), geo, (z,)), geo, z)
 
     def thickness(host: str, key: str, t: float, default: float) -> float:
         found = []
@@ -116,7 +117,7 @@ class _WallExtents(_Mesher):
         self.extents = tuple(extents)
         problems = extent_problems(self.extents)
         z = float(cut.z)
-        resolved = resolve_insets(extents_at(self.extents, z), _OneGraph(self.graph), (z,))
+        resolved = resolve_insets(extents_at(self.extents, z, getattr(cut, "_beyond", None)), _OneGraph(self.graph), (z,))
         problems = problems or extent_problems(resolved)
         if problems:
             raise ValueError("section_solid_mesh: " + "; ".join(problems))

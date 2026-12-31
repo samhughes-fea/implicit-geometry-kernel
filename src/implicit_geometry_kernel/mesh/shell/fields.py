@@ -1213,6 +1213,8 @@ def _element_shares(mesh, geo, extents: Sequence[Any], t: np.ndarray, z: np.ndar
                 if along is not None:
                     ze = float(min(max(ze, e.z_range[0]), e.z_range[1]))
                     on_span = 0.0 if along <= _WHOLE_SHARE else 1.0 if along >= 1.0 - _WHOLE_SHARE else along
+                elif e.z_range is not None and ze >= float(e.z_range[1]) - DEFAULT_TOLERANCES.coincident:
+                    continue  # a window holds its start and not its end: the element goes on past it (BG-336)
                 # A region's layer has no mesh line on a piece, so it is taken at its covered share; and in
                 # a bay whose layout changes a partition's edges and t jump inside the bay, so there every
                 # layer is measured level by level, as the partitions are (BG-240).

@@ -15,7 +15,7 @@ exact at every station and linear between them, as the mesh is.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -200,13 +200,16 @@ def check_rule_on_piece(extent: Any, piece: str) -> None:
             f"Host the extent on one piece, or end its window where the region splits.")
 
 
-def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
+def extents_at(extents: Sequence[Any], z: float, beyond: Callable[[], frozenset[str]] | None = None) -> list[Any]:
     """The ``extents`` whose span window holds ``z``, before any inset is resolved (#288).
 
+    A window holds its start and not its end, so a cut where layers meet or stop has the
+    layers just outboard of it: those of the blade's own wall at a step, and of the shell
+    mesh's row there (BG-273, BG-336; R9 section 3.27). A layer that ends where its wall does, at the
+    tip or at the end of a web or a cap, keeps its end: nothing is outboard of it.
+
     An extent whose window misses ``z`` is left out first: resolving its ``Inset`` ends at ``z``
-    would ask for a host length where the extent does not reach. A layer whose thickness steps is
-    two extents on one host, one ending where the other begins; at that ``z`` only the one that
-    begins there is kept, as the mesh's row there starts its elements (BG-273).
+    would ask for a host length where the extent does not reach.
 
     Parameters
     ----------
@@ -214,6 +217,10 @@ def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
         The extents.
     z : float
         Span position in metres.
+    beyond : callable, optional
+        Gives the partitions with a wall just outboard of ``z`` (a cut's ``_beyond``); asked
+        only where an extent ends at ``z``. An extent on any other host keeps the end of its
+        window. Without it every wall goes on.
 
     Returns
     -------
@@ -222,9 +229,20 @@ def extents_at(extents: Sequence[Any], z: float) -> list[Any]:
     """
     tol = DEFAULT_TOLERANCES.coincident
     here = [e for e in extents if e.z_range is None or e.z_range[0] - tol <= z <= e.z_range[1] + tol]
-    begun = {(e.host, e.layer) for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
-    return [e for e in here if e.z_range is None or (e.host, e.layer) not in begun
-            or z <= e.z_range[0] + tol or z < e.z_range[1] - tol]
+    ending = [e for e in here if e.z_range is not None and z >= e.z_range[1] - tol]
+    if not ending:
+        return here
+    names = None if beyond is None else beyond()
+    begun = {e.host for e in here if e.z_range is not None and z <= e.z_range[0] + tol}
+
+    def stays(host: str) -> bool:
+        """Whether the wall of ``host`` ends at ``z``, with no layer of its region beginning over it."""
+        if names is None or host in names or any(name.split(":", 1)[0] == host for name in names):
+            return False
+        return host.split(":", 1)[0] not in begun
+
+    gone = {id(e) for e in ending if not stays(str(e.host))}
+    return [e for e in here if id(e) not in gone]
 
 
 __all__ = ["check_rule_on_piece", "extents_at", "extents_on", "host_width", "piece_map", "region_of", "resolve_insets"]

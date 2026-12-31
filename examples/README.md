@@ -87,7 +87,7 @@ flowchart TB
 | 19 | [Loft checks](blade/19_loft_checks/) | placement, tilted webs, locked loft, `PartitionPatch` (Figure R8.1) |
 | 20 | [Shell mesh checks](blade/20_shell_mesh_checks/) | `shell_mesh` sizing, mesh lines, orientation, rib fill (Figure R9.1) |
 | 21 | [Mesh refinement](blade/21_mesh_refinement/) | `shell_mesh(h=...)`, `ShellMesh.element_quality`, `run_mesh_health` (Figure V3.1) |
-| 22 | [Published planforms](blade/22_published_planforms/) | windIO lofts against their files; needs the private catalogue (Figure V5.1) |
+| 22 | [Published planforms](blade/22_published_planforms/) | windIO lofts against their files; needs the private catalogue |
 | 23 | [Trailing-edge shapes](blade/23_trailing_edge_shapes/) | `trailing_edge="medial"`, `TrailingEdgeMeasures.structure_shape` (Figure R6.2) |
 | 24 | [Section solid mesh](blade/24_section_solid_mesh/) | `mesh.section_solid_mesh` and its checks |
 | 25 | [Layered solid mesh](blade/25_layered_solid_mesh/) | `mesh.layered_solid_mesh` on the shell mesh, across a web end |

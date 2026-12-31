@@ -308,6 +308,12 @@ entries are from a retired repo-root log.
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
 | [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771) |
 | [BG-338](#bg-338) | `section_at` raises a `TypeError` at a span position of round-off size near the root | **Open** (#772) |
+| [BG-340](#bg-340) | A shell element takes its wall from the inboard end of its bay, so a wall that tapers is one-sidedly off | **Open** (#778) |
+| [BG-341](#bg-341) | A layer that passes between an element's nodes is lost or doubled, and is not flagged | **Open** (#779) |
+| [BG-342](#bg-342) | A layer's thickness is read at one point of the element, so a change of it inside the element is missed | **Open** (#780) |
+| [BG-343](#bg-343) | A layout that lives between a row and the middle of a bay is not seen by the shell mesh | **Open** (#781) |
+| [BG-344](#bg-344) | On a curved shell mesh a layer that covers part of an element has the wrong share | **Open** (#782) |
+| [BG-345](#bg-345) | A layer on a wall that is not there, or on the trailing-edge bond of a cut, is left out with no word | **Open** (#783) |
 
 Keep-set / TE / VTK pass (2026-11-08): **BG-001**–**BG-007** (PA identity,
 cylinder cluster, pressure-skin holes, ParaView RGB, IEA 15 wrap, IEA 3.4
@@ -7774,3 +7780,154 @@ that key: a caller's own span law, a section jet's `z` (`probe` keeps `z_at(s)` 
 **Fix.** Not known yet.
 
 **Status.** Open (#772).
+
+## BG-340
+
+**Symptom.** The shell mesh's own `thickness`, `layers` and `layer_thicknesses` come from one section, the row
+at the root end of the element's bay (BG-067). A wall that thins along the span is therefore too thick in
+every bay, and one that thickens too thin, with no error: the volume is out by half a bay times the change of
+gauge, on one side always, and falls only in step with the bay length. A change that starts and ends inside a
+bay is missed. A mesh whose layers are put on with `apply_layer_extents` reads its layers at the element's
+centre and is not affected in that way (BG-342).
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** A 4 m elliptic blade (thickness ratio 0.4, chord 2 m), layout `2D-F-LC-0R`, webs at 0.35 and
+0.60 of the chord, skins 10 mm, webs 10 mm, caps 20 mm over 0.45 to 0.65; `shell_mesh(blade, h=0.4)`, whose
+rows are 0.2 m apart. With a cap that grows from 5 mm to 30 mm between 1.3 and 2.7 m, both caps have 3.6 %
+less volume than the sections integrated along the span. With skins that thin from 20 mm to 5 mm there, every
+skin panel has 2.9 to 3.0 % more. With constant gauges the caps agree to 0.01 %.
+
+**Root cause.** `_partition_mesh` (`mesh/shell/partition_mesh.py`) takes one owning station per element so
+that a stack and its eccentricity belong together (BG-067), and that station is the bay's root row.
+
+**Fix.** Not made. Reading the wall in the middle of the bay keeps one station per element and makes the error
+second order. It changes the walls of every blade whose gauges vary, so it is the maintainer's decision.
+
+**Why the tests missed it.** Tests compare an element with the section at its owning station, which it matches
+by construction. The check that would catch it: each layer's volume on the mesh against the sections
+integrated along the span, on a tapered blade.
+
+**Status.** Open (#778).
+
+## BG-341
+
+**Symptom.** On a shell mesh built without the extents' own lines, an extent that lies inside one element and
+holds none of its nodes gives the element all of the layer or none of it, and `straddles`, the flag that is
+there to say so, is false. The same holds for `assign_sub_partitions`. An extent with `mesh_lines="span"`
+whose span window ends inside an element is also all or none, and is never flagged. A mesh built with the
+extents as its `sub_partitions` has rows and lines at their edges and is not affected.
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** A 4 m elliptic blade (thickness ratio 0.4, chord 2 m), layout `2D-F-LC-0R`, webs at 0.35 and
+0.60 of the chord, skins 10 mm, webs 10 mm, caps 20 mm over 0.45 to 0.65; `shell_mesh(blade, h=0.4)`, whose
+rows are 0.2 m apart. A 2 mm layer over `t` 0.02 to 0.05 of a skin panel or a web, `mesh_lines="all"`, is on
+no element; one over `t` 0.1 to 0.2 of a cap has 3.6 times its volume. A layer over 0.2 to 0.7 of a bay's
+length has twice its volume, with either `mesh_lines`. No element is flagged in any of them.
+
+**Root cause.** `_strictly_both_sides` (`mesh/shell/fields.py`) asks whether some nodes are inside the band
+and others outside; a band between the nodes has none inside. `_span_share` measured a span end only within `e
+h` of a row.
+
+**Fix.** Proposed: the flag is also true where nodes lie on both sides of the band, across the host or along
+the span. A "span" extent takes the share of the element's span that its window covers, wherever its ends are.
+
+**Why the tests missed it.** The tests of the flag use bands wider than an element.
+
+**Status.** Open (#779).
+
+## BG-342
+
+**Symptom.** `assign_layer_extents`, `assign_sub_partitions` and `sample_thickness` read a thickness law at
+the element's centre. Where the law bends or steps inside the element, the element's volume of the layer is
+wrong, with no error, also on a mesh built with the extents as `sub_partitions`: only the ends of a window get
+rows, not the knots of its thickness. A law that is linear over the element is right.
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** A 4 m elliptic blade (thickness ratio 0.4, chord 2 m), layout `2D-F-LC-0R`, webs at 0.35 and
+0.60 of the chord, skins 10 mm, webs 10 mm, caps 20 mm over 0.45 to 0.65; `shell_mesh(blade, h=0.4)`, whose
+rows are 0.2 m apart. A 2 mm layer on a skin panel that rises to 20 mm and back within 0.12 m, about the
+middle of a bay, has 14.5 % too much volume over the blade. The same peak beside a row would be missed.
+
+**Root cause.** One evaluation of `thickness_at` per element in `mesh/shell/fields.py`.
+
+**Fix.** Not made. Rows at the knots of the thickness laws would change meshes; the mean of the law over the
+element would change layer thicknesses. Either is the maintainer's decision. Until then: give `zs`, or an
+extent for each stretch, with rows at the knots.
+
+**Why the tests missed it.** Tests use constant thicknesses or laws linear over an element. The check that
+would catch it: a layer's volume on the mesh against the integral of its law.
+
+**Status.** Open (#780).
+
+## BG-343
+
+**Symptom.** Where the section's partitions change and change back between a mesh row and the middle of the
+bay, the shell mesh gives the bay's elements the layout of the rows, with no error. A cap edge that dips off a
+web foot and back at one knot of its table does that. The partitions of the short stretch are on no element,
+and the cap is too wide there.
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** A 4 m elliptic blade (thickness ratio 0.4, chord 2 m), layout `2D-F-LC-0R`, webs at 0.35 and
+0.60 of the chord, skins 10 mm, webs 10 mm, caps 20 mm over 0.45 to 0.65; `shell_mesh(blade, h=0.4)`, whose
+rows are 0.2 m apart. With the cap's aft edge at 0.65 but for 0.55 at 2.05 m, with knots at 2.02 and 2.08 m,
+`skin_pressure_surface:bay_2` lives from 2.034 to 2.066 m and no element has a share of it; both caps have
+0.37 % too much volume over the blade.
+
+**Root cause.** `_Bays.changes` (`mesh/shell/partition_shares.py`) compares the two rows and the section
+half-way between them only (BG-240). The windIO reader had the same fault (BG-137).
+
+**Fix.** Proposed: the bay is also read at the knots of the blade's span laws inside it
+(`blade.topology.span_law_knots`); a knot whose partitions are those of neither row makes the bay one whose
+layout changes, and is a level of it.
+
+**Why the tests missed it.** The tests of BG-240 put the change across the middle of a bay.
+
+**Status.** Open (#781).
+
+## BG-344
+
+**Symptom.** On a mesh from `quadratic_shell_mesh`, a layer that covers part of an element across its host
+(`mesh_lines="span"`, or an edge beside a mesh line) gets a wrong share, with no error. Linear meshes are
+right.
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** The blade of BG-341 at `h=0.5`, made curved. A 2 mm layer over `t` 0.02 to 0.05 has 11 % too
+little volume on a skin panel and 20 % too little on a web; over `t` 0.1 to 0.63, up to 0.15 % off.
+
+**Root cause.** `_element_shares` (`mesh/shell/fields.py`) clips the polygon of all the element's nodes in
+order. A curved element lists its corners, then its mid-side nodes, so that polygon crosses itself.
+
+**Fix.** Proposed: the corners alone are the element's outline. `layer_share_rates` reads the same corners.
+
+**Why the tests missed it.** The tests of shares and their rates use linear meshes.
+
+**Status.** Open (#782).
+
+## BG-345
+
+**Symptom.** `assign_layer_extents` passes over an extent whose host is not on the mesh, a misspelt name
+included. `SectionJet.layer_assignment` passes over an extent on the trailing-edge bond of a medial closure,
+which the shell mesh does place, because a cut's segments are those of the loop and the webs. Neither raises
+nor records an event. The section solid mesh does record one.
+
+**Affected versions.** 0.9.19 and main fbf5877f; earlier releases not checked.
+
+**Reproduction.** A 4 m elliptic blade (thickness ratio 0.4, chord 2 m), layout `2D-F-LC-0R`, webs at 0.35 and
+0.60 of the chord, skins 10 mm, webs 10 mm, caps 20 mm over 0.45 to 0.65; `shell_mesh(blade, h=0.4)`, whose
+rows are 0.2 m apart. An extent on `"nosuchhost"` is accepted and covers no element. On the same blade with a
+NACA 0018 section and `trailing_edge="medial"`, an extent on `trailing_edge_bond` covers 20 elements of the
+shell mesh and no segment of the cut.
+
+**Root cause.** Both look extents up by the host of each element or segment and never ask which were not used.
+
+**Fix.** Proposed: an extent whose region has no wall on the mesh raises `ValueError`; one whose partition has
+no element on this mesh, and one on a cut's bond, is reported as a `clamp` event.
+
+**Why the tests missed it.** No test gave an extent a host that is not there.
+
+**Status.** Open (#783).

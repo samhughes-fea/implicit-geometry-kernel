@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-68 modules, 25,217 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 25,476 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -644,7 +644,7 @@ The layered solid of a blade: the shell mesh's layout pushed through the wall's 
 
 ## `implicit_geometry_kernel.mesh.solid.section`
 
-The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,595 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
+The section-plane solid mesh of a cut or jet (decision 0049, BG-106). Module, 3,851 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/section.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -677,7 +677,7 @@ Layers that end inside a wall, in the section solid mesh (R14 Section 3.7, decis
 
 ## `implicit_geometry_kernel.mesh.solid.web_extents`
 
-Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 564 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
+Webs whose layers end along them, in the section solid mesh (R14 Section 3.7). Module, 567 lines, [source](../../../src/implicit_geometry_kernel/mesh/solid/web_extents.py).
 
 ## `implicit_geometry_kernel.mesh.tables`
 

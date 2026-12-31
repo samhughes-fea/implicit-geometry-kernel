@@ -547,7 +547,7 @@ def test_a_gauge_beside_the_row_where_it_fades_to_nothing_is_the_floor():
 
 
 def test_a_cut_where_two_extents_of_one_layer_meet_has_the_one_that_begins():
-    """The section cut and the section solid keep the same extents at a layer's step (BG-273)."""
+    """The section cut and the section solid keep the same extents at a layer's step (BG-273, BG-336)."""
     from implicit_geometry_kernel.blade import hosts
     from implicit_geometry_kernel.mesh import extent_checks
 
@@ -556,6 +556,7 @@ def test_a_cut_where_two_extents_of_one_layer_meet_has_the_one_that_begins():
             LayerExtent("ends", "skin", (0.0, 1.0), 0.001, (0.0, 2.5), layer="other"),
             LayerExtent("whole", "skin", (0.0, 1.0), 0.001)]
     for extents_at in (hosts.extents_at, extent_checks.extents_at):
-        assert [e.name for e in extents_at(skin, 2.5)] == ["out", "ends", "whole"]
+        assert [e.name for e in extents_at(skin, 2.5)] == ["out", "whole"]
         assert [e.name for e in extents_at(skin, 1.0)] == ["in", "ends", "whole"]
-        assert [e.name for e in extents_at(skin, 5.0)] == ["out", "whole"]
+        assert [e.name for e in extents_at(skin, 5.0)] == ["whole"]
+        assert [e.name for e in extents_at(skin, 5.0, beyond=frozenset)] == ["out", "whole"]  # the wall ends too

@@ -162,10 +162,17 @@ def check_shell_mesh(mesh: ShellMesh, *, tol: float | None = None, limit: int = 
     if len(owner_z) not in (0, n_cells):
         out.append(f"owner_z has {len(owner_z)} entries for {n_cells} elements")
     elif len(owner_z) and len(mesh.z0) == n_cells and len(mesh.z1) == n_cells:
-        # BG-067: the owning station is one end of the element's bay.
+        # BG-067: the owning station names the partition and is one end of the element's bay.
         report("elements owned by a station outside their bay", [
             i for i, (o, a, b) in enumerate(zip(owner_z, mesh.z0, mesh.z1))
             if abs(float(o) - float(a)) > tol and abs(float(o) - float(b)) > tol])
+    wall_z = getattr(mesh, "wall_z", ())
+    if len(wall_z) not in (0, n_cells):
+        out.append(f"wall_z has {len(wall_z)} entries for {n_cells} elements")
+    elif len(wall_z) and len(mesh.z0) == n_cells and len(mesh.z1) == n_cells:
+        report("elements whose wall is read outside their bay", [
+            i for i, (w, a, b) in enumerate(zip(wall_z, mesh.z0, mesh.z1))
+            if not float(a) - tol <= float(w) <= float(b) + tol])
     side = getattr(mesh, "side", ())
     if len(side) not in (0, n_cells):
         out.append(f"side has {len(side)} entries for {n_cells} elements")

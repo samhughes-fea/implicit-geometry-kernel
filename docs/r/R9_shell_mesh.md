@@ -561,19 +561,23 @@ than $g$, the longer is halved, until none do; no bay gets shorter than the shor
 Between stations $j$ and $j+1$, node $i$ of a row joins node $i$ of the next, so the
 skin quad is $(a_i, a_{i+1}, b_{i+1}, b_i)$, and likewise on each web present at both
 stations. A quad takes the partition that holds its mid-parameter at the lower
-station, so a cap that ends at a station ends on that row. If the partition is the
-same at both stations its data are averaged; otherwise the lower station's apply:
+station, so a cap that ends at a station ends on that row (`owner_z`). Its wall is that
+partition's in one section, half-way along the bay (`wall_z`):
 
 \begin{equation*}
-t_e = \begin{cases}
-\tfrac12\big(t_P(z_j) + t_P(z_{j+1})\big) & P(z_j) = P(z_{j+1}),\\
-t_P(z_j) & \text{otherwise},
-\end{cases}
+t_e = t_P\big(\tfrac12(z_j + z_{j+1})\big), \qquad P = P(z_j) \text{ at } \tfrac12(u_i + u_{i+1}),
 \tag{R9.11}
 \end{equation*}
 
-where $P$ is the partition at $\tfrac12(u_i + u_{i+1})$, and the same for the
-eccentricity $e$. Web feet are not welded: a web's end node
+and the same for the eccentricity $e$, the layers and their thicknesses. One section gives
+them all, so a stack and its offset belong together (BG-067). The section is the middle one
+because the wall's volume over the bay is then the midpoint rule: a gauge that runs
+straight along the bay has its mean, and the error falls with the square of the bay's length. Read at the lower station it was out by half a bay times the change of gauge,
+always on one side (BG-340). A change that starts and ends inside the bay is still seen only
+if it is there half-way. Where the section half-way does not have the partition the lower
+station's wall stands. An element of a count change that lies in one part of a bay has the
+bay's wall too. The trailing-edge bond has a thickness per node of its section; an element
+takes the mean at its two edges' places on it. Web feet are not welded: a web's end node
 *is* the skin node on its foot line, by index, so the junction is conforming by
 construction.
 
@@ -1323,7 +1327,7 @@ levels that do not have the same partitions each level's partitions, and the ele
 as it stands there, are held to halfway; the step where the layout changes is first
 halved six times, so that halfway stands for 1/1024 of the bay. A share under the fidelity tolerance, $10^{-3}$, is the
 chord error of a straight mesh line beside a partition's edge and is none. A partition that is not in the section at the
-element's owning station gives its wall from the first level of the bay that has it.
+section half-way along the bay gives its wall from the first level of the bay that has it.
 On the gallery layout whose third web drops out, at $h$ = 0.12 m, the bay where the
 caps are laid anew carried 21 % more cap than the section has and now carries it within
 2 %, the tolerance of flat elements and eight levels.
@@ -1501,14 +1505,14 @@ t = \sigma_z\,t^- + (1 - \sigma_z)\,t^+ ,
 \tag{R9.46}
 \end{equation}
 
-applied as a change to the wall the element has: by $(1-\sigma_z)(t^+ - t^-)$ where its
-owning row is inboard of the end, and by $-\sigma_z(t^+ - t^-)$ where it is outboard. The
+applied as a change to the wall the element has: by $(1-\sigma_z)(t^+ - t^-)$ where the
+section its wall is read at is inboard of the end, and by $-\sigma_z(t^+ - t^-)$ where it is outboard. The
 eccentricity and the wall's own layer thicknesses move the same way. The
 end is looked for in the element's bay: an element of a count change that lies on one side
 of it has $\sigma_z$ 0 or 1. Where a web's foot splits a cap at the end and not on the row,
 each piece has the step of the cap, and an element that covers several partitions
 (Section 3.23) takes each one's wall this way before they are mixed (BG-291). A wall with no step
-at the end is not changed, so a wall that only tapers keeps the value at its owning row.
+at the end is not changed, so a wall that only tapers keeps the value half-way along the bay.
 The wall and the layers of an element then agree, for an end just before the row and
 just past it (BG-242).
 

@@ -5,7 +5,7 @@
 
 The blade's conforming shell mesh, with its checks, fills and writers.
 
-68 modules, 25,476 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
+68 modules, 25,515 lines, 295 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.mesh`
 
@@ -48,7 +48,7 @@ Mid-surface export of a shell mesh: OBJ groups, STL solids or STEP shells, one p
 
 ## `implicit_geometry_kernel.mesh.export.vtk`
 
-Write a `ShellMesh` as legacy ASCII VTK. Module, 225 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtk.py).
+Write a `ShellMesh` as legacy ASCII VTK. Module, 227 lines, [source](../../../src/implicit_geometry_kernel/mesh/export/vtk.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -115,7 +115,7 @@ Gmsh benchmark wrapper (optional extra `[mesh]`), decision 0019. Package, 38 lin
 
 ## `implicit_geometry_kernel.mesh.gmsh.partitions`
 
-Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 407 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
+Gmsh mesh of the partition mesher's own partitions, for a like-for-like benchmark (plan L9). Module, 408 lines, [source](../../../src/implicit_geometry_kernel/mesh/gmsh/partitions.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -368,7 +368,7 @@ Where a web is absent its foot's line is held on the side of a partition's edge 
 
 ## `implicit_geometry_kernel.mesh.shell.invariants`
 
-Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 575 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
+Hard invariants of a shell mesh: the pass/fail gate under the quality report. Module, 582 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/invariants.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -415,7 +415,7 @@ Element orientation, crossed-triangle repair and welding for the shell mesh. Mod
 
 ## `implicit_geometry_kernel.mesh.shell.partition_mesh`
 
-The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,633 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
+The (t, z) partition mesher: a structured quad grid on every partition (decision 0015). Module, 2,655 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/partition_mesh.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -585,7 +585,7 @@ Tolerance propagation: covariance of shell-mesh node positions from covariance o
 
 ## `implicit_geometry_kernel.mesh.shell.types`
 
-The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 418 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
+The shell mesh record types: `ShellMesh` and `MeshRecipe`. Module, 424 lines, [source](../../../src/implicit_geometry_kernel/mesh/shell/types.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -698,7 +698,7 @@ Mesh failure queries: open loops, valence, near misses, T-junctions and the face
 
 ## `implicit_geometry_kernel.mesh.tables.dump`
 
-CSV dump of the mesh tables and the summary written with it. Module, 281 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/dump.py).
+CSV dump of the mesh tables and the summary written with it. Module, 282 lines, [source](../../../src/implicit_geometry_kernel/mesh/tables/dump.py).
 
 | Name | Kind | Summary |
 |---|---|---|

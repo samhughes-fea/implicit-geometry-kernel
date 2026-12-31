@@ -146,9 +146,9 @@ class ShellMesh:
     z0: tuple[float, ...] = ()
     z1: tuple[float, ...] = ()
     owner_z: tuple[float, ...] = ()
-    """Span station (m) whose partition run gives the element its ``thickness``,
-    ``eccentricity``, ``layers`` and ``layer_thicknesses`` (one station per element,
-    BG-067). The bay root for a quad; the station itself for a rib or tip triangle.
+    """Span station (m) whose section names the element's partition. The bay root for a
+    quad; the station itself for a rib or tip triangle. The element's wall is read at
+    :attr:`wall_z`.
     Empty from the ruled-strip mesher, which is removed in 0.9.9."""
     constructor: tuple[str, ...] = ()
     """How the element was built: ``ruled``, ``midspan_split``, ``step_patch``, ``transition``, ``fan``, ``interior``."""
@@ -220,6 +220,12 @@ class ShellMesh:
     ``nodes[k] = weights @ nodes[ring]`` (mean value coordinates, decision 0055;
     :func:`~implicit_geometry_kernel.mesh.face_coordinates`). Empty until
     :func:`~implicit_geometry_kernel.mesh.shell_mesh` fills it."""
+    wall_z: tuple[float, ...] = ()
+    """Span position (m) of the section that gives the element its ``thickness``,
+    ``eccentricity``, ``layers`` and ``layer_thicknesses``: one section per element (BG-067),
+    half-way along its bay (BG-340). It is the owning station (:attr:`owner_z`) where the
+    section half-way does not have the element's partition, and the station itself for a rib
+    or tip triangle. Empty on a mesh that was not built by the partition mesher."""
 
     @property
     def quads(self) -> tuple[int, ...]:

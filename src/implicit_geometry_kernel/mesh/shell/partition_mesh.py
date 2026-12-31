@@ -2427,6 +2427,12 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         transition_nodes.append(nid)
         return nid
 
+    # Each bay's walls are read half-way between its rows (BG-340). A run that is not in the
+    # section there (the layout changes inside the bay) is read at the owning station.
+    z_mid = [0.5 * (a + b) for a, b in zip(z_list[:-1], z_list[1:])]
+    prefetch_shell_graphs(geo, z_mid)
+    mid_runs = [{r.name: r for r in (*g.loop, *g.webs, *g.branches)} for g in (shell_graph_at(geo, z) for z in z_mid)]
+
     elements: list[tuple[int, ...]] = []
     rows: list[tuple] = []
     targets: list[float] = []  # the edge the sizing rule asks for at each element (decision 0052)
@@ -2473,38 +2479,53 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                                              {**{k: 0 for k in closure_at[j] - closure_at[j + 1]},
                                               **{k: 1 for k in closure_at[j + 1] - closure_at[j]}} if follow else None,
                                              pattern):
-            # One owning station per element (BG-067): thickness, eccentricity,
-            # layers and layer thicknesses all come from the root run, or, for a
-            # triangle of a changeover bay, from the station that has the closure.
+            # The owning station names the element's partition: the bay's root row, or, for a
+            # triangle of a changeover bay, the station that has the closure. Thickness,
+            # eccentricity, layers and layer thicknesses all come from one section (BG-067),
+            # that partition's half-way along the bay (BG-340).
             jo = j + own
             # A bay whose root row is the end of a web's span has the partitions past that end (BG-143).
             named = past_ends.get(jo, loops[jo]) if own == 0 else loops[jo]
             r0 = named.run_at(0.5 * (ring_u[jo][i0] + ring_u[jo][i1]))
+            wall = mid_runs[j].get(r0.name)
+            wall, wall_z = (r0, z_list[jo]) if wall is None else (wall, z_mid[j])
             elements.append(elem)
             asked = target(ring_u[jo][i0], ring_u[jo][i1], loops[jo].u, loops[jo].w, loops[jo].length)
             targets.append(min(asked, own_width(j, jo, i0)))
-            rows.append((r0.name, "skin", float(r0.thickness), float(r0.eccentricity_m), tuple(r0.layers),
-                         tuple(r0.layer_thicknesses_m), j, z_list[j], z_list[j + 1], r0.name, "partition",
-                         z_list[jo], r0.skin_side or ""))
+            rows.append((r0.name, "skin", float(wall.thickness), float(wall.eccentricity_m), tuple(wall.layers),
+                         tuple(wall.layer_thicknesses_m), j, z_list[j], z_list[j + 1], r0.name, "partition",
+                         z_list[jo], r0.skin_side or "", wall_z))
         for name in web_names:
             if (j, name) not in ids or (j + 1, name) not in ids:
                 continue  # the web is absent at one end of the bay
             a, b = ids[(j, name)], ids[(j + 1, name)]
             runs = (web_src[(j, name)][0], web_src[(j + 1, name)][0])
-            r0 = runs[0]
-            ecc = float(r0.eccentricity_m)
+            wall = mid_runs[j].get(name)
+            wall, wall_z = (runs[0], z_list[j]) if wall is None else (wall, z_mid[j])
+            ecc = float(wall.eccentricity_m)
+            # A run with a thickness per node (the trailing-edge bond, decision 0030) half-way
+            # along the bay: an element takes the mean at its two nodes' places on it.
+            by_node = len(wall.node_thickness_m) == len(wall.points) >= 2 and wall is not runs[0]
             th_at: list[np.ndarray | None] = []
             for own, run in enumerate(runs):
                 th_at.append(None)
                 if len(run.node_thickness_m) == len(run.points) >= 2:
-                    # A run with a thickness per node (the trailing-edge bond,
-                    # decision 0030): each element takes the mean at its two nodes
-                    # on the owning station.
+                    # The same on the owning station, where the run is not half-way along the bay.
                     th_at[own] = np.interp(web_t[(j + own, name)], run_t(np.asarray(run.points, float)[:, :2]),
                                            np.asarray(run.node_thickness_m, float))
             ca, cb = web_counts[(j, name)], web_counts[(j + 1, name)]
             for elem, own, i in _web_bay(a, b, ca, cb, web_t[(j, name)], web_t[(j + 1, name)], partial(between, name), pattern):
-                th_i = float(runs[own].thickness) if th_at[own] is None else float(0.5 * (th_at[own][i] + th_at[own][i + 1]))
+                if by_node:
+                    ends = web_t[(j + own, name)][i:i + 2]
+                    if ca == cb:  # a strip of quads: its middle line, not its root row
+                        ends = 0.5 * (web_t[(j, name)][i:i + 2] + web_t[(j + 1, name)][i:i + 2])
+                    th_i = float(np.mean(np.interp(ends, run_t(np.asarray(wall.points, float)[:, :2]),
+                                                   np.asarray(wall.node_thickness_m, float))))
+                elif wall is not runs[0]:
+                    th_i = float(wall.thickness)
+                else:
+                    th_i = float(runs[own].thickness) if th_at[own] is None else float(
+                        0.5 * (th_at[own][i] + th_at[own][i + 1]))
                 elements.append(elem)
                 tt_w, wt_o = measure[(j + own, name)], web_t[(j + own, name)]
                 # A web shorter than the edge asked for is its own size, and so is a
@@ -2513,8 +2534,8 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                 size = min(_run_length(run) * (wb[strip + 1][1] - wb[strip][1] if n[strip] == 1 else 1.0)
                            for run, wb, n in zip(runs, (breaks[name][j], breaks[name][j + 1]), (ca, cb)))
                 targets.append(min(target(wt_o[i], wt_o[i + 1], tt_w[0], tt_w[1], _run_length(runs[own])), size))
-                rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(r0.layers), tuple(r0.layer_thicknesses_m),
-                             j, z_list[j], z_list[j + 1], name, "partition", z_list[j], ""))
+                rows.append((name, kind_of.get(name, "web"), th_i, ecc, tuple(wall.layers), tuple(wall.layer_thicknesses_m),
+                             j, z_list[j], z_list[j + 1], name, "partition", z_list[j], "", wall_z))
 
     n_source = len(nodes)
     origins = ["station"] * n_source
@@ -2559,7 +2580,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
                     elements.append(tuple(tri_ids))
                     targets.append(float(polygon_size))
                     rows.append((f"{label}:cell_{k}", surface, th, 0.0, layers, (th,), j, z, z, part, "interior"
-                                 if any(i >= n_source for i in tri_ids) else "inherited", z, ""))
+                                 if any(i >= n_source for i in tri_ids) else "inherited", z, "", z))
 
     pts = np.asarray(nodes, float)
     # The placed trailing edge from the loft (as the ruled mesher), not the loop
@@ -2584,6 +2605,7 @@ def _partition_mesh(geo, *, h: float, zs: Sequence[float] | None, sub_partitions
         z1=tuple(r[8] for r in rows),
         owner_z=tuple(float(r[11]) for r in rows),
         side=tuple(str(r[12]) for r in rows),
+        wall_z=tuple(float(r[13]) for r in rows),
         constructor=tuple(r[10] for r in rows),
         flipped=tuple(int(f) for f in flipped),
         node_origin=tuple(origins),

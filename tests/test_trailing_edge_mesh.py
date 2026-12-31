@@ -108,20 +108,27 @@ def test_the_closure_follows_a_root_cylinder_down_to_one_element(cylinder):
 
 
 def test_bond_elements_take_the_section_thickness_at_their_nodes(flatback):
+    """Half-way along the bay (BG-340), at the mean of the places the nodes of each side have on their own rows."""
     geo, mesh = flatback
     nodes = np.asarray(mesh.nodes)
     bond = [i for i, s in enumerate(mesh.surface) if s == BOND]
     assert len({round(float(mesh.thickness[i]), 9) for i in bond}) > 1
-    for i in bond:
-        z = float(mesh.owner_z[i])
+
+    def run_at(z):
         run = next(b for b in geo.section_at(z).shell_graph().branches if b.name == BOND)
         pts = np.asarray(run.points, float)[:, :2]
-        on = [k for k in mesh.elements[i] if abs(nodes[k, 2] - z) < 1e-9]
-        t_run = run_t(pts)
-        h = []
-        for k in on:
-            j = int(np.argmin(np.linalg.norm(pts - nodes[k, :2], axis=1)))
-            h.append(float(np.interp(t_run[j], t_run, run.node_thickness_m)))
+        return pts, run_t(pts), run.node_thickness_m
+
+    for i in bond:
+        z0, z1 = float(mesh.z0[i]), float(mesh.z1[i])
+        assert mesh.wall_z[i] == 0.5 * (z0 + z1)
+        places = []
+        for z in (z0, z1):
+            pts, t_run, _t = run_at(z)
+            on = [k for k in mesh.elements[i] if abs(nodes[k, 2] - z) < 1e-9]
+            places.append(sorted(float(t_run[int(np.argmin(np.linalg.norm(pts - nodes[k, :2], axis=1)))]) for k in on))
+        _pts, t_run, thickness = run_at(mesh.wall_z[i])
+        h = np.interp(np.mean(places, axis=0), t_run, thickness)
         assert mesh.thickness[i] == pytest.approx(np.mean(h), rel=1e-5)
 
 

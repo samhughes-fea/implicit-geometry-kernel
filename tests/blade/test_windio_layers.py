@@ -560,3 +560,71 @@ def test_a_cut_where_two_extents_of_one_layer_meet_has_the_one_that_begins():
         assert [e.name for e in extents_at(skin, 1.0)] == ["in", "ends", "whole"]
         assert [e.name for e in extents_at(skin, 5.0)] == ["whole"]
         assert [e.name for e in extents_at(skin, 5.0, beyond=frozenset)] == ["out", "whole"]  # the wall ends too
+
+
+def _dipping_cap_blade(dip):
+    """An elliptic blade whose caps run aft of the aft web's foot and dip forward of it, for a moment, at ``dip``.
+
+    ``dip`` is ``(z0, z, z1)``: the cap's aft edge is at 0.65 of the chord except at ``z``, where it is at 0.55, a
+    kink of its table. Between ``z0`` and ``z1`` a bay is born between the edge and the web's foot and dies again.
+    """
+    z0, z, z1 = dip
+    zk = np.array([0.0, z0, z, z1, 4.0])
+    aft = np.array([0.65, 0.65, 0.55, 0.65, 0.65])
+    foil = Airfoil.ellipse(0.4)
+    return BladeGeometry([Station(s, 2.0, foil, pitch_axis=0.5) for s in (0.0, 4.0)], "2D-F-LC-0R", 0.01,
+                         spar_cap_thickness=0.02, shear_web_thickness=0.01, web_positions=(0.35, 0.60),
+                         pitch_axis=0.5, cap_windows=(zk, np.column_stack([np.full(5, 0.45), aft])))
+
+
+def _whole_loop(name="skin"):
+    return [{"name": name, "material": "m", "thickness": _table([0, 1], [0.002, 0.002]),
+             "start_nd_arc": _table([0, 1], [0.0, 0.0]), "end_nd_arc": _table([0, 1], [1.0, 1.0])}]
+
+
+def test_a_bay_that_lives_between_two_probes_at_a_kink_of_a_law_gets_its_layers():
+    """BG-137: the bay lives for a millimetre round the kink at 2.003 m, between the probes at 2.00 m and 2.01 m,
+    so the reader saw neither its birth nor its death and the bay had no layer. The kink's knot is a probe now."""
+    from implicit_geometry_kernel.blade.windio_layers import _hosts
+
+    blade = _dipping_cap_blade((2.002, 2.003, 2.004))
+    born = sorted(_hosts(blade, 2.003) - _hosts(blade, 2.0))
+    assert born and _hosts(blade, 2.0) == _hosts(blade, 2.01)
+    extents, skipped = windio_layer_extents({"layers": _whole_loop()}, blade, np.array([[0.0, 0.0], [1.0, 4.0]]))
+    assert skipped == ()
+    for host in born:
+        on = [e for e in extents if e.host == host]
+        assert any(e.contains(0.5, 2.003) for e in on), host
+        # it starts and stops where the bay does, not at a probe either side
+        assert all(2.002 < e.z_range[0] and e.z_range[1] < 2.004 for e in on)
+
+
+def test_a_section_cut_through_a_bay_that_lives_between_two_probes_gives_the_bay_its_layer():
+    """BG-137: a section cut in the bay's millimetre of life had no layer on the bay's segments, so the section
+    lost that much skin with no error."""
+    from implicit_geometry_kernel.blade.cut_layers import _cut_layer_assignment
+
+    blade = _dipping_cap_blade((2.002, 2.003, 2.004))
+    extents, _ = windio_layer_extents({"layers": _whole_loop()}, blade, np.array([[0.0, 0.0], [1.0, 4.0]]))
+    a = _cut_layer_assignment(blade.section_at(2.003), blade, extents)
+    loop = [k for k, h in enumerate(a.hosts) if not h.startswith("shear_web")]
+    assert loop and all(a.covered[k] and a.layers[k] == ("skin",) for k in loop)
+
+
+def test_every_element_of_a_bay_that_lives_round_one_mesh_row_has_its_layer(monkeypatch):
+    """BG-137: the mesh row at 2.0 m has the bay, which lives about 4 cm round it, and the elements either side
+    carry the bay. With probes 11 cm apart, none in the bay, every skin element still has its layer: the reader
+    sees the bay at the kink's knot, and the elements are measured level by level in their bay (BG-240)."""
+    from implicit_geometry_kernel.blade import windio_layers
+
+    monkeypatch.setattr(windio_layers, "_PROBES", 37)  # probes near 1.946 m and 2.054 m
+    blade = _dipping_cap_blade((1.95, 2.0, 2.05))
+    mesh = shell_mesh(blade, h=0.4)
+    assert 2.0 in [pytest.approx(z) for z in mesh.stations]
+    extents, _ = windio_layer_extents({"layers": _whole_loop()}, blade, np.array([[0.0, 0.0], [1.0, 4.0]]))
+    born = windio_layers._hosts(blade, 2.0) - windio_layers._hosts(blade, 1.9)
+    assert born <= {e.host for e in extents}
+    a = assign_layer_extents(mesh, blade, extents)
+    skin = [i for i, s in enumerate(mesh.surface) if s == "skin"]
+    assert born & {mesh.partition[i] for i in skin}
+    assert all(a.covered[i] for i in skin)

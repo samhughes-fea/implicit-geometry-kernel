@@ -155,7 +155,7 @@ def key_crossing_stations(geo, zs: Sequence[float], *, rel_tol: float = 1e-9) ->
     return found_z
 
 
-__all__ = ["key_crossing_stations"]
+__all__ = ["key_crossing_stations", "span_law_knots"]
 
 
 Z_TOL = DEFAULT_TOLERANCES.coincident
@@ -192,13 +192,21 @@ def unique_z(zs: Iterable[float], *, abs_tol: float = DEFAULT_TOLERANCES.coincid
     return tuple(out)
 
 
-def _event_probes(geo, extra=()) -> tuple[float, ...]:
-    """Probe the section geometry at authored knots and within each interval."""
+def span_law_knots(geo, extra=()) -> tuple[float, ...]:
+    """The span positions, in metres, where the blade's authored laws have a knot.
+
+    The defining stations, the ends of each web and anchor, the ``z`` of every
+    tabulated span law (chord, pitch, twist, offsets, wall gauges, web and cap
+    positions, trailing-edge depth) and ``extra``, within the blade's span. A law
+    bends only at its knots, so a partition that is born and dies between two
+    knots does so on a smooth stretch; one that a kink makes is alive at the
+    kink's knot (BG-137). A law given as a callable has no knots to give.
+    """
     root, tip = float(geo.stations[0].z), float(geo.stations[-1].z)
     graph = geo.region_graph
     members = (*graph.webs, *getattr(graph, "anchors", ()))
     knots = {float(s.z) for s in geo.stations}
-    knots.update(extra)
+    knots.update(float(z) for z in extra)
     knots.update(z for member in members for z in (member.z0, member.z1) if z is not None)
     laws = [getattr(member, "frac", None) for member in members]
     laws.extend(getattr(geo, name, None) for name in (
@@ -211,7 +219,12 @@ def _event_probes(geo, extra=()) -> tuple[float, ...]:
             knots.update(law[0])
         for table in (law, *getattr(law, "span_laws", ())):
             knots.update(np.atleast_1d(getattr(table, "z", ())))
-    probe_knots = unique_z(z for z in knots if root <= z <= tip)
+    return unique_z(z for z in knots if root <= z <= tip)
+
+
+def _event_probes(geo, extra=()) -> tuple[float, ...]:
+    """Probe the section geometry at authored knots and within each interval."""
+    probe_knots = span_law_knots(geo, extra)
     # A bounded stencil can only bracket changes separated by a probe.
     return unique_z(
         [float(z) for a, b in zip(probe_knots, probe_knots[1:]) for z in np.linspace(a, b, 5)[:-1]]

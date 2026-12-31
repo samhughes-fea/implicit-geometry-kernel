@@ -241,7 +241,7 @@ entries are from a retired repo-root log.
 | [BG-248](#bg-248) | The section solid mesh builds the rear web short where the skin loop starts at its foot beside a cap's end | Fixed (#643) |
 | [BG-250](#bg-250) | The section solid mesh builds the bond of a cusped trailing edge short of its area | Fixed (#656) |
 | [BG-251](#bg-251) | The section solid mesh refuses or misbuilds a section 30 to 50 % thick whose blunt base is about one skin high | Fixed (#656) |
-| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Open (#675) |
+| [BG-274](#bg-274) | Thickness rates of the section solid mesh do not follow skins pressed into the trailing edge | Fixed (#754) |
 | [BG-277](#bg-277) | Sheared quads where a shell mesh's column count changes along the span | Open (#615) |
 | [BG-278](#bg-278) | A skin that thins at one span position puts a step in the shell mesh's trailing edge | Open (#679) |
 | [BG-280](#bg-280) | A live web is not built where a web nearer the leading edge is outside its span window | Fixed (#685) |
@@ -5818,7 +5818,10 @@ thickens pushes its neighbours thinner; the rates let the pressed layers grow as
 NACA 0012 of 1 m chord with 9 mm skins of two plies, for the inner ply's thickness, the area of the outer
 ply changes by 0.002 m where a mesh built again has -0.034 m, and that of the inner ply by 1.863 m where
 it has 1.907 m. The element size makes no difference. The node where the two skins meet takes one skin's
-rate instead of sliding along the mid-line. Found by a consumer whose section analysis reads these
+rate instead of sliding along the mid-line. `node_velocities`, and so `span_rates` and the layered
+solid's rates, kept each pressed column's depth scale fixed: area rates for chord and skin thickness
+were up to 1.4 % off. `node_positions` on the mesh's own field put a pinched tail's tip 3 cm from its
+node and the nodes of a corner on the medial axis 4 mm off. Found by a consumer whose section analysis reads these
 rates: its thickness derivatives of a skin of six plies are 39 % off in the flapwise shear stiffness, 10 % in
 the torsional and 7 % in the chordwise bending stiffness, and right within 0.4 % with the rates of meshes
 built again. The script is in #675.
@@ -5831,20 +5834,33 @@ before 0.9.19 were not run. No mesh, area or stored value is affected.
 `scale`, which falls as `T` grows: the term `- scale * c / T` for each unit of `T` is left out. It is what
 keeps the nodes on the mid-line at rest. At the node where the skins meet both inner faces move, and the
 rate along the outward normal of one of them does not keep the other.
+Nodes beside a corner of the medial axis were recorded with the scale at their foot, not their column's.
 
 **Why the tests missed it.** `test_sub_layer_thickness_velocities_add_up_to_the_layers` does take the area
 rates of a skin's sub-layers, but compares them with the skin's length, not with a mesh built again, and
 allows 2 % for the wall's curvature. The lost area is about 2 % of that length here. A whole layer's area
 hardly depends on the pressed interfaces.
+The rates for blade parameters were compared with the motion of rebuilt nodes at the 90th percentile,
+which the wedge's few nodes do not reach, and `node_positions` was allowed one skin thickness.
 
-**Similar code.** `node_positions`, `node_velocities` and the span rates also place a node at
-`node_scale * depth`. Whether they hold the scale where the depth or the thickness changes is not known yet.
+**Similar code.** The layered solid reads each station's `node_positions`, so it had the same fault and
+gets the fix. The mesh with layer extents read wedge nodes again with the scale at the foot
+(`web_extents.py`); it takes the column's scale too. The shell mesh's rates have no pressed columns: its
+nodes are on the mid-surface.
 
-**Fix.** Not known in full yet. The missing term, tried in the consumer, takes the bending stiffness's
-derivative from 7 % off to 2 %, and from 14 % to 3 % for another ply. The node where the skins meet needs
-a rate that keeps both normals.
+**Fix.** R14.15. A thickness rate takes the term `- scale * (c / T)` for each unit of `T` too, so the
+medial axis stays. `node_positions` reads the depth on the field's own outline (`node_wedge_scale`). The
+node where the skins meet moves with both inner faces, by the least motion (`meets`). A column's nodes
+keep the column's scale. A pinched tail's outline nodes move with the outline and its inner nodes have no
+record (`tail`), and every rate is refused where the tail's column count switches (`rate_switch`). What
+is left is first order in the element size, from the element where the wedge starts: 0.6 % of the ply's
+rate at 20 mm and 0.3 % at 10 mm on the section above. No mesh, area or stored value moves.
 
-**Status.** Open (#675).
+**Check that now catches it (numerics).** `tests/mesh/test_solid_wedge_rates.py`: each sub-layer's area
+rate in the wedge against meshes built again, the medial axis at rest, `node_positions` on the mesh's own
+field, area and second-moment rates for `chord[0]` and `skin_thickness`, and the refusal at a switch.
+
+**Status.** Fixed (#754, closes #675).
 
 ## BG-277
 

@@ -183,6 +183,23 @@ class SectionSolidMesh:
         ``(node, s)``. The field carries no run there, so the record is the node's place on
         the blade's closed outline (``BladeGeometry.oml_polyline``): ``s`` is the index of
         the outline's point before it plus the fraction to the next.
+    node_depth_share, node_wedge_scale:
+        Per loop node, its depth from the outer mould line as a share of its column's
+        stack (0 on the outline, 1 on the stack's inner face), and, in a column the
+        trailing-edge wedge presses, the column's scale as the cut's own outline gives it
+        (NaN elsewhere): with them the rates follow (R14.15) (BG-274).
+    meets:
+        The nodes where the two trailing-edge skins meet on the medial axis, each ``(node,
+        run, stack, t, scale, wedge scale)`` of the other skin's column that the node
+        closes: the node's rate keeps it on both skins' inner faces.
+    tail:
+        The nodes of a pinched edge's tail past the loop's corner inside the wall: no run
+        of the field reaches them, so :meth:`node_positions` moves each from its place by
+        the discrete harmonic extension of the wall's moves (a fill node's rule), and their
+        blade-parameter rates are the wall's extension.
+    rate_switch:
+        Empty, or why the mesh has no node rates (a pinched tail exactly a whole number
+        of elements long, where its column count changes); every rate method then raises.
     node_ident:
         Per node, its name by its place in the mesh's topology, not by coordinates: a
         loop node ``("loop", column name, depth index)``, a web node ``("web", web,
@@ -245,6 +262,11 @@ class SectionSolidMesh:
     extents: tuple[Any, ...] = ()
     node_edge: tuple[tuple[int, int, int], ...] = ()
     outline: tuple[tuple[int, float], ...] = ()
+    node_depth_share: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    meets: tuple[tuple[int, str, int, float, float, float], ...] = ()
+    node_wedge_scale: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    tail: tuple[int, ...] = ()
+    rate_switch: str = ""
 
     #: Frames of the array fields (plan CR14, decision 0050 rule 6). Node coordinates and
     #: the 2D ``tangent`` and ``normal`` are in the mesh's own plane (blade ``x, y`` on a
@@ -258,6 +280,7 @@ class SectionSolidMesh:
         "e1": ("xyz", "vector", "1"), "e3": ("xyz", "vector", "1"),
         "node_t": (None, "scalar", "1"), "node_stack": (None, "scalar", "index"), "node_entry": (None, "scalar", "index"),
         "node_fraction": (None, "scalar", "1"), "node_scale": (None, "scalar", "1"),
+        "node_depth_share": (None, "scalar", "1"), "node_wedge_scale": (None, "scalar", "1"),
         "element_stack": (None, "scalar", "index"),
     }
     FIELD_ATLAS: ClassVar[dict] = {"E": "basis"}
@@ -329,12 +352,21 @@ class SectionSolidMesh:
         zz = float(self.z if z is None else z)
         thick = _key_thicknesses(blade_field, zz)
         out = self._place(blade_field, zz, thick, self.node_run, self._node_t_at(blade_field, zz), self.node_stack,
-                          self.node_entry, self.node_fraction, self.node_scale)
+                          self.node_entry, self.node_fraction, self.node_scale,
+                          self.node_wedge_scale if len(self.node_wedge_scale) == self.n_nodes else None)
         if self.outline:
             P = np.asarray(blade_field.geo.oml_polyline(zz), float)[:, :2]
             for k, s in self.outline:
                 i = min(int(s), len(P) - 2)
                 out[k] = P[i] + (s - i) * (P[i + 1] - P[i])
+        if self.tail:
+            # past a pinched edge's corner no run reaches the tail's inner nodes: each moves
+            # from where it is by the wall's moves around it, as a fill node's rate is
+            # extended, so on the mesh's own field it is the node and a sum stays finite
+            tail = list(self.tail)
+            move = out - self.nodes[:, :2]
+            move[tail] = np.nan
+            out[tail] = self.nodes[tail, :2] + _extend(self, move)[tail]
         return out
 
     def _node_t_at(self, blade_field: Any, z: float) -> np.ndarray:
@@ -390,6 +422,39 @@ class SectionSolidMesh:
             M[q] = web_m.get((int(node), web), np.full(2, np.nan))
         return Tl, M
 
+    def _meet_positions(self, blade_field: Any, z: float) -> np.ndarray:
+        """``(len(meets), 2)`` each meeting node placed by the other skin's column (see :attr:`meets`)."""
+        if not self.meets:
+            return np.zeros((0, 2))
+        thick = _key_thicknesses(blade_field, float(z))
+        f = list(zip(*self.meets))
+        sid = np.asarray(f[2], int)
+        last = np.array([len(self.stacks[q]) - 1 for q in sid], int)
+        return self._place(blade_field, float(z), thick, tuple(f[1]), np.asarray(f[3], float), sid, last,
+                           np.ones(len(self.meets)), np.asarray(f[4], float), np.asarray(f[5], float))
+
+    def _meet(self, blade_field: Any, wall: np.ndarray, far: np.ndarray) -> np.ndarray:
+        """``wall`` rates with each meeting node kept on both skins' inner faces (BG-274).
+
+        The node closes two columns, one of each skin. Its own record moves it with one
+        skin's inner face; the other skin's column (``far``, its rate) moves that skin's
+        face. The node's rate is the one point that moves with both faces, from the two
+        faces' normals; where the faces are parallel and move apart no rate exists.
+        """
+        out = np.array(wall, float)
+        for q, (k, run_f, _sid, t_f, _sc, _ref) in enumerate(self.meets):
+            if not self.node_run[k]:
+                continue
+            No = self._unit_normal(blade_field, self.node_run[k], float(self.node_t[k]))
+            Nf = self._unit_normal(blade_field, run_f, float(t_f))
+            out[k] = _least_motion(np.vstack([No, Nf]), np.array([float(wall[k] @ No), float(far[q] @ Nf)]))
+        return out
+
+    def _unit_normal(self, blade_field: Any, run: str, t: float) -> np.ndarray:
+        T = np.asarray(blade_field._tangents(run, float(t), self.z)[1], float)[:2]
+        T = T / float(np.linalg.norm(T))
+        return self.outward * np.array([-T[1], T[0]])
+
     def _slide(self, directions: tuple[np.ndarray, np.ndarray], wall: np.ndarray, feet: np.ndarray) -> np.ndarray:
         """``wall`` rates with each foot column slid along the loop to keep it on its web line."""
         out = np.array(wall, float)
@@ -402,8 +467,9 @@ class SectionSolidMesh:
 
     def _place(self, blade_field: Any, zz: float, thick: dict, node_run: Sequence[str], node_t: np.ndarray,
                node_stack: np.ndarray, node_entry: np.ndarray, node_fraction: np.ndarray,
-               node_scale: np.ndarray) -> np.ndarray:
+               node_scale: np.ndarray, wedge: np.ndarray | None = None) -> np.ndarray:
         out = np.full((len(node_run), 2), np.nan)
+        segs = None
         runs = np.asarray(node_run, dtype=object)
         if self.extents:
             from implicit_geometry_kernel.mesh.solid.wall_extents import extent_thickness
@@ -432,7 +498,16 @@ class SectionSolidMesh:
             if name in loop_names:
                 N = self.outward * left
                 g = float(blade_field.gauge(name, zz))
-                out[sel] = P + (0.5 * g - node_scale[sel] * depth)[:, None] * N
+                sc = np.array(node_scale[sel], float)
+                if wedge is not None and np.isfinite(wedge[sel]).any():
+                    # a pressed column fills the depth to the medial axis of this field's
+                    # outline: its scale follows the outline and the stack (BG-274)
+                    if segs is None:
+                        segs = _segments([np.asarray(blade_field.geo.oml_polyline(zz), float)[:, :2]])
+                    for q in np.flatnonzero(np.isfinite(wedge[sel])):
+                        s_f = _wedge_scale(P[q] + 0.5 * g * N[q], N[q], g, total[q], *segs)
+                        sc[q] *= s_f / max(float(wedge[sel][q]), _TINY)
+                out[sel] = P + (0.5 * g - sc * depth)[:, None] * N
             else:
                 out[sel] = P + (depth - 0.5 * total)[:, None] * left
         return out
@@ -446,8 +521,13 @@ class SectionSolidMesh:
         derivative's two neighbouring fields, so the mesh topology is fixed and no mesh is
         rebuilt; a fill node takes the discrete harmonic extension of the wall's velocities.
         """
+        if self.rate_switch:
+            raise ValueError(self.rate_switch)
         h2 = 2.0 * float(derivative.step)
         wall = (self.node_positions(derivative.plus) - self.node_positions(derivative.minus)) / h2
+        if self.meets:
+            far = (self._meet_positions(derivative.plus, self.z) - self._meet_positions(derivative.minus, self.z)) / h2
+            wall = self._meet(derivative.base, wall, far)
         feet = (self._feet_positions(derivative.plus, self.z) - self._feet_positions(derivative.minus, self.z)) / h2
         return _extend(self, self._slide(self._foot_directions(derivative.base), wall, feet))
 
@@ -459,19 +539,28 @@ class SectionSolidMesh:
         rates); fill nodes take the harmonic extension. The field is linear in its
         gauges between station cuts, so the second rate is that of its run curves.
         """
+        if self.rate_switch:
+            raise ValueError(self.rate_switch)
         h = float(step) if step is not None else float(blade_field.tolerances.gap) * max(1.0, abs(self.z))
         lo, mid, hi = (self.node_positions(blade_field, self.z + d) for d in (-h, 0.0, h))
         flo, fmid, fhi = (self._feet_positions(blade_field, self.z + d) for d in (-h, 0.0, h))
         dirs = self._foot_directions(blade_field)
-        first = self._slide(dirs, (hi - lo) / (2.0 * h), (fhi - flo) / (2.0 * h))
-        second = self._slide(dirs, (hi - 2.0 * mid + lo) / (h * h), (fhi - 2.0 * fmid + flo) / (h * h))
+        d1, d2 = (hi - lo) / (2.0 * h), (hi - 2.0 * mid + lo) / (h * h)
+        if self.meets:
+            mlo, mmid, mhi = (self._meet_positions(blade_field, self.z + d) for d in (-h, 0.0, h))
+            d1 = self._meet(blade_field, d1, (mhi - mlo) / (2.0 * h))
+            d2 = self._meet(blade_field, d2, (mhi - 2.0 * mmid + mlo) / (h * h))
+        first = self._slide(dirs, d1, (fhi - flo) / (2.0 * h))
+        second = self._slide(dirs, d2, (fhi - 2.0 * fmid + flo) / (h * h))
         return _extend(self, first), _extend(self, second)
 
     def thickness_velocities(self, key: str, sublayer: int | None = None) -> np.ndarray:
         """``(N, 2)`` ``dX/dt`` of every node for the thickness ``t`` of layer ``key`` (decision 0036).
 
         Exact for the node records: on the loop the outer mould line stays and the nodes
-        below the layer move in along the outward normal (by their fraction inside it); on
+        below the layer move in along the outward normal (by their fraction inside it); in
+        a column the trailing-edge wedge presses the medial axis stays too, and the nodes
+        between move by (R14.15), so a ply that thickens presses the others thinner; on
         a web the web's faces move apart about its mid-line. The nodes of :attr:`outline`
         stay. Fill nodes take the harmonic extension. Needs the frames' 2D normals, so it is read from the ``normal`` field at each
         node's element.
@@ -481,6 +570,8 @@ class SectionSolidMesh:
         consumer's ply through one wall key. Over a layer's sub-layers, the velocities
         weighted by their shares add up to the layer's.
         """
+        if self.rate_switch:
+            raise ValueError(self.rate_switch)
         if len(self.node_run) != self.n_nodes:
             raise ValueError("this mesh carries no node records")
         if sublayer is not None and int(sublayer) < 0:
@@ -519,11 +610,41 @@ class SectionSolidMesh:
             sid = int(self.node_stack[k])
             r = rate(sid, int(self.node_entry[k]), float(self.node_fraction[k]), on_loop)
             if on_loop:
-                out[k] = -self.node_scale[k] * r * normal[k]
+                sc = float(self.node_scale[k])
+                if sc < 1.0 - _SOLVE:
+                    # a pressed column fills the depth to the medial axis, which the ply does
+                    # not move: its scale d / T falls as the stack T grows (BG-274)
+                    share = float(self.node_depth_share[k]) if len(self.node_depth_share) == self.n_nodes else np.nan
+                    if not np.isfinite(share):
+                        raise ValueError(f"node {k} is in the trailing-edge wedge and has no depth share: "
+                                         "its thickness rate is not known")
+                    r -= share * total(sid, True)
+                out[k] = -sc * r * normal[k]
             else:
                 out[k] = (r - 0.5 * total(sid, False)) * normal[k]
         for k, _s in self.outline:
             out[k] = 0.0
+        if self.meets:
+            run_normal: dict[tuple[int, str], np.ndarray] = {}
+            for el, run_e, n in zip(self.elements, self.element_run, self.normal):
+                for q in el:
+                    run_normal.setdefault((int(q), run_e), np.asarray(n, float))
+            for k, run_f, sid_f, *_far in self.meets:
+                Nf = run_normal.get((k, run_f))
+                No = normal[k]
+                if Nf is None or not np.all(np.isfinite(No)):
+                    continue
+                free = float(self.node_scale[k]) >= 1.0 - _SOLVE
+                # each skin's inner face moves along its own normal: by the stack's rate where the
+                # column is free, not at all on the medial axis of a pressed one
+                rhs = np.array([float(out[k] @ No), -total(sid_f, True) if free else 0.0])
+                A = np.vstack([No, Nf])
+                if abs(float(np.linalg.det(A))) <= _SOLVE and abs(rhs[0] - rhs[1]) > _SOLVE * max(1.0, float(np.abs(rhs).max())):
+                    # one face held, the other moving, and no angle between them: the meeting
+                    # point would have to run off along the faces, so it has no rate
+                    raise ValueError(f"node {k}, where the two trailing-edge skins meet, has parallel faces that "
+                                     f"move apart for {key!r}: its thickness rate does not exist")
+                out[k] = _least_motion(A, rhs)
         dirs = self._foot_directions()
         feet = np.array([(rate(sid, j, f, False) - 0.5 * total(sid, False)) * dirs[1][q]
                          for q, (_n, _w, _t, sid, j, f) in enumerate(self.feet)]).reshape(-1, 2)
@@ -971,6 +1092,36 @@ def _medial_depth(o: np.ndarray, d: np.ndarray, A: np.ndarray, B: np.ndarray, ga
         else:
             hi = m
     return 0.5 * (lo + hi)
+
+
+def _wedge_scale(o: np.ndarray, ray: np.ndarray, g: float, stack: float, A: np.ndarray, B: np.ndarray) -> float:
+    """``min(1, m / stack)``: the depth scale of a column from ``o`` on the outer ring inward along ``-ray``.
+
+    ``m`` is the column's depth to the ring's medial axis (R14.4), ``g`` the wall's gauge,
+    which sets how far the far wall is looked for (as ``_Mesher._wedge`` does).
+    """
+    hits = _ray_hits(o + g * ray, -ray, A, B) - g
+    hits = hits[hits > 0.25 * g]
+    if not hits.size:
+        return 1.0
+    stack = max(float(stack), _TINY)
+    return min(1.0, _medial_depth(o, -ray, A, B, float(hits[0]), enough=stack) / stack)
+
+
+def _least_motion(A: np.ndarray, rhs: np.ndarray) -> np.ndarray:
+    """The smallest ``v`` with ``A v = rhs`` (two face normals and their rates), least squares where they are parallel.
+
+    Between two faces at an angle the solve is exact; as the angle closes it would run
+    off along the faces, so the normals' singular values below ``_LEAST`` of the largest
+    are dropped and the motion stays the smallest that meets both faces as near as it can.
+    """
+    U, S, Vt = np.linalg.svd(A)
+    keep = S > _LEAST * S[0]
+    return Vt[keep].T @ ((U[:, keep].T @ rhs) / S[keep])
+
+
+#: two faces closer to parallel than this (sine of the angle between them) meet nowhere for a rate
+_LEAST = _TOL.fidelity
 
 
 def _straight(ring: np.ndarray) -> np.ndarray:
@@ -1917,6 +2068,7 @@ class _Mesher:
         stations = self._stations(fixed, no_fill)
         stations, side, scale, tip, pair = self._wedge(stations)
         self.stations, self.side, self.scale = stations, side, scale
+        self._pairs = pair
         self.column_names = self._column_names(webs, stations, side, tip, pair)
         M = len(stations)
         bond = next((r for r in self.graph.branches if r.kind == "trailing_edge_bond"), None)
@@ -1981,9 +2133,10 @@ class _Mesher:
                 f = d / max(float(col_depths[i].max()), _TINY)
                 q = self.node(("loop", i, round(float(d), 15)), out + f * (mid - out), "loop", a,
                               0.5 * loop.gauge_at(a, side[i]) - d)
-                if bond is None or self._base is not None:
-                    self.tail_nodes[q] = (side[i], scale[i], d / scale[i])
-                else:
+                # a record at its side's run end, for the thickness rates; no run of the field
+                # reaches it, so it is placed by the wall around it (BG-274)
+                self.tail_nodes[q] = (side[i], scale[i], d / scale[i])
+                if bond is not None and self._base is None:
                     self.bond_tail.add(q)      # the bond's own tail, past the skins' ends: on no run
                 return q
             face = self.face_at(a) if not side[i] else None
@@ -2635,6 +2788,12 @@ class _Mesher:
             across = np.array([-axis[1], axis[0]])
             if float(across @ (self._wedge_start[0] - self._wedge_start[1])) < 0.0:
                 across = -across
+        x = length / size
+        if x >= 1.0 - _SOLVE and abs(x - round(x)) <= _SOLVE * max(1.0, x):
+            # the count of the tail's columns changes here: the mesh has no rate (BG-274)
+            self._rate_switch = (f"the pinched trailing edge's tail is {round(x)} elements long to within "
+                                 f"{_SOLVE:g} of one, where its column count changes: the mesh's node rates do not exist; "
+                                 "build the mesh again either side instead")
         n = int(np.ceil(length / size - _COINCIDENT)) if length > size else 0
         for q in range(first, n):
             C = P + length * q / n * axis
@@ -3360,6 +3519,8 @@ class _Mesher:
         entry = np.full(N, -1, int)
         frac = np.full(N, np.nan)
         scale = np.full(N, np.nan)
+        wedge_ref = np.full(N, np.nan)
+        self._wedge_ref = wedge_ref
         stacks: list[tuple[tuple[str, float], ...]] = []
         index: dict[tuple[tuple[str, float], ...], int] = {}
 
@@ -3396,15 +3557,27 @@ class _Mesher:
             # the corner's mid-line point and the tangent of each skin that ends there
             a_corner = float(loop.locate(bP[0])[0])
             corner = [(bP[0], loop.at(a_corner, side)[1][0]) for side in (-1, 1)]
+        col_of = {i: (int(key[1]), float(key[2])) for key, i in self.node_key.items()
+                  if key[0] == "loop" and len(key) > 2 and int(key[1]) < len(getattr(self, "scale", ()))}
+        for key, i in list(self.node_key.items()):
+            # a mid-side node through a column's depth is that column's
+            if key[0] == "mid" and int(key[1]) in col_of and int(key[2]) in col_of:
+                (ca, da), (cb, db) = col_of[int(key[1])], col_of[int(key[2])]
+                pairs = getattr(self, "_pairs", {})
+                if ca == cb or pairs.get(ca, (None,))[0] == cb or pairs.get(cb, (None,))[0] == ca:
+                    # (or between a follower's node and its partner's medial node, which closes it)
+                    cf = ca if da <= db else cb
+                    sa, sb, sf = (float(self.scale[c]) for c in (ca, cb, cf))
+                    if min(sa, sb, sf) > 0.0:
+                        # halfway through the column's own stack, each end's depth read unscaled
+                        col_of[i] = (cf, 0.5 * (da / sa + db / sb) * sf)
+        self._col_of = col_of
         past_corner: set[int] = set()
         for i in range(N):
             host = self.host[i]
             if i in self.straight_mid:
                 continue
-            if i in self.bond_tail:
-                past_corner.add(i)
-                continue
-            if host == "loop" and bond is not None:
+            if host == "loop" and bond is not None and i not in self.tail_nodes:
                 # a node of the trailing-edge bond past the corner of a medial trailing edge:
                 # the field carries no bond run, so it moves with its neighbours (the
                 # harmonic extension, as a fill node), or with the outline if it is on it
@@ -3457,6 +3630,12 @@ class _Mesher:
                 t[i] = float(np.interp(0.0 if along > loop.length - near else along, cum[k], loop.tt[k]))
                 sc = float(self._medial_scale(a)) if wedge else 1.0
                 d = (0.5 * float(loop.gauge[k]) - n_off) / max(sc, _TINY)
+                own = col_of.get(i)
+                if wedge and own is not None and float(self.scale[own[0]]) > 0.0:
+                    # a column's node keeps the column's own scale, which placed it: the scale at
+                    # the node's foot differs beside a corner, where columns fan (BG-274)
+                    sc = float(self.scale[own[0]])
+                    d = own[1] / sc
                 layers = self.present(k, a)[::-1]
                 if float(sum(lay.thickness for lay in layers)) < d * (1.0 - _MERGE):
                     # a node on a cap's end face: the stack just inside the face
@@ -3474,6 +3653,12 @@ class _Mesher:
                 th, sid = stack_of(layers, r)
                 entry[i], frac[i] = place(k, d, th)
                 stack_id[i], scale[i] = sid, sc
+                if sc < 1.0 - _SOLVE:
+                    # the scale the field's own outline gives this node's column, for its rates (BG-274)
+                    P_, T_ = loop.at(a % loop.length)
+                    N_ = loop.outward(T_)[0]
+                    g_ = float(loop.gauge[k])
+                    wedge_ref[i] = _wedge_scale(P_[0] + 0.5 * g_ * N_, N_, g_, float(sum(th)), self.oA, self.oB)
             elif host in webs:
                 w = webs[host]
                 r = w["run"]
@@ -3514,8 +3699,58 @@ class _Mesher:
                 th, sid = stack_of(w["stack"], r)
                 j, f = place(0, line + 0.5 * float(sum(th)), th)
                 feet.append((i, r.name, tw, sid, j, f))
+        # where the two skins meet on the medial axis one node closes both columns: the
+        # other column's run and stack, so its rate can keep it on both inner faces (BG-274)
+        meets: list[tuple[int, str, int, float, float, float]] = []
+        for i_col, (partner, follower) in sorted(getattr(self, "_pairs", {}).items()):
+            if not follower or i_col >= len(self.stations):
+                continue
+            depths = getattr(self, "_col_depths", [])
+            if partner >= len(depths):
+                continue
+            node = self.node_key.get(("loop", partner, round(float(np.max(depths[partner])), 15)))
+            if node is None or not run[node]:
+                continue
+            a_f = float(self.stations[i_col])
+            k_f = loop.run_index(a_f, self.side[i_col])
+            r_f = loop.runs[k_f]
+            th_f, sid_f = stack_of(self.present(k_f, a_f)[::-1], r_f)
+            along_f = (a_f - loop.a0[k_f]) % loop.length
+            if along_f > loop.length - _MERGE * self.h:
+                along_f = 0.0
+            t_f = float(np.interp(along_f, cum[k_f], loop.tt[k_f]))
+            sc_f = float(self.scale[i_col])
+            ref_f = np.nan
+            if sc_f < 1.0 - _SOLVE:
+                P_, T_ = loop.at(a_f, self.side[i_col])
+                N_ = loop.outward(T_)[0]
+                g_ = float(loop.gauge[k_f])
+                ref_f = _wedge_scale(P_[0] + 0.5 * g_ * N_, N_, g_, float(sum(th_f)), self.oA, self.oB)
+            meets.append((int(node), r_f.name, int(sid_f), t_f, sc_f, float(ref_f)))
+        self._meets = tuple(meets)
         return (tuple(run), t, stack_id, entry, frac, scale, tuple(stacks), (-1.0 if loop.ccw else 1.0),
-                tuple(feet), self._outline_records(past_corner))
+                tuple(feet), self._outline_records(past_corner | self._tail_outline()))
+
+    def _tail_inside(self, outline: Sequence[tuple[int, float]]) -> tuple[int, ...]:
+        """The nodes of a pinched edge's tail inside the wall: no run of the field reaches them (BG-274)."""
+        on = {k for k, _s in outline}
+        inside = {q for q in getattr(self, "tail_nodes", {}) if q not in on}
+        for key, i in self.node_key.items():
+            if key[0] == "mid" and i not in on and (int(key[1]) in inside or int(key[2]) in inside):
+                inside.add(i)
+        return tuple(sorted(inside))
+
+    def _tail_outline(self) -> set[int]:
+        """The nodes on the outer mould line of a pinched edge's tail, its tip included (BG-274).
+
+        Their record is the end of their side's run, which is not where they are: they
+        move with the outline.
+        """
+        on = {q for q, (_sd, _sc, d) in getattr(self, "tail_nodes", {}).items() if d == 0.0}
+        for key, i in self.node_key.items():
+            if key[0] == "mid" and int(key[1]) in on and int(key[2]) in on:
+                on.add(i)
+        return on
 
     def _outline_records(self, nodes: set[int]) -> tuple[tuple[int, float], ...]:
         """The place on the cut's outer mould line of each of ``nodes`` on the mesh's boundary."""
@@ -3549,7 +3784,28 @@ class _Mesher:
             np.asarray(self.el_t, float).reshape(-1, 2), np.asarray(self.el_n, float).reshape(-1, 2),
             tuple(self.host), np.asarray(self.na, float), np.asarray(self.nn, float), np.asarray(self.el_row, int),
             None, element_run, element_t, np.zeros((0, 3)), np.zeros((0, 3)), *records[:-1])
-        return dataclasses.replace(mesh, node_ident=self._idents(), outline=records[-1])
+        return dataclasses.replace(mesh, node_ident=self._idents(), outline=records[-1],
+                                   node_depth_share=self._depth_shares(), meets=getattr(self, "_meets", ()),
+                                   node_wedge_scale=np.asarray(getattr(self, "_wedge_ref", np.zeros(0)), float),
+                                   tail=self._tail_inside(records[-1]), rate_switch=getattr(self, "_rate_switch", ""))
+
+    def _depth_shares(self) -> np.ndarray:
+        """Each loop node's depth from the outer mould line as a share of its column's depth (BG-274).
+
+        In a column of the trailing-edge wedge a node stands at ``scale * c`` and the
+        column's last node at ``scale * T``, so the share is ``c / T``; NaN off the loop.
+        """
+        out = np.full(len(self.nodes), np.nan)
+        depths = getattr(self, "_col_depths", [])
+        mids = []
+        for k, i in self.node_key.items():
+            if k[0] == "loop" and int(k[1]) < len(depths) and len(k) > 2:
+                out[i] = float(k[2]) / max(float(np.max(depths[int(k[1])])), _TINY)
+            elif k[0] == "mid":
+                mids.append((i, int(k[1]), int(k[2])))
+        for i, a, b in mids:
+            out[i] = 0.5 * (out[a] + out[b])
+        return out
 
     def _idents(self) -> tuple[Any, ...]:
         """Each node's name by position in the mesh's topology, not by coordinates (the layered solid).

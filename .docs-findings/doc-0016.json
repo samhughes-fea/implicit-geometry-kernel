@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0016",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0019-gmsh-benchmark-wrapper.md)",
+      "result": {
+        "doc": "docs/decisions/0019-gmsh-benchmark-wrapper.md",
+        "broken": [
+          {
+            "ref": "mesh.gmsh",
+            "line": 3
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 15
+          },
+          {
+            "ref": "mesh.gmsh",
+            "line": 16
+          },
+          {
+            "ref": "mesh.gmsh.mesh_partitions",
+            "line": 20
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0019-gmsh-benchmark-wrapper.md#L3"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c6927f952de910efbf7c309f7f958ca1d74c2382e7a3020cf28a5f2c97da43ef",
+    "tokens": 1103,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

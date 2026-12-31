@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0033",
+  "module": "src/implicit_geometry_kernel/blade/concepts/concept.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0054-a-blade-is-built-from-one-definition-record.md)",
+      "result": {
+        "doc": "docs/decisions/0054-a-blade-is-built-from-one-definition-record.md",
+        "broken": [
+          {
+            "ref": "blade.windio",
+            "line": 54
+          },
+          {
+            "ref": "blade.definition",
+            "line": 54
+          },
+          {
+            "ref": "blade.loft",
+            "line": 55
+          },
+          {
+            "ref": "blade.from_windio",
+            "line": 62
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0054-a-blade-is-built-from-one-definition-record.md#L54"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/concepts/concept.py, max_tokens=8000)",
+    "bundle_hash": "sha256:053da57b5b1668a86a4f0dc3b79ede40da2d4054f4adf2b32d00b2613ff45962",
+    "tokens": 2516,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

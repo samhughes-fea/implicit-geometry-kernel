@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0306",
+  "module": "src/implicit_geometry_kernel/mesh/shell/partition_shares.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/implicit_geometry_kernel/mesh/shell/test_partition_shares.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/partition_shares.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ed7b5a9a3890e281d436984443e55aaa9adfe487ae4dfc99d7c4b6ee9dbeff12",
+    "tokens": 2941,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0057",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R3_span_laws.md)",
+      "result": {
+        "doc": "docs/r/R3_span_laws.md",
+        "broken": [
+          {
+            "ref": "BladeGeometry.span_law_interp",
+            "line": 244
+          },
+          {
+            "ref": "BladeGeometry.interpolate",
+            "line": 409
+          },
+          {
+            "ref": "blade.loft.loft_cut",
+            "line": 409
+          },
+          {
+            "ref": "structure.TableLaw",
+            "line": 410
+          },
+          {
+            "ref": "blade.loft.loft_tables._as_span_table",
+            "line": 410
+          },
+          {
+            "ref": "structure.laws._hermite",
+            "line": 411
+          },
+          {
+            "ref": "PchipLaw.__call__",
+            "line": 411
+          },
+          {
+            "ref": "structure.laws.pchip_slopes",
+            "line": 412
+          },
+          {
+            "ref": "structure.check_pchip_sampling",
+            "line": 413
+          },
+          {
+            "ref": "blade.loft.loft_tables._morph_surfaces",
+            "line": 415
+          },
+          {
+            "ref": "blade.loft.loft_tables.PchipMorph",
+            "line": 417
+          },
+          {
+            "ref": "structure.ScaledLaw",
+            "line": 418
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R3_span_laws.md#L244"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1f2f8bd28aac3e7ef7dab7ab1bc684d4cefcb14916a444c51bbfd91f63e5de1f",
+    "tokens": 3219,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

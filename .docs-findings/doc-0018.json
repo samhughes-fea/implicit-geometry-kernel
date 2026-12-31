@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0018",
+  "module": "src/implicit_geometry_kernel/frames/tensors/forces.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0022-frame-maps-of-vectors-are-geometry.md)",
+      "result": {
+        "doc": "docs/decisions/0022-frame-maps-of-vectors-are-geometry.md",
+        "broken": [
+          {
+            "ref": "frames.tensors",
+            "line": 3
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0022-frame-maps-of-vectors-are-geometry.md#L3"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/frames/tensors/forces.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e38c9f267d8495fe551bbd61c6587823e50b22db66d14d9d3842dcbddd73cef3",
+    "tokens": 891,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

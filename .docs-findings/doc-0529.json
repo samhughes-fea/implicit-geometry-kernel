@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0529",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh",
+  "domain": "documentation",
+  "subclass": "flat_namespace",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "units and dependency components of the directory",
+      "result": {
+        "files": 4,
+        "dependency_components": 4,
+        "units": [
+          "src/implicit_geometry_kernel/mesh/gmsh/partitions.py",
+          "src/implicit_geometry_kernel/mesh/gmsh/plane.py",
+          "src/implicit_geometry_kernel/mesh/gmsh/shell.py",
+          "src/implicit_geometry_kernel/mesh/gmsh/solid.py"
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh, max_tokens=8000)",
+    "bundle_hash": "sha256:6524e643a4d2e17f4ed6b8b8130b0633b7413a44eea93c1ba904be98408b4253",
+    "tokens": 5606
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0462",
+  "module": "src/implicit_geometry_kernel/mesh/shell/spanwise.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.spanwise",
+          "to": "implicit_geometry_kernel.mesh.shell.stations",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.stations._target_edge"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/spanwise.py, max_tokens=8000)",
+    "bundle_hash": "sha256:55e0e3026efb24b1cac68975e800c7efa222fe37db61f0c00a899e531d06fd43",
+    "tokens": 2350,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

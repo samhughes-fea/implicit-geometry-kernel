@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0577",
+  "module": "src/implicit_geometry_kernel/provenance.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/provenance.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/archive/__init__.py",
+          "src/implicit_geometry_kernel/blade/topology/crossings.py",
+          "src/implicit_geometry_kernel/extract/marching.py",
+          "src/implicit_geometry_kernel/geos/lib.py",
+          "src/implicit_geometry_kernel/mesh/shell/close_lines.py",
+          "src/implicit_geometry_kernel/mesh/shell/partition_mesh.py",
+          "src/implicit_geometry_kernel/mesh/shell/stations.py",
+          "src/implicit_geometry_kernel/mesh/solid/layered.py",
+          "src/implicit_geometry_kernel/mesh/solid/section.py",
+          "src/implicit_geometry_kernel/mesh/solid/wall_extents.py",
+          "src/implicit_geometry_kernel/mesh/solid/web_extents.py",
+          "src/implicit_geometry_kernel/provenance.py",
+          "src/implicit_geometry_kernel/section/boundary/polygons.py",
+          "src/implicit_geometry_kernel/tolerance.py"
+        ],
+        "limit": 12,
+        "fan_in": 12,
+        "fan_out": 1
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 14,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/provenance.py, max_tokens=8000)",
+    "bundle_hash": "sha256:759eddc0b2018ddba864e8c48b8a4447f51857f2362cb206b63ab39e54ca2ff4",
+    "tokens": 5791,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

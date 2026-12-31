@@ -1,0 +1,438 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0063",
+  "module": "src/implicit_geometry_kernel/blade/cut_layers.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R9_shell_mesh.md)",
+      "result": {
+        "doc": "docs/r/R9_shell_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.shell.shell_mesh",
+            "line": 5
+          },
+          {
+            "ref": "mesh.column_shell_mesh",
+            "line": 357
+          },
+          {
+            "ref": "ShellMesh.skeleton",
+            "line": 665
+          },
+          {
+            "ref": "skeleton.csv",
+            "line": 665
+          },
+          {
+            "ref": "blade.foot_sub_partitions",
+            "line": 777
+          },
+          {
+            "ref": "SkeletonLine.offset",
+            "line": 804
+          },
+          {
+            "ref": "mesh.layer_share_rates",
+            "line": 838
+          },
+          {
+            "ref": "mesh.morph_mesh",
+            "line": 909
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 929
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 955
+          },
+          {
+            "ref": "blade.parameters",
+            "line": 1012
+          },
+          {
+            "ref": "mesh.node_position_jacobian",
+            "line": 1028
+          },
+          {
+            "ref": "ShellGraph._aft_face_vertex",
+            "line": 1054
+          },
+          {
+            "ref": "mesh.shell.random_field.KERNELS",
+            "line": 1156
+          },
+          {
+            "ref": "mesh.shell.curvature_class.curvature_classes",
+            "line": 1203
+          },
+          {
+            "ref": "ShellMesh.partition_shares",
+            "line": 1348
+          },
+          {
+            "ref": "mesh.quality.ear_quality",
+            "line": 1446
+          },
+          {
+            "ref": "mesh.quality.element_classes",
+            "line": 1531
+          },
+          {
+            "ref": "ClassLimits.lean",
+            "line": 1552
+          },
+          {
+            "ref": "mesh.shell.BlockGraph",
+            "line": 1597
+          },
+          {
+            "ref": "ShellMesh.blocks",
+            "line": 1605
+          },
+          {
+            "ref": "mesh.shell.stations._target_edge",
+            "line": 1617
+          },
+          {
+            "ref": "mesh.shell.stations._n_bays",
+            "line": 1618
+          },
+          {
+            "ref": "blade.topology.anchor_stations",
+            "line": 1618
+          },
+          {
+            "ref": "blade.topology.crossings.web_events",
+            "line": 1619
+          },
+          {
+            "ref": "mesh.shell.stations",
+            "line": 1619
+          },
+          {
+            "ref": "blade.topology.sizing.window_kappa",
+            "line": 1620
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._edge_measure",
+            "line": 1620
+          },
+          {
+            "ref": "blade.topology.sizing.EPS_OVER_C",
+            "line": 1620
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._ts_between",
+            "line": 1621
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._held_u",
+            "line": 1622
+          },
+          {
+            "ref": "mesh.shell.line_order._ring_order",
+            "line": 1622
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._start_at_te",
+            "line": 1623
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 1623
+          },
+          {
+            "ref": "mesh.shell.invariants._check_trailing_edge",
+            "line": 1623
+          },
+          {
+            "ref": "mesh.shell.quadratic.quadratic_shell_mesh",
+            "line": 1623
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._grade_span",
+            "line": 1624
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 1625
+          },
+          {
+            "ref": "mesh.fill.delaunay.triangulate_ring",
+            "line": 1626
+          },
+          {
+            "ref": "partition_mesh._cells",
+            "line": 1626
+          },
+          {
+            "ref": "mesh.shell.orient._oriented",
+            "line": 1627
+          },
+          {
+            "ref": "mesh.shell.invariants.check_shell_mesh",
+            "line": 1628
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.junction_edge",
+            "line": 1629
+          },
+          {
+            "ref": "mesh.morph_mesh",
+            "line": 1630
+          },
+          {
+            "ref": "mesh.node_jacobian",
+            "line": 1630
+          },
+          {
+            "ref": "blade.parameters.available_parameters",
+            "line": 1630
+          },
+          {
+            "ref": "mesh.node_position_jacobian",
+            "line": 1631
+          },
+          {
+            "ref": "mesh.shell.fields.geometric_error",
+            "line": 1632
+          },
+          {
+            "ref": "mesh.karhunen_loeve",
+            "line": 1633
+          },
+          {
+            "ref": "mesh.shell_karhunen_loeve",
+            "line": 1633
+          },
+          {
+            "ref": "mesh.shell.random_field.node_areas",
+            "line": 1633
+          },
+          {
+            "ref": "mesh.shell.stations._share_rows",
+            "line": 1634
+          },
+          {
+            "ref": "mesh.shell.stations._window_rows",
+            "line": 1634
+          },
+          {
+            "ref": "Tolerances.mesh_line",
+            "line": 1634
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._shared_event_run",
+            "line": 1634
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._snap_close_lines",
+            "line": 1635
+          },
+          {
+            "ref": "Tolerances.mesh_line",
+            "line": 1635
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._follow_width",
+            "line": 1636
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._quad_transition",
+            "line": 1637
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._meet_close_lines",
+            "line": 1638
+          },
+          {
+            "ref": "mesh.shell.invariants._check_trailing_edge",
+            "line": 1638
+          },
+          {
+            "ref": "mesh.shell.stations._graded_rows",
+            "line": 1639
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._pentagon_transition",
+            "line": 1640
+          },
+          {
+            "ref": "mesh.shell.invariants._check_pentagons",
+            "line": 1640
+          },
+          {
+            "ref": "mesh.shell.counts.solve_counts",
+            "line": 1641
+          },
+          {
+            "ref": "mesh.shell.span_fairing.fair_strip",
+            "line": 1642
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._fair_run",
+            "line": 1642
+          },
+          {
+            "ref": "mesh.shell.blocks.BlockGraph",
+            "line": 1643
+          },
+          {
+            "ref": "ShellMesh.blocks",
+            "line": 1643
+          },
+          {
+            "ref": "mesh.shell.partition_shares.partition_shares",
+            "line": 1644
+          },
+          {
+            "ref": "ShellMesh.partition_shares",
+            "line": 1644
+          },
+          {
+            "ref": "mesh.shell.fields.assign_layer_extents",
+            "line": 1644
+          },
+          {
+            "ref": "mesh.shell.spanwise._skin_bow",
+            "line": 1645
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._space_held_lines",
+            "line": 1646
+          },
+          {
+            "ref": "mesh.shell.quadratic._place_across",
+            "line": 1647
+          },
+          {
+            "ref": "mesh.layer_share_rates",
+            "line": 1648
+          },
+          {
+            "ref": "mesh.shell.share_rates._edge_rates",
+            "line": 1648
+          },
+          {
+            "ref": "blade.cut_layers._cut_layer_share_rates",
+            "line": 1648
+          },
+          {
+            "ref": "mesh.shell.fields._covered_share",
+            "line": 1649
+          },
+          {
+            "ref": "mesh.shell.fields._span_share",
+            "line": 1650
+          },
+          {
+            "ref": "mesh.shell.span_walls.SpanEnds",
+            "line": 1651
+          },
+          {
+            "ref": "mesh.shell.partition_shares.with_shared_walls",
+            "line": 1651
+          },
+          {
+            "ref": "mesh.quality.classes.element_classes",
+            "line": 1652
+          },
+          {
+            "ref": "mesh.quality.classes.lean_beyond_outline",
+            "line": 1653
+          },
+          {
+            "ref": "mesh.quality.classes.outline_step",
+            "line": 1654
+          },
+          {
+            "ref": "mesh.shell.close_lines._split_crossing_edges",
+            "line": 1655
+          },
+          {
+            "ref": "mesh.shell.close_lines._merge_close_lines",
+            "line": 1656
+          },
+          {
+            "ref": "Tolerances.mesh_line",
+            "line": 1656
+          },
+          {
+            "ref": "SkeletonLine.offset",
+            "line": 1656
+          },
+          {
+            "ref": "mesh.shell.fields._edge_offsets",
+            "line": 1656
+          },
+          {
+            "ref": "mesh.shell.curvature_class.curvature_classes",
+            "line": 1657
+          },
+          {
+            "ref": "mesh.shell.sizing.curvature_metric",
+            "line": 1658
+          },
+          {
+            "ref": "mesh.quality.linear_jacobian_quality",
+            "line": 1659
+          },
+          {
+            "ref": "mesh.shell.check_shell_mesh",
+            "line": 1659
+          },
+          {
+            "ref": "mesh.shell.partition_mesh._band_t",
+            "line": 1660
+          },
+          {
+            "ref": "structure.SubPartition.t_window",
+            "line": 1660
+          },
+          {
+            "ref": "blade.foot_bands.foot_sub_partitions",
+            "line": 1660
+          },
+          {
+            "ref": "mesh.shell.spanwise._freeze_sagitta",
+            "line": 1661
+          },
+          {
+            "ref": "mesh.shell.partition_mesh.partition_mesh",
+            "line": 1661
+          },
+          {
+            "ref": "blade.section_curves.ring_curve",
+            "line": 1662
+          },
+          {
+            "ref": "mesh.shell.smooth_section.check_curve",
+            "line": 1662
+          },
+          {
+            "ref": "invariants.junction_offsets",
+            "line": 1662
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R9_shell_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/cut_layers.py, max_tokens=8000)",
+    "bundle_hash": "sha256:43a3a4994ad23b002e24aa1d8963066cd9255d08c6d3a8eff16247e511246c98",
+    "tokens": 3767,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

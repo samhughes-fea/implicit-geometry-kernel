@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0452",
+  "module": "src/implicit_geometry_kernel/blade/windio_blade.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.blade.windio_blade",
+          "to": "implicit_geometry_kernel.blade.windio_nd",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.blade.windio_nd._apart"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/windio_blade.py, max_tokens=8000)",
+    "bundle_hash": "sha256:3463bdf23653010f9d9c682cc5066a5e318ccdc6fd1845fce7495837b9c8c42c",
+    "tokens": 5653,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

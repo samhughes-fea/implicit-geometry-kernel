@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0054",
+  "module": "src/implicit_geometry_kernel/mesh/gmsh/solid.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R14_solid_mesh.md)",
+      "result": {
+        "doc": "docs/r/R14_solid_mesh.md",
+        "broken": [
+          {
+            "ref": "mesh.section_solid_mesh",
+            "line": 5
+          },
+          {
+            "ref": "mesh.layered_solid_mesh",
+            "line": 7
+          },
+          {
+            "ref": "SectionSolidMesh.node_depth_share",
+            "line": 227
+          },
+          {
+            "ref": "SectionSolidMesh.meets",
+            "line": 230
+          },
+          {
+            "ref": "LayeredSolidMesh.collapsed",
+            "line": 330
+          },
+          {
+            "ref": "structure.LayerExtent",
+            "line": 477
+          },
+          {
+            "ref": "SectionSolidMesh.node_edge",
+            "line": 537
+          },
+          {
+            "ref": "mesh.solid.section._Loop.at",
+            "line": 555
+          },
+          {
+            "ref": "SectionSolidMesh.node_a",
+            "line": 555
+          },
+          {
+            "ref": "mesh.solid.section._Loop.column",
+            "line": 556
+          },
+          {
+            "ref": "mesh.solid.section._medial_depth",
+            "line": 557
+          },
+          {
+            "ref": "SectionSolidMesh.node_scale",
+            "line": 557
+          },
+          {
+            "ref": "mesh.solid.section._edge_curvatures",
+            "line": 559
+          },
+          {
+            "ref": "_Loop.breaks",
+            "line": 559
+          },
+          {
+            "ref": "mesh.solid.blunt.base_face",
+            "line": 564
+          },
+          {
+            "ref": "mesh.solid.blunt.wedge_on_base",
+            "line": 564
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._tail_columns",
+            "line": 564
+          },
+          {
+            "ref": "blade.solid_regions._nearer_side",
+            "line": 564
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 566
+          },
+          {
+            "ref": "mesh.solid.section._row_lines",
+            "line": 566
+          },
+          {
+            "ref": "mesh.solid.layered._span_split",
+            "line": 567
+          },
+          {
+            "ref": "mesh.solid.section._Mesher._webs",
+            "line": 567
+          },
+          {
+            "ref": "mesh.solid.layered._build",
+            "line": 567
+          },
+          {
+            "ref": "mesh.solid.layered._wedge_columns",
+            "line": 568
+          },
+          {
+            "ref": "mesh.solid.layered._column_tracks",
+            "line": 569
+          },
+          {
+            "ref": "mesh.solid.section._Mesher",
+            "line": 569
+          },
+          {
+            "ref": "mesh.solid.wall_extents._WallExtents",
+            "line": 570
+          },
+          {
+            "ref": "mesh.solid.web_extents._ExtentMesher",
+            "line": 570
+          },
+          {
+            "ref": "SectionSolidMesh.element_stack",
+            "line": 570
+          },
+          {
+            "ref": "mesh.solid.layered._part_events",
+            "line": 571
+          },
+          {
+            "ref": "mesh.solid.section._Mesher",
+            "line": 571
+          },
+          {
+            "ref": "Tolerances.fidelity",
+            "line": 582
+          },
+          {
+            "ref": "LayeredSolidMesh.collapsed",
+            "line": 611
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R14_solid_mesh.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/gmsh/solid.py, max_tokens=8000)",
+    "bundle_hash": "sha256:c588b7794213d4cca4e8dff5217a02a6dda830a2f2d3757ec63114ab6cfceefa",
+    "tokens": 2445,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

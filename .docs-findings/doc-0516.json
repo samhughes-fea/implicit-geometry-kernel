@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0516",
+  "module": "src/implicit_geometry_kernel/integration",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "integration",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/integration/area"
+          ],
+          [
+            "src/implicit_geometry_kernel/integration/boundary"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/integration, max_tokens=8000)",
+    "bundle_hash": "sha256:93a4e04f75b2358fd3957541c36bc17e3fab01a3881ff6fde6e86ec92ebb9fba",
+    "tokens": 7896
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

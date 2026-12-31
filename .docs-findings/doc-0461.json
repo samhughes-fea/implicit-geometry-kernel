@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0461",
+  "module": "src/implicit_geometry_kernel/mesh/shell/share_rates.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._covered_share"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._element_shares"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._host_lengths"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._mesh_stations"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._resolved_extents"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.shell.share_rates",
+          "to": "implicit_geometry_kernel.mesh.shell.fields",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.shell.fields._stack_keys"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/share_rates.py, max_tokens=8000)",
+    "bundle_hash": "sha256:396100c8633f465cc303854476c387871a377e28890a7617a353e28aa5b4d132",
+    "tokens": 2074,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0099",
+  "module": "src/implicit_geometry_kernel/section/walls/base.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "path_lint(banned names)",
+      "result": {
+        "name": "base",
+        "banned": [
+          "base"
+        ],
+        "summary_source": "docstring"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/walls/base.py, max_tokens=8000)",
+    "bundle_hash": "sha256:19f415c4f454c08c30f02831c3d7eb6610eaef162185df4776dd8c959b628363",
+    "tokens": 2618,
+    "summary_source": "docstring"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

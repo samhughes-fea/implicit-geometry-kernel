@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0467",
+  "module": "src/implicit_geometry_kernel/mesh/solid/web_extents.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.section",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.section._Layer"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.section",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.section._min_jacobian"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._between"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._ExtentLayer"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._fan"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._names"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._nearest"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._total"
+        },
+        {
+          "from": "implicit_geometry_kernel.mesh.solid.web_extents",
+          "to": "implicit_geometry_kernel.mesh.solid.wall_extents",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "implicit_geometry_kernel.mesh.solid.wall_extents._WallExtents"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/solid/web_extents.py, max_tokens=8000)",
+    "bundle_hash": "sha256:e9a86525a4b36863abf19a6a0f1852976f68729fd702f3d08a041945698ae25f",
+    "tokens": 5004,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

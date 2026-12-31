@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0554",
+  "module": "src/implicit_geometry_kernel/section/inputs",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "inputs",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/section/inputs/host.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/section/inputs/labels.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/section/inputs, max_tokens=8000)",
+    "bundle_hash": "sha256:4369a245124566a3e9f49aada162a01df11997931ff302e9d5887af6ebb84f17",
+    "tokens": 4126
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

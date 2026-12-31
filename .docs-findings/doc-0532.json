@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0532",
+  "module": "src/implicit_geometry_kernel/mesh/quality",
+  "domain": "documentation",
+  "subclass": "decorative_hierarchy",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "dependency components of a descriptively named directory",
+      "result": {
+        "name": "quality",
+        "dependency_components": [
+          [
+            "src/implicit_geometry_kernel/mesh/quality/classes.py"
+          ],
+          [
+            "src/implicit_geometry_kernel/mesh/quality/ears.py",
+            "src/implicit_geometry_kernel/mesh/quality/jacobian.py",
+            "src/implicit_geometry_kernel/mesh/quality/metrics.py",
+            "src/implicit_geometry_kernel/mesh/quality/shape.py"
+          ]
+        ],
+        "cohesion": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/quality, max_tokens=8000)",
+    "bundle_hash": "sha256:a35cff0a4596a1e6a4957350d60d48944af74cef80dd2e4fd4603dbf741e4465",
+    "tokens": 6140
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "high"
+}

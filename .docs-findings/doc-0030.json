@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0030",
+  "module": "docs/decisions/0051-fibre-rules-are-geometry.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/decisions/0051-fibre-rules-are-geometry.md)",
+      "result": {
+        "doc": "docs/decisions/0051-fibre-rules-are-geometry.md",
+        "broken": [
+          {
+            "ref": "ShellMesh.layer_angles",
+            "line": 12
+          },
+          {
+            "ref": "blade.geodesic_path",
+            "line": 18
+          },
+          {
+            "ref": "blade.fibre_rule_angles",
+            "line": 38
+          },
+          {
+            "ref": "CutLayerAssignment.layer_angles",
+            "line": 39
+          },
+          {
+            "ref": "PointLayers.layer_angles",
+            "line": 40
+          },
+          {
+            "ref": "GeodesicFrom.max_fold",
+            "line": 44
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/decisions/0051-fibre-rules-are-geometry.md#L12"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:a5df61107f0df9128c79e89a1742f9dd61b89d1dce34d72fabad62abdce72e24",
+    "tokens": 80655
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

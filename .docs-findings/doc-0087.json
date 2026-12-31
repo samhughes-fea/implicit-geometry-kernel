@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0087",
+  "module": "src/implicit_geometry_kernel/_deprecation.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/utilities.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/utilities.md",
+        "broken": [
+          {
+            "ref": "blade.stage",
+            "line": 33
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/utilities.md#L33"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/_deprecation.py, max_tokens=8000)",
+    "bundle_hash": "sha256:995d1cb00e1633bfd20937f7bfd5e4c6f2b3c1f6c4fdf515779eeb94eb5c2580",
+    "tokens": 961,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

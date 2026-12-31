@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0081",
+  "module": "src/implicit_geometry_kernel/geos/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U7_packages/geos.md)",
+      "result": {
+        "doc": "docs/u/U7_packages/geos.md",
+        "broken": [
+          {
+            "ref": "section.boundary",
+            "line": 11
+          },
+          {
+            "ref": "geos.geom",
+            "line": 16
+          },
+          {
+            "ref": "geos.lib",
+            "line": 17
+          },
+          {
+            "ref": "geos.predicates",
+            "line": 18
+          },
+          {
+            "ref": "geos.wkb",
+            "line": 19
+          },
+          {
+            "ref": "geos.geom",
+            "line": 19
+          },
+          {
+            "ref": "geos.lib",
+            "line": 23
+          },
+          {
+            "ref": "geos.lib.library_path()",
+            "line": 26
+          },
+          {
+            "ref": "geos.lib.geos_version()",
+            "line": 26
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U7_packages/geos.md#L11"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/geos/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d56573ffab1d2637e010e99043b9f41b406fb087428fa2df19a0074f3055c918",
+    "tokens": 4493,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

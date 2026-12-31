@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0574",
+  "module": "src/implicit_geometry_kernel/mesh/shell/fields.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/fields.py) files",
+      "result": {
+        "files": [
+          "src/implicit_geometry_kernel/_numeric.py",
+          "src/implicit_geometry_kernel/blade/hosts.py",
+          "src/implicit_geometry_kernel/blade/loft/parallel_cuts.py",
+          "src/implicit_geometry_kernel/blade/skeleton.py",
+          "src/implicit_geometry_kernel/geos/__init__.py",
+          "src/implicit_geometry_kernel/mesh/__init__.py",
+          "src/implicit_geometry_kernel/mesh/extent_checks.py",
+          "src/implicit_geometry_kernel/mesh/shell/curvature_class.py",
+          "src/implicit_geometry_kernel/mesh/shell/face_coordinates.py",
+          "src/implicit_geometry_kernel/mesh/shell/fields.py",
+          "src/implicit_geometry_kernel/mesh/shell/frames.py",
+          "src/implicit_geometry_kernel/mesh/shell/share_rates.py",
+          "src/implicit_geometry_kernel/mesh/shell/sizing.py",
+          "src/implicit_geometry_kernel/tolerance.py"
+        ],
+        "limit": 12,
+        "fan_in": 5,
+        "fan_out": 8
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 14,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/mesh/shell/fields.py, max_tokens=8000)",
+    "bundle_hash": "sha256:91bee1e03d2cd57931fcc4e0e1ac7aca0de1312c7fa28e8fc746aa71f2587dda",
+    "tokens": 7908,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

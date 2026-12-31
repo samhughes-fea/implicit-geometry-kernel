@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0171",
+  "module": "src/implicit_geometry_kernel/blade/loft/span_place.py",
+  "domain": "documentation",
+  "subclass": "name_content_mismatch",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "import_vs_path(module)",
+      "result": {
+        "directory": "src/implicit_geometry_kernel/blade/loft",
+        "siblings_shared": 0,
+        "depends_with": "src/implicit_geometry_kernel",
+        "modules": [
+          "implicit_geometry_kernel._numeric"
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/blade/loft/span_place.py, max_tokens=8000)",
+    "bundle_hash": "sha256:fde6ea0ad4a94ed303b64d8379ccfc3fe48cff4650b1e042ba2b9c0291b7005e",
+    "tokens": 1231,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

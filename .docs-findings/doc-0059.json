@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0059",
+  "module": "src/implicit_geometry_kernel/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R5_section_layout.md)",
+      "result": {
+        "doc": "docs/r/R5_section_layout.md",
+        "broken": [
+          {
+            "ref": "catalogue.system_layout.resolve_system_type",
+            "line": 364
+          },
+          {
+            "ref": "blade.concepts.BladeConcept.from_key",
+            "line": 364
+          },
+          {
+            "ref": "catalogue.system_layout.effective_layout_for_web_count",
+            "line": 365
+          },
+          {
+            "ref": "catalogue.system_layout._default_web_fracs",
+            "line": 366
+          },
+          {
+            "ref": "section.walls.outer_skin.OuterSkin",
+            "line": 367
+          },
+          {
+            "ref": "section.assembly.clip_algebra.camber_side_field",
+            "line": 367
+          },
+          {
+            "ref": "section.walls.spar_cap.SparCap",
+            "line": 368
+          },
+          {
+            "ref": "section.assembly.clips.chordwise_clip_expr",
+            "line": 368
+          },
+          {
+            "ref": "section.assembly.build_spar_caps",
+            "line": 368
+          },
+          {
+            "ref": "section.walls.shear_web.ShearWebComponent",
+            "line": 369
+          },
+          {
+            "ref": "section.assembly.web_layout.inner_y_at_x",
+            "line": 370
+          },
+          {
+            "ref": "section.assembly.clips.flapwise_web_normal",
+            "line": 371
+          },
+          {
+            "ref": "section.assembly.web_layout.flapwise_web_sframe_inputs",
+            "line": 371
+          },
+          {
+            "ref": "section.assembly.plan._check_flapwise_webs_cross_chord",
+            "line": 371
+          },
+          {
+            "ref": "section.layout.cap_placement.CapPlacementRule",
+            "line": 372
+          },
+          {
+            "ref": "section.assembly.build_spar_caps._caps_fixed_band",
+            "line": 372
+          },
+          {
+            "ref": "build_spar_caps_pads.fill_per_web_pads",
+            "line": 372
+          },
+          {
+            "ref": "section.layout.section_axes.pitch_axis_x_from_le",
+            "line": 372
+          },
+          {
+            "ref": "blade.concepts.web_anchoring.lc_web_fractions",
+            "line": 373
+          },
+          {
+            "ref": "section.assembly.from_layout.multicell_from_layout",
+            "line": 374
+          },
+          {
+            "ref": "section.assembly.plan.plan_section",
+            "line": 374
+          },
+          {
+            "ref": "section.assembly.multicell.MultiCellSection",
+            "line": 374
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R5_section_layout.md#L364"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/implicit_geometry_kernel/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1f2f8bd28aac3e7ef7dab7ab1bc684d4cefcb14916a444c51bbfd91f63e5de1f",
+    "tokens": 3219,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1121,7 +1121,7 @@ def _least_motion(A: np.ndarray, rhs: np.ndarray) -> np.ndarray:
 
 
 #: two faces closer to parallel than this (sine of the angle between them) meet nowhere for a rate
-_LEAST = 1e-3
+_LEAST = _TOL.fidelity
 
 
 def _straight(ring: np.ndarray) -> np.ndarray:

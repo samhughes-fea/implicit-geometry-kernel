@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 22,025 lines, 450 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 22,053 lines, 450 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -751,7 +751,7 @@ Paint-stable loop roles for spanwise template compatibility. Module, 56 lines, [
 
 ## `implicit_geometry_kernel.blade.topology.sizing`
 
-In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 163 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/sizing.py).
+In-plane size field `h` on skin-mid / web polylines (CSG viz first). Module, 191 lines, [source](../../../src/implicit_geometry_kernel/blade/topology/sizing.py).
 
 | Name | Kind | Summary |
 |---|---|---|

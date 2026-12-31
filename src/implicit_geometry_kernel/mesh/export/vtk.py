@@ -126,6 +126,8 @@ def write_vtk(mesh: ShellMesh, path: str | Path, title: str = "shell mesh") -> t
             _scalars(handle, "z1", "double", mesh.z1)
             if len(mesh.owner_z) == n_cells:
                 _scalars(handle, "owner_z", "double", mesh.owner_z)
+            if len(mesh.wall_z) == n_cells:
+                _scalars(handle, "wall_z", "double", mesh.wall_z)
             _scalars(handle, "n0", "int", mesh.n0)
             _scalars(handle, "n1", "int", mesh.n1)
             _scalars(handle, "region", "int", _codes(regions, mesh.name))

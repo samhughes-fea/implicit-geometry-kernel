@@ -1,4 +1,4 @@
-"""BG-067: an element's stack and eccentricity come from one owning station."""
+"""BG-067: an element's stack and eccentricity come from one section, half-way along its bay (BG-340)."""
 
 import math
 
@@ -21,7 +21,7 @@ def _stepped_blade():
     )
 
 
-def test_bg067_partition_mesh_takes_every_shell_field_from_the_owning_station():
+def test_bg067_partition_mesh_takes_every_shell_field_from_one_section():
     geo = _stepped_blade()
     mesh = shell_mesh(geo, h=0.25, method="partition")
     n = len(mesh.elements)
@@ -31,10 +31,12 @@ def test_bg067_partition_mesh_takes_every_shell_field_from_the_owning_station():
     stepped = 0
     for i in caps:
         z0, z1, owner = mesh.z0[i], mesh.z1[i], mesh.owner_z[i]
-        assert owner == z0  # quads are owned by their bay root
+        assert owner == z0  # the bay root names a quad's partition
+        wall = mesh.wall_z[i]
+        assert wall == 0.5 * (z0 + z1)  # and the section half-way along the bay gives its wall
         cap_layer = max(mesh.layer_thicknesses[i])
         assert np.isclose(mesh.eccentricity[i], 0.5 * cap_layer, atol=1e-12)
-        assert np.isclose(cap_layer, 0.030 - 0.004 * math.floor(owner / 1.1), atol=1e-12)
+        assert np.isclose(cap_layer, 0.030 - 0.004 * math.floor(wall / 1.1), atol=1e-12)
         if math.floor(z0 / 1.1) != math.floor(z1 / 1.1):
             stepped += 1
     assert stepped > 0  # the blade really has cap steps inside bays

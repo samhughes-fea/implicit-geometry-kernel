@@ -197,7 +197,8 @@ per-element tuple or array has one entry per element, in element order.
 | `eccentricity` | $(E,)$ m | Half the cap stack; the stack's mid-plane is at $n = -e$, inside the skin (decision 0004) |
 | `layers`, `layer_thicknesses` | per element, keys and m | The stack, inside first; `sum(layer_thicknesses[i])` is the stack's total |
 | `stations` | m | Span stations of the mesh |
-| `bay`, `z0`, `z1`, `owner_z` | int, m | Span bay, its ends, and the station whose partition gives the element its data |
+| `bay`, `z0`, `z1`, `owner_z` | int, m | Span bay, its ends, and the station whose section names the element's partition |
+| `wall_z` | m | Span position of the section that gives the element its thickness, eccentricity, layers and layer thicknesses: half-way along its bay (R9.11) |
 | `node_host`, `node_arc` | per node, str and m | Where a node's parameters live: `"loop"`, a web or the trailing-edge bond, or `"face"` inside a rib or the tip closure; its arc position there, NaN in a face (decisions 0038, 0055) |
 | `node_face` | per face-interior node, (ids, –) | The nodes of the face's boundary and one weight each, summing to one: the node is their weighted sum (mean value coordinates, decision 0055) |
 | `section_distance` | $(N,)$ m | Distance of each node from the section at its span; 0 at stations |

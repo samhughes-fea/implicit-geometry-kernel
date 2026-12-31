@@ -10,7 +10,7 @@ technical record that outlives an issue thread. Changelog lines cite the ids.
 | Prefix | Covers | Log | Entries | Open |
 |---|---|---|---|---|
 | SG | One station: layouts, walls, mid-lines, cells, feasibility (`section/`, `catalogue/`) | [section](D7_bug_log/section.md) | SG-001 to SG-046, SG-048 to SG-051 | 1 |
-| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-284, BG-286, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-308 to BG-310, BG-312, BG-313, BG-316 to BG-319, BG-321, BG-322, BG-325, BG-328, BG-330 to BG-334, BG-336, BG-338, BG-340 to BG-345 | 67 |
+| BG | The loft, spanwise members, the shell graph and the shell mesh (`blade/`, `mesh/`) | [blade](D7_bug_log/blade.md) | BG-001 to BG-072, BG-080 to BG-108, BG-110 to BG-125, BG-127 to BG-152, BG-154 to BG-157, BG-160 to BG-173, BG-178, BG-180 to BG-185, BG-190 to BG-214, BG-216 to BG-236, BG-238 to BG-258, BG-261, BG-268, BG-269, BG-273, BG-274, BG-276 to BG-284, BG-286, BG-289, BG-291, BG-293 to BG-297, BG-299, BG-302 to BG-305, BG-308 to BG-310, BG-312, BG-313, BG-316 to BG-319, BG-321, BG-322, BG-325, BG-328, BG-330 to BG-334, BG-336, BG-338, BG-340 to BG-345 | 66 |
 | CF | Coordinate frames and transforms (`frames/`) | [frames](D7_bug_log/frames.md) | CF-001 to CF-006 | 0 |
 | SD | Signed distance fields and CSG (`sdf/`) | [sdf](D7_bug_log/sdf.md) | SD-001 to SD-004 | 0 |
 | IN | Integration: shoelace and quadtree (`integration/`) | [integration](D7_bug_log/integration.md) | IN-001, IN-002 | 0 |
@@ -23,7 +23,6 @@ log at the repository root; the blade log says which.
 A shell mesh that looks wrong: start at
 [Find out why a shell mesh looks wrong](../u/U3_how_to/bad_shell_mesh.md), which goes from the sign to the entry.
 
-- [BG-340](D7_bug_log/blade.md#bg-340): a shell element takes its wall from the inboard end of its bay, so a wall that tapers is one-sidedly off (#778).
 - [BG-341](D7_bug_log/blade.md#bg-341): a layer that passes between an element's nodes is lost or doubled, and is not flagged (#779).
 - [BG-342](D7_bug_log/blade.md#bg-342): a layer's thickness is read at one point of the element, so a change of it inside the element is missed (#780).
 - [BG-343](D7_bug_log/blade.md#bg-343): a layout that lives between a row and the middle of a bay is not seen by the shell mesh (#781).

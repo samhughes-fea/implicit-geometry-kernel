@@ -532,7 +532,7 @@ def with_shared_walls(mesh, geo, sub_partitions: Sequence = ()):
     eccentricity = np.array(mesh.eccentricity, float, copy=True)
     layers = list(mesh.layers)
     layer_t = list(mesh.layer_thicknesses)
-    owner = tuple(getattr(mesh, "owner_z", ())) or tuple(mesh.z0)
+    owner = tuple(getattr(mesh, "wall_z", ())) or tuple(getattr(mesh, "owner_z", ())) or tuple(mesh.z0)
     runs: dict[float, dict] = {}
     unshared: list[tuple[int, float]] = []  # (element, the share of it on other partitions)
     if ends is not None:

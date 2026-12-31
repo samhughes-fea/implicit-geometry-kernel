@@ -308,7 +308,7 @@ entries are from a retired repo-root log.
 | [BG-317](#bg-317) | A cap that stops in a web is cap past the web's foot where the skin slants across the web | Fixed (#764) |
 | [BG-336](#bg-336) | A section cut exactly where one layer ends and another begins has both | Fixed (#771) |
 | [BG-338](#bg-338) | `section_at` raises a `TypeError` at a span position of round-off size near the root | **Open** (#772) |
-| [BG-340](#bg-340) | A shell element takes its wall from the inboard end of its bay, so a wall that tapers is one-sidedly off | **Open** (#778) |
+| [BG-340](#bg-340) | A shell element takes its wall from the inboard end of its bay, so a wall that tapers is one-sidedly off | Fixed (#786) |
 | [BG-341](#bg-341) | A layer that passes between an element's nodes is lost or doubled, and is not flagged | **Open** (#779) |
 | [BG-342](#bg-342) | A layer's thickness is read at one point of the element, so a change of it inside the element is missed | **Open** (#780) |
 | [BG-343](#bg-343) | A layout that lives between a row and the middle of a bay is not seen by the shell mesh | **Open** (#781) |
@@ -7801,14 +7801,23 @@ skin panel has 2.9 to 3.0 % more. With constant gauges the caps agree to 0.01 %.
 **Root cause.** `_partition_mesh` (`mesh/shell/partition_mesh.py`) takes one owning station per element so
 that a stack and its eccentricity belong together (BG-067), and that station is the bay's root row.
 
-**Fix.** Not made. Reading the wall in the middle of the bay keeps one station per element and makes the error
-second order. It changes the walls of every blade whose gauges vary, so it is the maintainer's decision.
+**Fix.** The wall is the partition's in the section half-way along the bay, still one section per element
+(R9.11): the mean of a gauge that runs straight along the bay, with a second-order error otherwise. `ShellMesh.wall_z` says
+where; `owner_z` still names the partition, at the bay's root row. Walls shared between partitions and the
+trailing-edge bond read the same section. Where that section does not have the partition the root row's wall
+stands. A change of gauge inside a bay is still seen only if it is there half-way (as BG-342). On the blade
+above the caps and the skins agree with the sections as with constant gauges: the caps within 0.01 %, the
+skins within 0.15 %. No node, element or partition moves.
 
-**Why the tests missed it.** Tests compare an element with the section at its owning station, which it matches
-by construction. The check that would catch it: each layer's volume on the mesh against the sections
-integrated along the span, on a tapered blade.
+**Similar code.** `assign_layer_extents` reads a layer at the element's centre, so it did not have the fault. A
+reader that takes a section at `owner_z` or `z0` to rebuild an element's wall has it still, and should use
+`wall_z`.
 
-**Status.** Open (#778).
+**Why the tests missed it.** Tests compared an element with the section at its owning station, which it
+matched by construction. `tests/mesh/test_shell_wall_station.py` now compares each wall layer with
+its gauge integrated over the element's bay, on a tapered blade.
+
+**Status.** Fixed (#786, #778).
 
 ## BG-341
 

@@ -225,3 +225,18 @@ def test_a_change_of_count_is_moved_out_of_a_bay_too_short_for_its_pattern():
     # A change in a long bay stays, and so does one with no longer bay beside it.
     assert _change_in_long_bays([7, 7, 5, 5, 5, 5], length, [0.24] * 5, 2) == [7, 7, 5, 5, 5, 5]
     assert _change_in_long_bays([7, 5, 5, 5, 5, 5], length, [0.06] * 5, 2) == [7, 5, 5, 5, 5, 5]
+
+
+def test_a_window_end_a_hair_past_a_regular_row_makes_no_sliver_bay():
+    """BG-309: in 0.9.18 a layer's end 0.04 mm past a regular row of the mesh became a row of its own,
+    so the mesh had a bay 0.04 mm long of sliver elements. The ends are now rows before the regular
+    rows are placed (BG-224), so no regular row stands beside one."""
+    geo = _09_geo("2D-F-LC-0R")
+    plain = np.asarray(shell_mesh(geo, h=H).stations, float)
+    near = float(plain[int(np.argmin(np.abs(plain - 0.413 * float(geo.stations[-1].z))))])
+    z = near + 4e-5
+    host = next(r.name for r in geo.section_at(z).shell_graph().loop if "cap" in r.name)
+    extents = [LayerExtent("p", host, (0.1, 0.9), 0.002, z_range=(0.0, z))]
+    rows = np.sort(np.asarray(shell_mesh(geo, h=H, sub_partitions=extents).stations, float))
+    assert np.min(np.abs(rows - z)) <= 1e-9 or np.min(np.abs(rows - near)) <= 1e-9
+    assert np.min(np.diff(rows)) > REACH

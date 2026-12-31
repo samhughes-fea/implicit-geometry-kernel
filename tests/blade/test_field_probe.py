@@ -198,3 +198,19 @@ def test_the_field_carries_a_stringer_as_a_run_with_events_at_its_ends():
     assert np.all(np.isfinite(rates.total)) and rates.thickness == pytest.approx(0.0, abs=1e-9)
     # the walls' integrals and regions do not count it (R11 Limit 9)
     assert stringer.name not in {r.name for r in jet.regions()}
+
+
+def test_a_field_stopped_at_its_station_cap_says_where_with_a_clamp_event(geo):
+    """BG-308 follow-on: a field that stops at ``max_stations`` with a bay still too far from
+    the blade names that bay, its run and its gap in a ``clamp`` event, not only ``cap_hit``."""
+    from implicit_geometry_kernel.provenance import capture_events
+
+    with capture_events() as events:
+        field = BladeField(geo, max_stations=2)
+    r = field.report
+    assert r.cap_hit and r.max_gap > r.fidelity
+    clamps = [e for e in events if e.kind == "clamp" and e.where == "blade.field"]
+    assert len(clamps) == 1
+    data = clamps[0].data
+    assert data["max_stations"] == 2 and data["gap"] > r.fidelity and data["run"]
+    assert data["z0"] < data["z1"]

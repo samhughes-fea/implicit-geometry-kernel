@@ -5,7 +5,7 @@
 
 Blades and wings: airfoils, spanwise stations, lofting and cut sections.
 
-61 modules, 21,950 lines, 448 public names. ↑ [Module map](../D11_module_map.md)
+61 modules, 22,025 lines, 450 public names. ↑ [Module map](../D11_module_map.md)
 
 ## `implicit_geometry_kernel.blade`
 
@@ -175,7 +175,7 @@ Fibre rules evaluated on the blade's surface (decision 0051): one evaluator for 
 
 ## `implicit_geometry_kernel.blade.field`
 
-The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 847 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
+The blade field: one 3D description between stations (decision 0041, plan CR7s and CR7). Module, 862 lines, [source](../../../src/implicit_geometry_kernel/blade/field.py).
 
 | Name | Kind | Summary |
 |---|---|---|
@@ -434,10 +434,12 @@ Named scalar design parameters of a blade, for shape sensitivities. Module, 139 
 
 ## `implicit_geometry_kernel.blade.patch`
 
-Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 816 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
+Smooth partition patches x(t, z) with analytic derivatives and curvature (decision 0017). Module, 876 lines, [source](../../../src/implicit_geometry_kernel/blade/patch.py).
 
 | Name | Kind | Summary |
 |---|---|---|
+| `bowed_seconds` | function | Second derivatives `(edge, end, ...)` of the cubic spline through `(t, y)` with no edge bowing more than `bow` (BG-308). |
+| `bowed_eval` | function | Value (`order` 0), first or second derivative at `tq` of the spline of `bowed_seconds`. |
 | `SurfacePoint` | class | Analytic surface data at one (t, z). |
 | `PatchDistance` | class | Signed distance from a partition patch with its analytic gradient and Hessian. |
 | `SurfaceTensors` | class | The first and second fundamental forms and what follows from them, at many points. |

@@ -190,7 +190,7 @@ jobs:
           set -o pipefail
           pytest -q -n auto --dist worksteal --shard ${{ matrix.shard }}/4 --cov=implicit_geometry_kernel --cov-branch --cov-report= --durations=0 | tee "durations-shard${{ matrix.shard }}.txt"
           mv .coverage ".coverage.shard${{ matrix.shard }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         # The test times under coverage, from which scripts/shard_weights.py
         # rebalances the shards (tests/shard_weights.json).
         if: always()
@@ -199,7 +199,7 @@ jobs:
           path: durations-shard${{ matrix.shard }}.txt
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
           path: .coverage.shard${{ matrix.shard }}
@@ -232,7 +232,7 @@ jobs:
           python-version: "3.13"
       - name: Install coverage
         run: pip install -c requirements/ci.txt coverage
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: coverage-shard-*
           merge-multiple: true

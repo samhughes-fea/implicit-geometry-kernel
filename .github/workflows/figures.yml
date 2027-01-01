@@ -42,7 +42,7 @@ jobs:
           git status --porcelain -- '*.png' | awk '{print $2}' | while read -r f; do
             mkdir -p "moved/$(dirname "$f")" && cp "$f" "moved/$f"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: figures
           path: |

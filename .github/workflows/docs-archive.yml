@@ -94,7 +94,7 @@ jobs:
           name="implicit-geometry-kernel-docs-$TAG"
           mv docs/_build/html "$name"
           zip -qr "$name.zip" "$name"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-archive
           path: implicit-geometry-kernel-docs-*.zip
@@ -106,7 +106,7 @@ jobs:
     permissions:
       contents: write # upload the release asset; no code is checked out here
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: docs-archive
       - name: Attach to the release

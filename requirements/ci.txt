@@ -32,7 +32,7 @@ contourpy==1.4.0 ; python_full_version >= '3.12'
     # via
     #   implicit-geometry-kernel (pyproject.toml)
     #   matplotlib
-coverage==7.18.0
+coverage==7.18.1
     # via pytest-cov
 cycler==0.12.1
     # via matplotlib
@@ -42,7 +42,7 @@ docutils==0.22.4 ; python_full_version < '3.13'
     #   pybtex-docutils
     #   sphinx
     #   sphinxcontrib-bibtex
-docutils==0.23.1 ; python_full_version >= '3.13'
+docutils==0.23.2 ; python_full_version >= '3.13'
     # via
     #   myst-parser
     #   pybtex-docutils
@@ -54,9 +54,9 @@ fonttools==4.69.1
     # via matplotlib
 furo==2025.12.19
     # via implicit-geometry-kernel (pyproject.toml)
-idna==3.20
+idna==3.22
     # via requests
-imagesize==2.0.1
+imagesize==2.0.2
     # via sphinx
 iniconfig==2.3.1
     # via pytest
@@ -75,7 +75,7 @@ librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via mypy
 llvmlite==0.50.0
     # via numba
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
     # via
     #   mdit-py-plugins
     #   myst-parser
@@ -83,7 +83,7 @@ markupsafe==3.0.4
     # via jinja2
 matplotlib==3.11.2
     # via implicit-geometry-kernel (pyproject.toml)
-mdit-py-plugins==0.7.0
+mdit-py-plugins==0.8.0
     # via myst-parser
 mdurl==0.1.2
     # via markdown-it-py
@@ -93,7 +93,7 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
-myst-parser==5.2.0
+myst-parser==5.2.1
     # via implicit-geometry-kernel (pyproject.toml)
 numba==0.68.1
     # via implicit-geometry-kernel (pyproject.toml)
@@ -104,7 +104,7 @@ numpy==2.4.6 ; python_full_version < '3.12'
     #   matplotlib
     #   numba
     #   scipy
-numpy==2.5.5 ; python_full_version >= '3.12'
+numpy==2.6.0 ; python_full_version >= '3.12'
     # via
     #   implicit-geometry-kernel (pyproject.toml)
     #   contourpy
@@ -134,13 +134,13 @@ pybtex==0.26.1
     #   sphinxcontrib-bibtex
 pybtex-docutils==1.0.3
     # via sphinxcontrib-bibtex
-pygments==2.21.0
+pygments==2.21.1
     # via
     #   accessible-pygments
     #   furo
     #   pytest
     #   sphinx
-pyparsing==3.3.3
+pyparsing==3.3.4
     # via matplotlib
 pyproject-hooks==1.3.3
     # via build
@@ -155,7 +155,7 @@ pytest-xdist==3.9.0
     # via implicit-geometry-kernel (pyproject.toml)
 python-dateutil==4.0.0
     # via matplotlib
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   implicit-geometry-kernel (pyproject.toml)
     #   myst-parser
@@ -171,11 +171,11 @@ scipy==1.17.1 ; python_full_version < '3.12'
     # via implicit-geometry-kernel (pyproject.toml)
 scipy==1.18.1 ; python_full_version >= '3.12'
     # via implicit-geometry-kernel (pyproject.toml)
-snowballstemmer==3.1.1
+snowballstemmer==3.2.1
     # via sphinx
 soupsieve==2.10 ; python_full_version < '3.11.5'
     # via beautifulsoup4
-soupsieve==4.1.3 ; python_full_version >= '3.11.5'
+soupsieve==4.1.6 ; python_full_version >= '3.11.5'
     # via beautifulsoup4
 sphinx==9.0.4 ; python_full_version < '3.12'
     # via
@@ -237,5 +237,5 @@ typing-extensions==4.16.0
     #   mypy
 tzdata==2026.6
     # via python-dateutil
-urllib3==2.8.0
+urllib3==2.8.1
     # via requests
